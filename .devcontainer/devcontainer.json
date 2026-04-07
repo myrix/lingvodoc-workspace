@@ -1,0 +1,21 @@
+{
+    "name": "Lingvodoc",
+    "dockerComposeFile": "docker-compose.yml",
+    "service": "claude",
+    "workspaceMount": "",
+    "workspaceFolder": "/home/myrix/claude-code/lingvodoc/workspace",
+    "remoteUser": "myrix",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "anthropic.claude-code",
+                "ms-python.python",
+                "eamodio.gitlens"
+            ],
+            "settings": {
+                "terminal.integrated.defaultProfile.linux": "zsh"
+            }
+        }
+    },
+    "postStartCommand": "/usr/local/bin/init-services.sh"
+}

@@ -1,0 +1,30 @@
+services:
+  claude:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    image: claude-sandbox-lingvodoc
+    hostname: claude-lingvodoc
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - PROJECT=lingvodoc
+      - FIREWALL_MODE=${FIREWALL_MODE:-web}
+    volumes:
+      - ${HOME}/claude-code/lingvodoc/workspace:/home/myrix/claude-code/lingvodoc/workspace
+      - ${HOME}/claude-code/lingvodoc/exchange:/home/myrix/claude-code/lingvodoc/exchange
+      - ${HOME}/claude-code/lingvodoc/data:/home/myrix/claude-code/lingvodoc/data:ro
+      - ${HOME}/.claude:/home/myrix/.claude
+      - ${HOME}/Screenshots:/home/myrix/Screenshots:ro
+      - lingvodoc-pgdata:/var/lib/postgresql/data
+      - lingvodoc-redisdata:/var/lib/redis/data
+      - lingvodoc-bashhistory:/commandhistory
+
+volumes:
+  lingvodoc-pgdata:
+  lingvodoc-redisdata:
+  lingvodoc-bashhistory:

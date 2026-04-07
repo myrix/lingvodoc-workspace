@@ -1,0 +1,20 @@
+# Lingvodoc Project
+
+Two repos in this workspace:
+- `lingvodoc/` — Python backend (Pyramid framework, PostgreSQL, Redis)
+- `lingvodoc-react/` — React frontend
+
+## Layout
+- Working copies:    ~/claude-code/lingvodoc/workspace/<repo>/
+- Exchange (backup): ~/claude-code/lingvodoc/exchange/<repo>.git
+- Data files (ro):   ~/claude-code/lingvodoc/data/
+- Screenshots (ro):  ~/Screenshots/
+
+## Git flow
+- Host pushes commits directly into the working copies via push-to-checkout hook (incoming wins).
+- Inside the container, work normally and commit. On Claude Code session end, working copies are auto-pushed to the bare exchange repos.
+- To pull container work back on the host: `git fetch ~/claude-code/lingvodoc/exchange/lingvodoc.git`
+
+## Services
+- PostgreSQL: `psql -U postgres`
+- Redis: `redis-cli`

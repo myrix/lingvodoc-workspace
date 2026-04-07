@@ -1,0 +1,7 @@
+{
+    "folders": [
+        { "path": "lingvodoc",       "name": "Backend (Python)" },
+        { "path": "lingvodoc-react", "name": "Frontend (React)" }
+    ],
+    "settings": {}
+}
