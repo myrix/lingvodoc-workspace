@@ -14,6 +14,7 @@ services:
     environment:
       - PROJECT=lingvodoc
       - FIREWALL_MODE=${FIREWALL_MODE:-web}
+    command: sleep infinity
     volumes:
       - ${HOME}/claude-code/lingvodoc/workspace:/home/myrix/claude-code/lingvodoc/workspace
       - ${HOME}/claude-code/lingvodoc/exchange:/home/myrix/claude-code/lingvodoc/exchange
