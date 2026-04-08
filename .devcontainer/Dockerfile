@@ -2,7 +2,7 @@ FROM claude-sandbox-base
 
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    postgresql postgresql-client redis-server \
+    postgresql postgresql-client redis-server xz-utils \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 RUN sed -i 's/^local\s\+all\s\+all\s\+peer$/local all all trust/' /etc/postgresql/*/main/pg_hba.conf && \
@@ -10,5 +10,13 @@ RUN sed -i 's/^local\s\+all\s\+all\s\+peer$/local all all trust/' /etc/postgresq
 
 RUN mkdir -p /var/lib/postgresql/data && chown -R postgres:postgres /var/lib/postgresql/data && \
     mkdir -p /var/lib/redis/data      && chown -R redis:redis      /var/lib/redis/data
+
+RUN service postgresql start && \
+    until pg_isready -U postgres; do sleep 1; done && \
+    createdb -U postgres lingvodoc
+
+COPY init-lingvodoc.sh /usr/local/bin/init-lingvodoc.sh
+RUN chmod +x /usr/local/bin/init-lingvodoc.sh && \
+    echo '/usr/local/bin/init-lingvodoc.sh' >> /usr/local/bin/init-services.sh
 
 USER myrix
