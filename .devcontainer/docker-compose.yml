@@ -20,6 +20,7 @@ services:
       - ${HOME}/claude-code/lingvodoc/exchange:/home/myrix/claude-code/lingvodoc/exchange
       - ${HOME}/claude-code/lingvodoc/data:/home/myrix/claude-code/lingvodoc/data:ro
       - ${HOME}/.claude:/home/myrix/.claude
+      - ${HOME}/.claude.json:/home/myrix/.claude.json
       - ${HOME}/Screenshots:/home/myrix/Screenshots:ro
       - lingvodoc-pgdata:/var/lib/postgresql/data
       - lingvodoc-redisdata:/var/lib/redis/data
