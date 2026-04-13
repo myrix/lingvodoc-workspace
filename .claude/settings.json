@@ -1,9 +1,20 @@
 {
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "WebFetch",
+      "WebSearch"
+    ]
+  },
   "hooks": {
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "$HOME/claude-code/lingvodoc/workspace/.devcontainer/exchange-backup.sh" }
+          {
+            "type": "command",
+            "command": "$HOME/claude-code/lingvodoc/workspace/.devcontainer/exchange-backup.sh"
+          }
         ]
       }
     ]
