@@ -25,15 +25,15 @@ Migrating from a custom ReBAC-like permission system (BaseGroup/Group/user_to_gr
 
 | Shape | Example | Keto object |
 |---|---|---|
-| Compound `(client_id, object_id)` | `('dictionary', 'edit', (393, 4))` | `"393/4"` |
+| Compound `(client_id, object_id)` | `('dictionary', 'edit', (393, 4))` | `"393_4"` |
 | Single int | `('organization', 'edit', 1)` | `"1"` |
 | Wildcard (`subject_override=true`) | `('dictionary', 'create', all)` | `"__all__"` |
 
-Delimiter `/` for compound IDs (Keto treats object names as opaque; `/` is safe; `:` is reserved for subject-set notation).
+Delimiter `_` for compound IDs. Keto treats object names as opaque strings; `_` is a pure identifier character with no reserved meaning in URLs, regex, filesystems, or shell — safer than `/` for log-parsing and tooling interop. Real object_ids are bigints (digits only), so `_` can't collide with any digit pattern.
 
 **Keto tuples:**
 ```
-dictionary:393/4#edit@User:5
+dictionary:393_4#edit@User:5
 organization:1#edit@User:1
 dictionary:__all__#create@User:7
 ```
@@ -54,9 +54,21 @@ dictionary:__all__#create@User:7
 
 **Database:** Keto gets its **own database** (`keto`) on the **shared PostgreSQL server** already running in the container. No separate PG instance, no new volume — the `keto` database lives alongside `lingvodoc` inside the existing `lingvodoc-pgdata` volume.
 
+### File placement
+
+All Keto configuration lives in the backend repo under `lingvodoc/keto/` — Keto's schema is tightly coupled to backend data models, so the backend repo is the natural home. The files are **installed** to standard FHS paths (`/etc/keto/`, `/etc/init.d/`) at runtime by `init-lingvodoc.sh`, not baked into the image.
+
+```
+lingvodoc/keto/
+├── namespaces.ts              # OPL schema — Chunk 3
+├── keto.yml                   # Keto daemon config — Chunk 4
+├── keto.init.d                # SysV init script (container)
+└── keto.service               # systemd unit template (host deployment)
+```
+
 ### Container install (Dockerfile changes)
 
-Add to [.devcontainer/Dockerfile](../../.devcontainer/Dockerfile):
+Add to [.devcontainer/Dockerfile](../../.devcontainer/Dockerfile) only what can't live in the backend repo or is needed before the bind mounts are available:
 
 1. Download and install Keto binary:
    ```dockerfile
@@ -66,65 +78,136 @@ Add to [.devcontainer/Dockerfile](../../.devcontainer/Dockerfile):
        chmod +x /usr/local/bin/keto
    ```
 
-2. Copy `keto.yml` config and namespace declarations:
+2. Create the `/etc/keto/` mount point (so `init-lingvodoc.sh` can install into it):
    ```dockerfile
-   COPY keto.yml /etc/keto/keto.yml
-   COPY keto-namespaces.ts /etc/keto/namespaces.ts
-   ```
-   (Content of `keto.yml` and namespace file — planned in subsequent chunks.)
-
-3. Copy SysV init script (for container):
-   ```dockerfile
-   COPY keto.init.d /etc/init.d/keto
-   RUN chmod +x /etc/init.d/keto
+   RUN mkdir -p /etc/keto
    ```
 
-4. Create Keto database and run migrations in the same build step where `lingvodoc` database is created (currently [Dockerfile:14-16](../../.devcontainer/Dockerfile#L14-L16)):
-   ```dockerfile
-   RUN service postgresql start && \
-       until pg_isready -U postgres; do sleep 1; done && \
-       createdb -U postgres lingvodoc && \
-       createdb -U postgres keto && \
-       DSN="postgres://postgres@/keto?host=/var/run/postgresql" \
-         /usr/local/bin/keto migrate up -c /etc/keto/keto.yml --yes
-   ```
+**No build-time DB creation or migration** — moved to runtime because Keto config files live in the bind-mounted backend repo and aren't available during image build.
 
-### Runtime service start
+### Runtime install + start (init-lingvodoc.sh changes)
 
-Add to [.devcontainer/init-lingvodoc.sh](../../.devcontainer/init-lingvodoc.sh), before the sentinel check (so it runs on every container start):
+Add to [.devcontainer/init-lingvodoc.sh](../../.devcontainer/init-lingvodoc.sh), at the top so it runs on every container start (before the one-time DB-seed sentinel check):
 
 ```bash
-command -v keto &>/dev/null && sudo service keto start || true
+KETO_SRC=/home/myrix/claude-code/lingvodoc/workspace/lingvodoc/keto
+if [ -d "$KETO_SRC" ] && command -v keto &>/dev/null; then
+    # Install Keto config files from backend repo into FHS paths.
+    # Runs every start so edits to lingvodoc/keto/ propagate after container restart.
+    sudo install -m 755 "$KETO_SRC/keto.init.d" /etc/init.d/keto
+    sudo mkdir -p /etc/keto
+    sudo install -m 644 "$KETO_SRC/keto.yml"       /etc/keto/keto.yml
+    sudo install -m 644 "$KETO_SRC/namespaces.ts"  /etc/keto/namespaces.ts
+
+    # Create keto database if it doesn't exist (idempotent)
+    sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='keto'" | grep -q 1 \
+      || sudo -u postgres createdb keto
+
+    # Run migrations — Keto applies only missing migrations, safe every start
+    sudo /usr/local/bin/keto migrate up -c /etc/keto/keto.yml --yes
+
+    # Start the service (no-op if already running)
+    sudo service keto start
+fi
 ```
 
-### SysV init script (`/etc/init.d/keto`)
+### SysV init script (`lingvodoc/keto/keto.init.d` → `/etc/init.d/keto`)
 
-A standard LSB init script. Starts `/usr/local/bin/keto serve -c /etc/keto/keto.yml` as a daemon; writes PID to `/var/run/keto.pid`; supports start/stop/restart/status. Matches the style of the existing `/etc/init.d/postgresql` and `/etc/init.d/redis-server` that already ship in the base image.
+A standard LSB init script. Starts `/usr/local/bin/keto serve -c /etc/keto/keto.yml` as a daemon; writes PID to `/var/run/keto.pid`; supports start/stop/restart/status. Matches the style of the existing `/etc/init.d/postgresql` and `/etc/init.d/redis-server` that ship in the base image.
 
 ### Host install (outside container, real Ubuntu 24.04)
 
-For production deployment on an actual Ubuntu host, the steps are the same except:
-1. Service management via **systemd** unit at `/etc/systemd/system/keto.service` (not SysV)
-2. Enabled via `systemctl enable --now keto`
-3. Unit has `After=postgresql.service` and `Restart=on-failure`
+For production deployment on an actual Ubuntu host, the deployment script (out of scope for this chunk — future) does essentially what `init-lingvodoc.sh` does, but uses systemd instead:
 
-The init script and systemd unit file templates will be authored in the source repo and referenced from both the Dockerfile (for the SysV version) and host deployment docs (for the systemd version).
+1. Install Keto binary to `/usr/local/bin/keto`
+2. `cp lingvodoc/keto/keto.yml /etc/keto/keto.yml`
+3. `cp lingvodoc/keto/namespaces.ts /etc/keto/namespaces.ts`
+4. `cp lingvodoc/keto/keto.service /etc/systemd/system/keto.service` (has `After=postgresql.service` and `Restart=on-failure`)
+5. `createdb keto` (once)
+6. `keto migrate up -c /etc/keto/keto.yml --yes`
+7. `systemctl enable --now keto`
 
 ### Files added by this chunk
 
-- `.devcontainer/keto.yml` — Keto configuration (contents planned in Chunk 4)
-- `.devcontainer/keto-namespaces.ts` — OPL namespace declarations (contents planned in Chunk 3)
-- `.devcontainer/keto.init.d` — SysV init script
-- `docs/deployment/keto.service` — systemd unit template for host deployment
+In the **lingvodoc backend repo**:
+- `lingvodoc/keto/namespaces.ts` — OPL schema (Chunk 3)
+- `lingvodoc/keto/keto.yml` — Keto daemon config (Chunk 4)
+- `lingvodoc/keto/keto.init.d` — SysV init script
+- `lingvodoc/keto/keto.service` — systemd unit template
 
 ### Files modified by this chunk
 
-- `.devcontainer/Dockerfile` — download binary, copy config, create DB, run migrations
-- `.devcontainer/init-lingvodoc.sh` — start Keto service at container startup
+In the **workspace repo**:
+- `.devcontainer/Dockerfile` — download Keto binary, create `/etc/keto/` mount point
+- `.devcontainer/init-lingvodoc.sh` — install Keto config files, create DB, run migrations, start service
 
 ### No changes to `.devcontainer/docker-compose.yml`
 
 Keto runs inside the existing `claude` service container, uses localhost networking, and uses the existing `lingvodoc-pgdata` volume indirectly (Keto's tables live in a separate database on the same PG server). No new service, no new volume, no new port publishing.
+
+---
+
+## Chunk 3: Namespace Design (OPL file) ✅
+
+**File:** `lingvodoc/keto/namespaces.ts` (in backend repo; installed to `/etc/keto/namespaces.ts` at runtime by `init-lingvodoc.sh` — see Chunk 2).
+
+**Approach:** Minimal OPL — namespace + relation declarations only, no `permits` blocks. 17 classes total: `User` + `organization` + 15 resource namespaces (one per `BaseGroup.subject` value). Relation names exactly match `BaseGroup.action` values. Namespace names exactly match `BaseGroup.subject` values in snake_case for 1:1 mapping with existing DB data — no transformation logic needed in the migration script.
+
+**File contents** (see [lingvodoc/keto/namespaces.ts](../../lingvodoc/keto/namespaces.ts)):
+
+```typescript
+import { Namespace } from "@ory/permission-namespace-types"
+
+class User implements Namespace {}
+
+class organization implements Namespace {
+  related: {
+    approve: User[]
+    create: User[]
+    edit: User[]
+    members: User[]     // subject-set source for user→org membership
+  }
+}
+
+class dictionary implements Namespace {
+  related: { create: User[]; delete: User[]; edit: User[] }
+}
+class perspective implements Namespace {
+  related: { create: User[]; delete: User[]; edit: User[] }
+}
+class dictionary_role implements Namespace {
+  related: { create: User[]; delete: User[]; view: User[] }
+}
+class perspective_role implements Namespace {
+  related: { create: User[]; delete: User[]; view: User[] }
+}
+class dictionary_status implements Namespace { related: { edit: User[] } }
+class perspective_status implements Namespace { related: { edit: User[] } }
+class approve_entities implements Namespace {
+  related: { create: User[]; delete: User[]; view: User[] }
+}
+class lexical_entries_and_entities implements Namespace {
+  related: { create: User[]; delete: User[]; view: User[] }
+}
+class language implements Namespace {
+  related: { create: User[]; delete: User[]; edit: User[] }
+}
+class translations implements Namespace { related: { delete: User[]; edit: User[] } }
+class translation_string implements Namespace { related: { create: User[] } }
+class edit_user implements Namespace { related: { edit: User[] } }
+class grant implements Namespace { related: { approve: User[]; create: User[] } }
+class merge implements Namespace { related: { create: User[] } }
+```
+
+**Future-use note embedded as a comment in the file:** if organization-mediated grants are re-enabled, update each resource namespace's relation types from `User[]` to `(User | SubjectSet<organization, "members">)[]` to allow subject-set tuples like `dictionary:393_4#edit@organization:7#members`. Currently omitted since `organization_to_group_association` has 0 rows.
+
+**Tuple examples this schema accepts:**
+```
+dictionary:393_4#edit@User:5
+dictionary:__all__#create@User:7
+organization:1#edit@User:1
+organization:7#members@User:5          # future use
+```
 
 ---
 
@@ -138,7 +221,6 @@ These are agreed but not yet expanded into their own chunks:
 
 ## Remaining chunks to plan
 
-3. **Namespace design** — contents of `keto-namespaces.ts` (OPL file) — the 15 subjects and their relations
 4. **Keto configuration** — contents of `keto.yml` (DSN, ports, namespace file path, log config)
 5. **Python gRPC client** — stub generation vs library, channel singleton, `check_keto()` implementation signature
 6. **Data migration script** — standalone Python script that reads Group/user_to_group_association/organization_to_group_association and emits Keto tuples via WriteService

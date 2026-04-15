@@ -38,7 +38,18 @@ From production Lingvodoc DB at time of planning (April 2026):
 
 ### The problem
 
-`check_direct()` uses `OR(Group.subject_override, Group.subject_id == subject_id)` — "permission granted if specific-object tuple exists OR a wildcard-for-this-subject-type tuple exists." Keto's raw tuple model doesn't do this OR natively: checking `dictionary:393/4#edit@User:7` returns false even if `dictionary:__all__#edit@User:7` exists, because Keto has no built-in rewrite saying "__all__ means every object."
+`check_direct()` uses `OR(Group.subject_override, Group.subject_id == subject_id)` — "permission granted if specific-object tuple exists OR a wildcard-for-this-subject-type tuple exists." Keto's raw tuple model doesn't do this OR natively: checking `dictionary:393_4#edit@User:7` returns false even if `dictionary:__all__#edit@User:7` exists, because Keto has no built-in rewrite saying "__all__ means every object."
+
+### Delimiter choice for compound IDs: `_` vs `/`
+
+Compound IDs encode `(client_id, object_id)` pairs. Candidates were `/` (path-like, visually distinct) and `_` (inert identifier character). Chose `_` because:
+
+- `_` has no reserved meaning in URLs, regex, filesystems, shell globbing, or JSON paths. `/` has meaning in all of these.
+- Keto's tuple delimiters are `:`, `#`, `@` — neither `/` nor `_` collides with Keto syntax, so both work equally well inside Keto itself. The difference shows up in *surrounding* tooling (grep, logs, path-based indexers).
+- Readability cost of `393_4` vs `393/4` is trivial.
+- Object_ids are bigints (digit-only), so `_` can never collide with any legitimate object_id pattern.
+
+If future tuples ever need to be embedded in URL paths, query parameters, or shell-path contexts, `_` avoids escaping entirely.
 
 ### Three ways to bridge
 
@@ -96,13 +107,80 @@ Ory does not ship `.deb`/`.rpm` packages or APT repositories for Keto. GitHub re
 
 `/usr/local/bin/init-services.sh` (inside the container, shipped by the base image) is the shared init script (one-time setup marker pattern, postgres/redis starts). It's not part of this project's repo — it comes from the `claude-sandbox-base` image. Modifying it would require rebuilding the base image, which is out of scope.
 
-[init-lingvodoc.sh](../../.devcontainer/init-lingvodoc.sh) is this project's own init script, appended to init-services.sh via [Dockerfile:20](../../.devcontainer/Dockerfile#L20). It's where project-specific initialization belongs. Adding `sudo service keto start` here keeps the base image untouched.
+[init-lingvodoc.sh](../../.devcontainer/init-lingvodoc.sh) is this project's own init script, appended to init-services.sh via [Dockerfile:20](../../.devcontainer/Dockerfile#L20). It's where project-specific initialization belongs. Adding the Keto install/start logic here keeps the base image untouched.
 
 Note: with `/run` now mounted as tmpfs (committed separately), the marker pattern works correctly — services are started on every container restart, not just first-ever creation.
+
+### Why all keto files in `lingvodoc/keto/`, installed at runtime
+
+**Placement:** Keto's schema (namespaces.ts) is tightly coupled to backend data models — when a BaseGroup row is added or renamed, namespaces.ts must track. The backend repo is the natural home. Keeping keto.yml, the init script, and the systemd unit in the same directory gives a single source of truth for everything keto-related.
+
+**Install-at-runtime (not build-time COPY):** Two rejected alternatives:
+1. **Change Docker build context to workspace root** — allows `COPY lingvodoc/keto/...` at build time. Cost: bloated build context (`lingvodoc/` and `lingvodoc-react/` included), Docker cache thrashes on any backend change, requires a `.dockerignore`. Not worth it.
+2. **Symlink `/etc/keto` to the bind-mounted backend path in the Dockerfile** — `RUN ln -s /home/myrix/.../lingvodoc/keto /etc/keto`. Elegant and gives live-edit workflow but `/etc/keto` as a symlink is unusual for ops and tooling; confusing when debugging.
+
+Installing (copying) from `lingvodoc/keto/` to `/etc/keto/` in `init-lingvodoc.sh` runs every container start:
+- `/etc/keto/` is a real directory — standard FHS, no surprises for anyone shelling into the container
+- Edits to `lingvodoc/keto/*` on the host are picked up on next container restart (not fully live, but close enough for a service config workflow where you'd restart keto after config changes anyway)
+- Install is idempotent — `install -m 644 src dst` just copies/overwrites
+- Same pattern works for host deployment: a deployment script does the same copies + `systemctl enable --now keto`
+
+**DB creation and migration moved from build time to runtime:** `keto migrate up` needs `/etc/keto/keto.yml`. If keto.yml lives in `lingvodoc/keto/` (bind-mounted at runtime, not available at build), migrate has to run at runtime. This is actually cleaner — migrations should run at startup, not bake stale schema state into images. Keto's `migrate up` is idempotent: applied migrations are skipped, so running on every container start costs ~milliseconds when up to date.
+
+### SysV init script in `lingvodoc/keto/`, not `.devcontainer/`
+
+At first glance, the SysV init script feels "container-specific" and like it should live in `.devcontainer/`. But:
+- It's installed from the backend repo on every start anyway (runtime copy), so "container-specific-ness" doesn't actually matter for its location
+- Same file could be used on a non-systemd host (rare but possible) without duplication
+- Keeps everything keto-related in one directory — the whole `lingvodoc/keto/` is the deployment bundle
+
+The systemd unit (`keto.service`) similarly lives in `lingvodoc/keto/` for host deployment.
 
 ### v26.2.0 version choice
 
 Latest stable Keto, March 2026. CalVer (Ory switched from SemVer to calendar versioning late 2024). `BatchCheck` RPC was introduced in v0.14.0 and is present in v26.2.0. Security-updated vs the previous v25.4.0. No specific reason to pin to an older version.
+
+## Chunk 3 rationale: Namespace design
+
+### Why minimal OPL (no `permits` blocks)
+
+Keto requires namespaces to be declared before tuples can be written to them. OPL is the canonical declaration format in v26.2.0; legacy YAML namespaces are still supported but less future-proof. Writing an OPL file with only class declarations (no `permits`) gives us structural declaration without introducing rewrite logic — raw tuple lookups handle everything, which is what BatchCheck expects.
+
+### Why snake_case namespace names
+
+OPL syntax is TypeScript-like (classes), and TS convention is PascalCase. But OPL files aren't actual TypeScript — they're parsed config. Keto preserves class names verbatim as namespace strings.
+
+Choosing snake_case to match `BaseGroup.subject` values gives 1:1 mapping between the DB and Keto. The migration script can `SELECT subject FROM basegroup` and use it directly as the Keto namespace without any transformation table. Debugging is easier too — a Keto tuple `dictionary_role:123_4#view@User:5` reads identically to the old `(dictionary_role, view, (123,4), 5)` mental model.
+
+Cost: slight visual awkwardness in the OPL file (`class dictionary_role` looks odd to a TypeScript eye). Benefit: zero casing-translation surprises across 15 namespaces and a large migration.
+
+### Why SubjectSet omitted from resource namespace relation types
+
+In OPL, relation types declare what kinds of subjects can appear in tuples. `User[]` means "only User objects (or opaque string subjects) can have this relation." `(User | SubjectSet<organization, "members">)[]` means "User OR a subject-set referencing an organization's members."
+
+The latter is needed if we want to write tuples like `dictionary:393_4#edit@organization:7#members`. Currently, `organization_to_group_association` has 0 rows — no such tuples exist in the DB. Adding SubjectSet to every resource namespace pollutes the OPL with noise for a feature we don't use.
+
+Tradeoff: if orgs are re-enabled later, OPL needs a one-line change per resource namespace. Acceptable — easier to add when needed than to carry the noise now. A comment in the OPL file documents this explicitly.
+
+### Why User has no relations
+
+Users are referenced as subjects in tuples (`User:5`) but never as permission targets. No one holds a relation on a user (like `User:5#member@User:3`). So `class User implements Namespace {}` — empty body, pure identifier namespace. Declaring User is still necessary because `User[]` in other namespaces' relation types references it.
+
+Alternative: use opaque subject_id strings ("User:5" as a literal string, no User class in OPL). Keto accepts this — subject_id is an opaque string by protocol. But declaring User gives us type-checking of subject types at OPL parse time and keeps all subject references uniform (always SubjectReference with namespace=User, object=id, not a mix of set-form and id-form).
+
+### Why organization has a dual role
+
+`organization` appears in two semantic positions in the current model:
+1. **As a permission target**: `BaseGroup.subject = 'organization'` with actions `approve/create/edit` — permissions ON organizations (who can edit org 1, who can create orgs).
+2. **As a principal container**: users join organizations via `user_to_organization_association`, and org membership can imply permissions — this is the subject-set use case.
+
+In OPL these compose cleanly in a single class: `organization` has relations `approve/create/edit` (target role) and `members` (principal role). Different relation names serve different purposes. No need to split into two namespaces.
+
+### Single-int object IDs need no special namespace declaration
+
+`organization` objects use bare int IDs (`organization:1`). `dictionary` objects use compound IDs (`dictionary:393_4`). But OPL doesn't constrain the shape of object IDs — they're arbitrary strings per Keto's design. The same `class dictionary` declaration accepts `dictionary:anything` as a valid object name. No split-by-id-shape needed.
+
+---
 
 ## Chunk (locked but not written): Special cases in Python wrapper
 
