@@ -182,6 +182,63 @@ In OPL these compose cleanly in a single class: `organization` has relations `ap
 
 ---
 
+## Chunk 4 rationale: Keto configuration (keto.yml)
+
+### Single `keto.yml` vs paired dev/prod config files
+
+Lingvodoc's main config (`development.ini` + `production.ini`) and docker configs (`docker_dev.ini` + `docker.ini`) both follow the paired-files pattern — both environments committed in the repo. I considered the same for Keto (`keto-development.yml` + `keto-production.yml`) but went with a single `keto.yml` for these reasons:
+
+1. **Keto's config surface is ~40 lines.** Lingvodoc's pyramid config is much richer (loggers, debug toolbars, WSGI, SQL verbosity, debug flags) — enough to warrant distinct files. Keto has ~4 lines that differ between dev and prod (DSN, log level, log format, maybe bind address).
+2. **Production DSN contains secrets** — real DB credentials, possibly TLS cert paths. These don't belong in a git repo. Lingvodoc's `production.ini` sidesteps this by deferring to environment-specific mechanisms; for Keto the cleanest path is to have production deployers maintain their own keto.yml server-side.
+3. **Dev is the primary audience** for repo-committed config. Production deployers know to customize; they don't need a full template.
+4. **Splitting later is easier than merging later.** We can add `keto-production.yml` if production maintainers ever want a committed template. Starting unified keeps the config landscape simple.
+
+Trade-off: the dev config and prod config are visually similar but subtly different, and production mistakes (e.g., leaving `leak_sensitive_values: true` by accident) are a risk. Mitigated by the inline header comment listing exactly which values production must change.
+
+### DSN matches development.ini's pattern
+
+Lingvodoc's `development.ini`: `sqlalchemy.url = postgresql+psycopg2://postgres@/lingvodoc`
+Keto's `dsn`: `postgres://postgres@/keto?host=/var/run/postgresql&sslmode=disable`
+
+Both connect as the `postgres` user via the Unix socket (`host=/var/run/postgresql`). Both rely on `pg_hba.conf` trust auth (configured in `.devcontainer/Dockerfile` lines 8-9). Unix socket + trust is the dev convention; consistent with how the main app connects.
+
+Difference in syntax: Keto uses a generic `postgres://` scheme (Go driver), lingvodoc uses `postgresql+psycopg2://` (SQLAlchemy-specific).
+
+### Log level `debug` + format `text`
+
+`development.ini` sets `level = DEBUG` for both `logger_root` and `logger_lingvodoc`. Making Keto's default `debug` matches — verbose logs for dev, noisy but useful during migration and debugging.
+
+`format: text` is human-readable; matches the console-style output of the main app in dev.
+
+Production would flip these: `info` or `warn` level to reduce noise, `json` format for log aggregators (Loki, Elasticsearch, Cloudwatch).
+
+### Bind to 127.0.0.1, not 0.0.0.0
+
+The main lingvodoc app binds to `0.0.0.0:6543` because it serves external clients. Keto is the opposite: it's an internal service called only by the app running in the same container (or, in production, by the app on the same host). Binding to `127.0.0.1` enforces this at the OS level — even if port forwarding is misconfigured or docker-compose port mappings are added by mistake, external clients can't reach Keto.
+
+Port publishing in docker-compose.yml already blocks external access (no `ports:` entry for Keto), but bind address is defense-in-depth.
+
+### Namespace config as `file://` URL
+
+Keto supports loading the OPL file via:
+- `file:///absolute/path` — filesystem
+- `http(s)://...` — remote fetch
+- `inline://...` — embedded in keto.yml
+
+`file:///etc/keto/namespaces.ts` is standard — installed-at-runtime by `init-lingvodoc.sh` (container) or by the deployment script (host). Same absolute path in both environments. Bare path (`/etc/keto/namespaces.ts` without `file://`) also works but `file://` is more explicit and unambiguous.
+
+### REST API: expose for debugging
+
+Keto serves both gRPC and REST on the same bind address and ports. Our app uses gRPC (via generated stubs — Chunk 5), but the REST endpoints remain available. No config flag needed. During migration and debugging, `curl 'http://127.0.0.1:4466/relation-tuples?namespace=dictionary&object=393_4'` is a much faster way to inspect tuple state than writing a Python harness.
+
+Since Keto is bound to 127.0.0.1, external REST access isn't possible; this is safe.
+
+### No `version` field
+
+In older Keto versions, `keto.yml` had a `version` key indicating config schema version (e.g., `v0.6.0-alpha.1`). In v26.2.0 the field is marked optional in the config schema, has no default, and Ory's own example configs still carry the ancient `v0.6.0-alpha.1` value — evidence that nobody updates it and it's effectively vestigial. Omitting it is cleaner and won't trigger parse errors.
+
+---
+
 ## Chunk (locked but not written): Special cases in Python wrapper
 
 Three runtime-state special cases in `check_direct()` stay in Python, not synced to Keto:

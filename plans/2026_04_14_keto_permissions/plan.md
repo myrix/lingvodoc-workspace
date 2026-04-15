@@ -211,6 +211,33 @@ organization:7#members@User:5          # future use
 
 ---
 
+## Chunk 4: Keto Configuration (keto.yml) ✅
+
+**File:** `lingvodoc/keto/keto.yml` (in backend repo; installed to `/etc/keto/keto.yml` at runtime by `init-lingvodoc.sh` — see Chunk 2).
+
+**Role:** Development-tuned Keto daemon config. Inline comments document which values production typically overrides; production deployers customize the file on their servers rather than maintaining a parallel `keto-production.yml` in the repo.
+
+**Key settings:**
+
+| Setting | Value | Notes |
+|---|---|---|
+| `dsn` | `postgres://postgres@/keto?host=/var/run/postgresql&sslmode=disable` | Unix socket + trust auth (matches `development.ini` DB pattern) |
+| `namespaces.location` | `file:///etc/keto/namespaces.ts` | Absolute path; same value on host deployments |
+| `serve.read.host/port` | `127.0.0.1 / 4466` | Localhost-only; no external access |
+| `serve.write.host/port` | `127.0.0.1 / 4467` | Same rationale |
+| `log.level` | `debug` | Matches `development.ini` `level = DEBUG` for main logger |
+| `log.format` | `text` | Human-readable for dev; flip to `json` for production |
+| `log.leak_sensitive_values` | `false` | Never enable — dev or prod |
+| `tracing.provider` | `""` | No distributed tracing; add OTel here if introduced later |
+
+**No `version` key:** Optional in v26.2.0's config schema. Ory's own example configs still use `v0.6.0-alpha.1` from years ago, making the field effectively legacy. Omitted for cleanliness.
+
+**REST API also exposed:** Keto's gRPC ports serve both gRPC and REST on the same bind address. No config flag needed. Useful for ad-hoc `curl localhost:4466/relation-tuples?...` debugging.
+
+**File contents:** see [lingvodoc/keto/keto.yml](../../lingvodoc/keto/keto.yml).
+
+---
+
 ## Locked-in decisions for remaining chunks
 
 These are agreed but not yet expanded into their own chunks:
@@ -221,7 +248,6 @@ These are agreed but not yet expanded into their own chunks:
 
 ## Remaining chunks to plan
 
-4. **Keto configuration** — contents of `keto.yml` (DSN, ports, namespace file path, log config)
 5. **Python gRPC client** — stub generation vs library, channel singleton, `check_keto()` implementation signature
 6. **Data migration script** — standalone Python script that reads Group/user_to_group_association/organization_to_group_association and emits Keto tuples via WriteService
 7. **`check_keto()` function body** — full implementation including the three special cases
