@@ -186,7 +186,7 @@ In OPL these compose cleanly in a single class: `organization` has relations `ap
 
 ### Single `keto.yml` vs paired dev/prod config files
 
-Lingvodoc's main config (`development.ini` + `production.ini`) and docker configs (`docker_dev.ini` + `docker.ini`) both follow the paired-files pattern — both environments committed in the repo. I considered the same for Keto (`keto-development.yml` + `keto-production.yml`) but went with a single `keto.yml` for these reasons:
+Lingvodoc's main config (`development.ini` + `production.ini`) and docker configs (`docker_dev.ini` + `docker.ini`) nominally follow a paired-files pattern with both environments committed. In practice the committed `production.ini` has not been updated since its initial commit — real production runs on a custom config file maintained server-side. I considered mirroring the paired structure for Keto (`keto-development.yml` + `keto-production.yml`) but went with a single `keto.yml` for these reasons:
 
 1. **Keto's config surface is ~40 lines.** Lingvodoc's pyramid config is much richer (loggers, debug toolbars, WSGI, SQL verbosity, debug flags) — enough to warrant distinct files. Keto has ~4 lines that differ between dev and prod (DSN, log level, log format, maybe bind address).
 2. **Production DSN contains secrets** — real DB credentials, possibly TLS cert paths. These don't belong in a git repo. Lingvodoc's `production.ini` sidesteps this by deferring to environment-specific mechanisms; for Keto the cleanest path is to have production deployers maintain their own keto.yml server-side.
@@ -227,9 +227,9 @@ Keto supports loading the OPL file via:
 
 `file:///etc/keto/namespaces.ts` is standard — installed-at-runtime by `init-lingvodoc.sh` (container) or by the deployment script (host). Same absolute path in both environments. Bare path (`/etc/keto/namespaces.ts` without `file://`) also works but `file://` is more explicit and unambiguous.
 
-### REST API: expose for debugging
+### REST API: primary transport for the app, plus ad-hoc debugging
 
-Keto serves both gRPC and REST on the same bind address and ports. Our app uses gRPC (via generated stubs — Chunk 5), but the REST endpoints remain available. No config flag needed. During migration and debugging, `curl 'http://127.0.0.1:4466/relation-tuples?namespace=dictionary&object=393_4'` is a much faster way to inspect tuple state than writing a Python harness.
+Keto serves both gRPC and REST on the same bind address and ports. Chunk 5 chose REST (via `ory-keto-client`) as the app's transport — see that chunk's rationale. The same REST endpoints double as ad-hoc debug access: `curl 'http://127.0.0.1:4466/relation-tuples?namespace=dictionary&object=393_4'` is a much faster way to inspect tuple state than writing a Python harness, and requires no extra config.
 
 Since Keto is bound to 127.0.0.1, external REST access isn't possible; this is safe.
 
@@ -254,6 +254,84 @@ Why Python, not Keto sync:
 - Python pre-checks have the authoritative SQL data in hand (the wrapper already has DB access). A per-request cache amortizes the cost.
 - Semantically identical to today's behavior, zero migration surprises.
 
+## Chunk 5 rationale: Python Keto client (REST vs gRPC)
+
+### The choice
+
+Two viable ways to call Keto from a Python backend:
+
+- **Approach A — gRPC via generated stubs.** Vendor Keto's `.proto` files from `github.com/ory/keto`, run `python -m grpc_tools.protoc` to generate `*_pb2.py` / `*_pb2_grpc.py`, commit the generated tree. Wrap the stubs in a thin client module with a module-level `grpc.Channel` singleton.
+- **Approach B — REST via `ory-keto-client`.** `pip install ory-keto-client` (official auto-generated client, maintained by Ory from Keto's OpenAPI spec). Wrap its `PermissionApi` / `RelationshipApi` in a thin client module with module-level `ApiClient` singletons.
+
+Chose Approach B.
+
+### Research facts (April 2026)
+
+- `ory-client` (unqualified) is **not** the correct package. It targets Ory Network (SaaS) — classes are `IdentityApi`, `OAuth2Api`, `FrontendApi`, etc. No Keto / relation-tuple / permission-check classes. The correct package for self-hosted Keto is **`ory-keto-client`** (PyPI, latest 25.4.0, published 2025-11-09).
+- Ory does **not** publish official Python gRPC stubs. Stubs exist for Go / JS / Java / C# / PHP. Python users generate from `.proto` files themselves. No credible third-party wrapper exists on PyPI.
+- Keto v26.2.0 REST **does** support `POST /relation-tuples/batch/check` (generated method: `PermissionApi.batch_check_permission`). So BatchCheck — the wildcard OR pattern's core dependency from Chunk 1 — is available in both transports; older Keto versions where batch-check was gRPC-only no longer apply.
+- Lingvodoc backend uses `requests` / `urllib` across 24 files. No `grpcio` today.
+
+### Performance comparison (localhost, small payloads)
+
+|  | gRPC stubs | ory-keto-client REST |
+|---|---|---|
+| Per-call wire latency | ~0.3–0.8 ms | ~0.8–2 ms |
+| Encode/decode CPU | Lower (protobuf) | Higher (JSON + pydantic v2 validation) |
+| Connection pooling | HTTP/2 channel, stream multiplexing | urllib3 `PoolManager`, HTTP/1.1 keep-alive |
+| Batched roundtrips per request (with BatchCheck) | 1 | 1 |
+| Per-request overhead delta vs the other | baseline | **+0.5–1 ms wall + some CPU** |
+
+With `Context.acl_check_if()` caching in front of `check_keto()` plus BatchCheck batching the wildcard OR pattern, a typical request makes one RPC either way. The per-request delta is real but small.
+
+### Maintenance cost comparison
+
+|  | gRPC stubs | ory-keto-client REST |
+|---|---|---|
+| Dependencies added | `grpcio`, `protobuf` (runtime); `grpcio-tools` (dev/build) | `ory-keto-client` (pulls `urllib3`, `pydantic` — already in tree) |
+| First-time setup | Vendor `.proto` files, write generation script, fix protoc's relative-import quirks, commit generated tree | `pip install` |
+| Committed artifacts | ~10 generated `.py` files (~200 KB) + vendored `.proto` | None |
+| Keto version bump cost | Re-vendor protos, regenerate, check for breaking proto changes | `pip install -U` |
+| Consistency with existing backend transport shape | New (no gRPC used today) | Exact fit (all out-of-process calls use HTTP clients already) |
+
+### Why REST won
+
+1. **BatchCheck parity removes gRPC's unique win.** The one historically-solid reason to pick gRPC over REST for Keto was gRPC-only batch operations. Gone as of recent Keto versions — both transports give the wildcard OR pattern in a single roundtrip.
+2. **Official auto-maintained client.** `ory-keto-client` is regenerated from Keto's OpenAPI spec on each Keto release. A Keto bump becomes `pip install -U`. Generated gRPC stubs are our ongoing maintenance: regenerate, diff for breaking changes, commit, rinse, repeat — forever.
+3. **Fits the backend's existing transport posture.** Zero new transport to learn, debug, or operationally support. Team mental model for "how does this service call another service" stays unchanged.
+4. **Performance delta is real but small.** ~0.5–1 ms wall per request on localhost. We have no concrete load numbers for lingvodoc (peak req/s, p95 latency budget, CPU headroom), so "will this matter?" cannot be answered quantitatively here. Qualitatively, for linguistics-research workloads (human-facing, not high-throughput transactional) with BatchCheck + caching in front, it is very unlikely to register.
+
+### When to revisit — gRPC as the explicit escape hatch
+
+Flip the decision if any of these become true:
+
+- Concrete measurement shows Keto calls visible in p95 request latency or in CPU profiles. (Speculation doesn't count — wait for data.)
+- Keto moves off-box onto a separate server or container with a bridged network — HTTP/2 multiplexing starts paying off once calls traverse a real network stack.
+- `ExpandTree` (subtree traversal) becomes needed — streaming RPCs play nicer in gRPC than in REST pagination.
+- Ory drops the REST API in a future major version. Unlikely — it's part of the public OpenAPI contract — but not impossible.
+
+Migration path if gRPC is needed later: proto files live at `proto/ory/keto/relation_tuples/v1alpha2/` in `github.com/ory/keto` (v26.2.0 at time of writing). Services: `CheckService` (`Check`, `BatchCheck`) and `WriteService` (`TransactRelationTuples`, `DeleteRelationTuples`). The public API of `keto_client.py` (`check`, `batch_check`, `write_tuples`, `delete_tuple`) is designed to be transport-agnostic; only internals change. No caller of the wrapper needs to be touched.
+
+### Making the decision legible in code
+
+The top-of-file docstring in `lingvodoc/lingvodoc/keto_client.py` carries the decision and the escape-hatch pointer explicitly. Future maintainers don't need to dig into rationale.md to understand why the file is shaped the way it is — the module itself says so. The comment is mandatory, not optional.
+
+### Endpoint URLs in `.ini` config, not hardcoded
+
+Keto's `read_url` and `write_url` live in a `[keto]` section of `development.ini`, not as module constants. Rationale:
+
+- **Matches existing convention.** The backend already externalizes per-environment service endpoints — `[cache:redis:args]` for Redis, `sqlalchemy.url` in `[app:main]` for Postgres. Keto endpoints follow the same shape.
+- **Production deployment flexibility.** Production may put Keto on a different host (e.g. a sidecar, a shared internal endpoint, a TLS-fronted URL). Hardcoding localhost would force a code change per deployment topology.
+- **Test isolation.** Tests can point at a throwaway Keto instance (or stub) via a test-specific `.ini`.
+
+The `keto_client.configure()` signature is minimal (`read_url`, `write_url`) because those are the only two per-environment knobs. If production ever needs TLS, client certs, or timeouts, those become additional kwargs — same pattern.
+
+Defaults stay baked into the module constants so code paths that bypass the Pyramid app factory (unit tests, the Chunk 6 migration script, ad-hoc scripts) don't require explicit configuration. The defaults point at localhost, matching the dev-container deployment.
+
+Committed `production.ini` does not get a `[keto]` section. This isn't because we're leaving room for deployers to extend a template. The committed `production.ini` has not been updated since its initial commit, and real production runs on a custom config file maintained server-side — so touching the committed version would not reach any actual production environment. The production `[keto]` section goes into the server-side custom config, same place the real DB DSN, SMTP credentials, and cache settings live. Consistent with Chunk 4's keto.yml decision: prod config is owned server-side.
+
+---
+
 ## What we explicitly chose NOT to do
 
 - **OPL rewrites for wildcards** — deferred; only useful if hierarchical inheritance is added later.
@@ -266,5 +344,4 @@ Why Python, not Keto sync:
 
 ## Open questions / deferred decisions
 
-- Python gRPC client: generate stubs from .proto files directly vs use the `ory-client` Python package (REST-based, would be a semantic change from gRPC). Deferred to Chunk 5.
 - Whether to run a dual-write "shadow mode" period comparing old vs new results before cutover. Deferred to Chunk 9; probably yes.
