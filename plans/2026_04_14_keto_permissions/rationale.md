@@ -332,6 +332,299 @@ Committed `production.ini` does not get a `[keto]` section. This isn't because w
 
 ---
 
+## Chunk 6 rationale: Data migration script
+
+### Why paster.bootstrap + lingvodoc/scripts/
+
+Existing lingvodoc scripts in `lingvodoc/scripts/` (approve.py, deleted_at_fix.py, initializedb.py) all follow the same shape: `python -m lingvodoc.scripts.<name> <config_file>`, with `pyramid.paster.bootstrap(config_path)` for SQLAlchemy and `lingvodoc.models.DBSession` for ORM access. Reusing this shape means:
+
+- Zero deviation from established patterns — future maintainers recognize it instantly.
+- `paster.bootstrap()` runs the full app factory, which reads `.ini` and calls `keto_client.configure()` (Chunk 5). The migration script gets properly-configured Keto endpoints for free — no duplicated config-reading logic.
+- Same `.ini` the app uses → same Keto instance. No migration-specific config file.
+
+Alternatives considered:
+- **Alembic migration** — wrong tool. This migrates runtime permission *data* (user-to-group rows), not schema. Alembic also makes it awkward to call out to Keto from inside a SQL migration.
+- **Standalone script with its own argparse + DB setup** — more boilerplate, no benefit over reusing `paster.bootstrap`.
+
+### Keto's non-idempotent insert — verified, not assumed
+
+The initial Chunk 6 sketch assumed that Keto's patch-insert would be idempotent on duplicate tuples (no-op on match), which would let the migration script re-run safely without extra guards.
+
+**Verified against Keto source at `internal/persistence/sql/relationtuples.go:InsertRelationTuple`:**
+
+- Every insert generates a fresh `shard_id = uuid.Must(uuid.NewV4())`.
+- Primary key is `(shard_id, nid)` — unique on the randomly-generated UUID, not on tuple content.
+- No unique constraint on `(namespace_id, object, relation, subject_*)`.
+- The only `ON CONFLICT DO NOTHING` in the codebase is on `uuid_mapping` (string→UUID table), not on relation tuples.
+
+Consequence: `PATCH /admin/relation-tuples` with an insert on an already-existing tuple returns 204 No Content and silently creates a duplicate row. Re-running the migration naively multiplies all tuples.
+
+There is no `if_not_exists` flag, no upsert mode, no documented idempotent-insert pattern. This is a Keto design choice (tuples are identified by shard_id, not content) and won't change in v26.x.
+
+Implication: the migration script must explicitly guard against re-runs.
+
+### Safety-first reset strategy (default abort, explicit `--reset`)
+
+Given non-idempotent inserts, three design options considered:
+
+1. **Always delete-then-insert (no flag).** Clean semantics but dangerous — an operator running "just to verify" would silently wipe state.
+2. **Default abort if non-empty; `--reset` for explicit clean-slate.** Safe by default, opt-in for destruction.
+3. **Skip-if-exists dedupe.** Pre-query every tuple, skip those that exist. For 440k tuples → 440k extra reads. Prohibitively slow.
+
+Chose (2). Operator semantics:
+- First run on empty Keto: just works.
+- Re-run: aborts with a message pointing at `--reset`.
+- `--reset`: explicit permission to wipe target namespaces first.
+
+Dev iteration: `--reset` liberally. Prod: run once on empty Keto; future accidental invocations fail safely.
+
+### Batch size = 1000 default
+
+Math for 440k tuples at localhost latency (~5-10 ms/request):
+
+| Batch | Requests | Estimated wall-clock |
+|---|---|---|
+| 500 | 880 | ~4.4-8.8 s |
+| 1000 | 440 | ~2.6-5.3 s |
+| 2000 | 220 | ~1.8-3.5 s |
+| 5000 | 88 | ~1.1-2.2 s |
+
+Diminishing returns set in around 1000-2000 as TCP/HTTP overhead becomes small relative to JSON encoding. At 5000, payload size (~1 MB) stops helping.
+
+Chose **1000** — inside the sweet spot, ~3 s total for prod data, failure blast radius is one batch. `--batch-size` flag lets operators tune if they hit a specific bottleneck.
+
+### Time-based progress, not batch-based
+
+User preference: "not more than several times per second." Time-based reporting is rate-agnostic — whether the script takes 3 s or 30 s, cadence is bounded. Batch-based reporting would flood the log if Keto is fast or go silent for long stretches if Keto is slow.
+
+Chose 0.5 s threshold → ≤ 2 lines/sec, comfortably inside "several per second." Each line shows total tuples migrated and elapsed time.
+
+### Retry transient, abort data errors
+
+**Retry transients** (connection refused, timeout, 5xx): migration is a multi-second process against a local service; brief glitches happen (restart, blip). 3× exponential backoff (1s, 2s, 4s) = max 7 s delay per batch. If all retries fail, real problem — abort, operator investigates.
+
+**Abort on data errors** (malformed group row, e.g. cid=NULL + oid=NULL + override=false): silently skipping would leave permissions un-migrated and users confused why they can't edit things. User prefers loud abort: debug on dev, pull fresh prod snapshot to dev, iterate until all group rows are well-formed, then run on prod with `--reset`.
+
+### In-script verification, not deferred to Chunk 11
+
+Chunk 11 is about *shadow mode*: dual-running `check_direct()` and `check_keto()` to compare per-request results on live traffic. Different purpose.
+
+After-migration verification is simpler: for each target namespace, count SQL rows that would produce tuples there vs actual Keto tuple count. Mismatch → log details, non-zero exit.
+
+Keeping this inside the migration script matches operator expectations — the person running the migration wants immediate "did it work?" feedback. Deferring to a separate shadow-mode phase adds friction. Shadow mode in Chunk 11 remains orthogonally useful (it verifies check *semantics*, not just tuple counts — they can disagree if namespace encoding is buggy).
+
+---
+
+## Runtime grant-write inventory (for Chunk 8 refactor)
+
+Investigation during Chunk 6 planning surfaced the full set of runtime permission-grant sites. Originally Chunk 8 was expected to be a small patch (flip 3 `check_direct()` callers). The write side turned out to be wider than the read side: old grant writes are scattered across ~44 sites in 12+ files. This section captures the inventory so it doesn't need to be re-discovered when Chunk 8 executes.
+
+### Findings
+
+**Central helper: [utils/creation.py:74 `add_user_to_group()`](../../lingvodoc/lingvodoc/utils/creation.py#L74)** — 23 call sites across 15 files. A single change to this function covers the majority of grant flows. Trivially simple:
+
+```python
+def add_user_to_group(user, group):
+    if user not in group.users:
+        group.users.append(user)
+```
+
+**Bypasses the helper — direct `.users.append(user)` / `.groups.append(group)`:**
+
+| File | Line(s) | Shape |
+|---|---|---|
+| `utils/creation.py` | 936 | `group.users.append(user)` (same module that defines the helper) |
+| `views/v2/dictionary.py` | 897 | `group.users.append(user)` |
+| `views/v2/views.py` | 226, 244, 261, 1039 | `winner.users.append(user)` / `group.users.append` |
+| `views/v2/userrequests.py` | 153, 227, 233, 413, 419 | Mix of `.users.append(user)` and `admin.groups.append(group)` (bidirectional relationship, same effect) |
+| `views/v2/merge.py` | 178, 191, 341, 354 | `existing.users.append(user)` / `new_group.users.append(user)` |
+| `schema/gql_userrequest.py` | 181, 248 | `group.users.append(user)` / `admin.groups.append(group)` |
+
+**Raw SQL insert (bulk):**
+- `views/v2/sync.py:276` — `user_to_group_association.insert().values(user_id=..., group_id=...)`. Bulk insert used during sync; bypasses ORM entirely.
+
+**Organization membership (different table, `user_to_organization_association` → `organization:X#members@User:Y` tuples):**
+- `views/v2/organization.py:87, 160`
+- `schema/gql_organization.py:234`
+- `schema/gql_userrequest.py:260`
+
+**Dead code to delete** (admin-only mutations with zero frontend callers and no maintained tests):
+- `schema/gql_basegroup.py:80 CreateBasegroup` — admin-only GraphQL mutation. Introduced in commit `b61e2cf6` together with `AddUserToBasegroup`; no substantive changes since.
+- `schema/gql_basegroup.py:133 AddUserToBasegroup` — same provenance.
+- `views/v2/views.py:280 add_role()` — helper that creates BaseGroup + Group + user_to_group_association. Defined but never called anywhere in the codebase.
+
+Not relying on test absence as a strong signal here: `lingvodoc/tests` is largely non-maintained overall (confirmed with project lead), so "no tests" applies to much of the codebase — the stronger evidence is zero non-test, non-dead callers.
+
+### Approach: consolidate into a small family of helpers
+
+Instead of instrumenting each of the ~44 sites with a Keto dual-write, refactor them into a small family of designated grant/revocation helpers. Each helper writes SQL and mirrors to Keto atomically (within the same logical operation). Tentative surface:
+
+| Helper | Use | Replaces |
+|---|---|---|
+| `grant_user_permission(user, basegroup, object_ref)` | Single grant | `add_user_to_group` calls + ~17 direct `.users.append` sites |
+| `grant_user_permissions_bulk(entries)` | Bulk | `sync.py` raw SQL insert |
+| `revoke_user_permission(user, basegroup, object_ref)` | Ungrant | Any `.users.remove()` / DELETE on `user_to_group_association` sites (inventory at execution time) |
+| `add_user_to_organization(user, org)` | Org membership | `organization.users.append` sites |
+| `remove_user_from_organization(user, org)` | Unmember | Any inverse (inventory at execution time) |
+
+### Why this is better than mirror-in-place
+
+- **Single source of truth** for permission-state mutations. Future maintainers know exactly where grants happen.
+- **Bulk ops get a first-class signature.** `sync.py`'s raw SQL becomes a proper helper call; bulk efficiency is preserved via a bulk Keto write underneath.
+- **Smaller audit surface.** Verifying Keto parity means reading ~5 functions, not 44 sites.
+- **Easier to add invariants later** (dedup, rate-limiting, audit logging) — change the helper, not every caller.
+
+### Negatives and mitigations
+
+1. **Refactor blast radius.** ~12 files changed in the Chunk 8 PR. Mitigation: the Chunk 8 refactor is SQL-only (no Keto involvement yet), preserving exact existing behavior — Chunk 9 adds Keto mirroring on top as a separate, reviewable change. Separates "am I still doing the right thing" from "am I now also doing the new thing."
+2. **Semantic drift risk.** Some sites may have subtle differences (dedup checks, flush/commit boundaries). Mitigation: per-site review as part of Chunk 8; document any exception inline.
+3. **Dual-write atomicity.** If SQL succeeds but Keto fails, stores diverge. Mitigation during cutover: SQL remains authoritative, Keto failures log a warning; shadow mode (Chunk 11) surfaces drift. Post-cutover would want stricter cross-store coupling — out of current scope.
+4. **No test safety net.** `lingvodoc/tests` is largely non-maintained. Mitigation: manual spot-checks at per-site review; shadow mode as indirect verification (any refactor bug would produce check-result mismatches between `check_direct` and `check_keto`).
+5. **Revocations not yet inventoried.** The ~44-site inventory above is grants only. Removal sites (`.users.remove()`, DELETE on `user_to_group_association`) exist and need to be covered by the helper family. Inventory as first step of Chunk 8 execution.
+
+### Why this lives in Chunk 8+, not Chunk 6
+
+Chunk 6 (migration script) is a snapshot operation — reads current SQL state, populates Keto once. Runtime grant-writes happen after migration but before or during cutover; they're a separate concern with a separate solution. The migration is correct as designed.
+
+---
+
+## Dual-write strategy (Chunk 9)
+
+### The problem
+
+Permission grants must agree between SQL (legacy `user_to_group_association`, written for backwards compat with `check()` / `groupfinder()`) and Keto (new authoritative store post-cutover). The two are separate stores with separate transaction scopes. There is no built-in distributed-transaction mechanism for our setup: Keto doesn't support XA, and Keto is accessed via REST/gRPC rather than direct SQL even though its data lives on the same Postgres server.
+
+This is the classic dual-write problem; standard patterns each trade off different properties.
+
+### Alternatives considered
+
+| Approach | Mechanism | Pros | Cons | Verdict |
+|---|---|---|---|---|
+| Best-effort after commit | SQL commits, then Keto write attempted; failures logged, resolved later | Simple; tolerates Keto outages | Temporary inconsistency between commit and Keto write. Useful for long pre-cutover dual-write periods, which a maintenance-window cutover doesn't have. | Rejected (no use case) |
+| Queued before-commit hook | Helpers queue Keto writes on the active transaction; transaction hook drains queue just before commit; failure aborts transaction | Fewer orphans (writes only happen at commit time) | **Intra-request grant-then-check returns false negative** in batched GraphQL: query 1 grants → queue; query 2 in the same request checks → Keto doesn't have the tuple yet → false negative. Verified via [views.py:1167](../../lingvodoc/lingvodoc/views/v2/views.py#L1167) (single savepoint wraps entire GQL execution; batched queries share one transaction) and [query.py:9316](../../lingvodoc/lingvodoc/schema/query.py#L9316) (one Context per HTTP request, shared by all queries in batch). | **Rejected (correctness bug)** |
+| Queued + Context.acl_cache update for visibility | Queue Keto writes for hook AND update the Context's per-request `acl_cache` so intra-request checks see pending grants | Fewer orphans + intra-request consistency | Significant plumbing through Context; grant helpers need access to the GraphQL Context; doesn't generalize to non-GraphQL callers (scripts, maintenance tasks) | Rejected (complexity not justified) |
+| **Eager synchronous write** | Helper does SQL flush, then immediately calls `keto_client.write_tuples()` before returning. Keto state is current before any subsequent code runs. | Simplest; intra-request checks naturally consistent (Keto already has the tuple); no retry-duplicate problem (lingvodoc's `pyramid_tm` runs with default `attempts = 1` — no automatic transaction retry); localhost Keto write is ~1–2 ms, negligible | Orphans on rollback (harmless given PG sequence non-rewind + reconciliation cleanup) | **Chosen** |
+| Compensating delete after SQL commit | SQL commits, Keto write attempted; on Keto failure, delete the just-created SQL state | Atomic from user's POV in success cases | UX wrinkle ("created then disappeared" if user got a 200 response before compensation); per-object-type compensation logic; compensation can also fail; race conditions during the inconsistency window | Rejected |
+| Transactional outbox | SQL transaction writes domain change AND outbox row atomically; async worker drains outbox to Keto with retries | Strongest guarantees under arbitrary failures | Overkill for localhost Keto + small scale: new table, async worker, monitoring, poison-message handling | Reserved for future |
+
+### Why eager synchronous wins for lingvodoc specifically
+
+1. **Intra-request consistency comes for free.** Code reading confirmed batched GraphQL requests share one Context, one transaction, and one savepoint ([views.py:1167](../../lingvodoc/lingvodoc/views/v2/views.py#L1167)). Today's `check_direct()` works intra-transaction because of SQL autoflush + MVCC; eager Keto writes preserve the same guarantee for `check_keto()`.
+2. **No retry-duplicate problem.** Lingvodoc uses `pyramid_tm` but with default config (no `tm.attempts` setting → 1 attempt, no automatic retry). Grant helpers don't run twice per request; eager writes don't duplicate Keto tuples. Confirmed by grep: no `tm.attempts` set in any `.ini` file.
+3. **Localhost Keto.** Synchronous write to Keto is ~1–2 ms. Negligible latency hit on the grant path.
+4. **Sequences don't rewind.** PG documents `nextval()` as explicitly non-transactional: "once a value has been fetched it is considered used and will not be returned again." (PG docs §9.17 "Sequence Manipulation Functions".) An ID consumed by a rolled-back transaction is permanently retired. Orphan Keto tuples reference IDs that no future legitimate object will receive.
+5. **Reconciliation handles accumulated orphans.** Chunk 11's reconciliation script periodically drops Keto tuples whose objects/subjects don't exist in main DB. Same tool used at backup-restore time (Chunk 12).
+
+### The "why safe under rollback" reasoning (record this in source comments)
+
+> Eager Keto writes during a transaction are safe under SQL rollback because PostgreSQL sequences are non-transactional — `nextval()` is never rolled back, so once an ID is consumed it is permanently retired. A Keto tuple written eagerly inside a transaction that later rolls back becomes an orphan referencing an ID that no future legitimate object will ever receive. Orphans are semantically inert (no `check_keto()` call against the orphan can occur because the underlying object doesn't exist), and accumulated orphans are cleaned up by reconciliation (Chunk 11 / Chunk 12 restore step).
+
+### Edge cases for sequence-ID safety (not blockers)
+
+These scenarios could in principle cause sequence-consumed IDs to be reused, defeating the orphan-safety argument:
+
+1. **Manual `ALTER SEQUENCE foo RESTART WITH N`** — DBA action. Don't do that. If you must, also reset Keto.
+2. **Restoring SQL from a backup that predates rollbacks** — covered by backup strategy (Chunk 12) which restores Keto separately and reconciles.
+3. **Manual `INSERT ... VALUES (explicit_id, ...)` bypassing the sequence** — code review + don't-do-that guidance. Rare in this codebase.
+4. **Sequence wraparound at 2^63** — millennia away at any plausible rate. Ignorable.
+
+### Future-revisit triggers
+
+Reconsider eager synchronous writes if any of these become true:
+- `pyramid_tm` retries enabled (`tm.attempts > 1` in config) — eager would duplicate Keto tuples on retry; switch to queued + Context cache, or outbox.
+- Keto moves off-box and sync latency becomes user-visible — switch to outbox (or accept the latency).
+- Scale or throughput makes orphan accumulation excessive (reconciliation can't keep up) — switch to queued (fewer orphans) or outbox.
+
+### What we did NOT consider necessary
+
+- A new admin grant mutation in the app for emergency permission grants. Removed `CreateBasegroup` / `AddUserToBasegroup` stay removed; admins use Keto API/CLI directly for the rare recovery scenarios (see "Backup strategy" below).
+- Cross-store transaction coordination (XA, two-phase commit). Keto doesn't support XA; the use case doesn't justify standing up a transaction coordinator.
+
+---
+
+## Backup strategy (Chunk 12)
+
+### Hard requirement that drives the design
+
+After cutover, permission state lives in Keto. SQL tables (`user_to_group_association` and friends) are vestigial — they continue to be written for backwards compat with `check()` / `groupfinder()`, but they are NOT to be read for permission decisions, and they are NOT to be used as a fallback source even in recovery scenarios. The point of the migration is to genuinely move permission state out of the main DB.
+
+This requirement closes off the most architecturally clean backup approach.
+
+### Options considered
+
+| Option | Mechanism | Pros | Cons | Verdict |
+|---|---|---|---|---|
+| **A — Rebuild Keto from main DB on restore** | Skip Keto backups entirely. Migration script (Chunk 6) doubles as DR rebuild tool. | Zero cross-DB consistency problem; saves storage; Keto corruption recoverable any time | **Violates hard requirement** — backup process would derive Keto from `user_to_group_association`, defeating the divorce. Forward-incompatible if SQL permission writes are eventually removed entirely. | Rejected by requirement |
+| **B — Separate Keto dump + reconciliation on restore** | `pg_dump` Keto's database immediately after main DB dump in cron. Restore: restore both, then reconciliation script removes orphans. | Permission state independently captured; consistent with divorce requirement; forward-compatible | Cross-store window between dumps creates inconsistency that must be reconciled; some asymmetries persist (see below); reconciliation script becomes load-bearing | **Chosen** |
+| **C — Cluster-level pg_basebackup + WAL archiving (PITR)** | Replace pg_dump with physical cluster backup. Cross-DB consistency for free. | Architecturally cleanest; no reconciliation needed; absorbs Keto without special handling | Significant operational lift (WAL archiving, retention, recovery tooling); separate concern from Keto migration; current daily pg_dump infra would need to be replaced | Reserved for future — natural upgrade if RPO/RTO needs ever tighten |
+
+Option C remains genuinely on the table for any future serious-DR work. It would obsolete this Chunk 12 design (backup absorbs Keto without special handling), but absent driving requirements the current pg_dump-based infra works.
+
+### Research findings that informed the choice
+
+- **PostgreSQL `pg_export_snapshot()` does NOT give cross-database consistency.** Tom Lane's pg-hackers thread (2011, still the design basis) establishes that snapshots are DB-scoped for vacuum safety — cross-DB import is "permitted but racy" because `GetOldestXmin` ignores the source DB's xmin when computing vacuum cutoffs in the target DB. `pg_dumpall` has never wired up cross-DB snapshot coordination.
+- **`pg_basebackup` + WAL archiving (PITR) is the canonical cluster-consistent answer** in PG (Option C above).
+- **Ory publishes no official backup guidance for Keto.** The "Prepare for production" docs are silent on backups. Community consensus on GitHub: "it's just Postgres, back it up normally" — which punts on cross-store consistency.
+- **No `keto export/import` CLI exists.** Walking tuples via the API is possible but not a supported backup primitive (pagination tokens expire after 1h).
+- **Reconciliation from authoritative store is a precedent pattern** (Elasticsearch rebuilt from primary DB, materialized views, CQRS read models, SpiceDB's Tiger Cache). We don't take that approach (Option A) because of the hard divorce requirement, but Option B's reconciliation step is a smaller version of the same pattern — orphan removal only.
+
+### Backup design (Chunk 12 implementation sketch)
+
+**Backup:** add a line to the daily cron that runs `pg_dump keto -Fc -f /backup/keto-YYYYMMDD.dump` immediately after the existing main DB dump. Window between the two dumps is seconds to minutes; some inconsistency is inherent and accepted.
+
+**Restore:**
+1. Restore main DB from main dump.
+2. Restore Keto database from Keto dump.
+3. Run `python -m lingvodoc.scripts.reconcile_keto <config.ini>` (script lives in Chunk 11).
+
+**Reconciliation logic (Chunk 11):**
+- Per namespace: list all Keto tuples (direct SQL on `keto.relation_tuples` is faster than API pagination; we have access).
+- Cross-reference with main DB:
+  - Compound IDs (`{cid}_{oid}`): check `(client_id, object_id)` exists in the corresponding lingvodoc table (Dictionary, Perspective, etc.).
+  - Single int IDs: check exists in `Organization`.
+  - User subjects (`User:{uid}`): check user exists.
+  - Wildcard tuples (`__all__`): skip (no object to check).
+- Any tuple referencing a non-existent object or user: delete via `keto_client.delete_tuple()`.
+- Removal-only. Never adds missing tuples.
+
+### Asymmetries accepted by this design
+
+| Scenario | Outcome at restore time | Severity |
+|---|---|---|
+| Tuple granted between dumps for object created between dumps | Orphan tuple → removed by reconciliation | Clean |
+| Tuple granted between dumps for object that existed at T1 | Tuple persists (extra grant compared to main-DB-T1 state) | Acceptable |
+| Tuple revoked between dumps (object exists at T1) | Tuple missing in restored Keto (revocation effectively persisted) | Acceptable |
+| Object existed at T1, deleted between T1-T2 (eager Keto-tuple delete fired during the deletion) → restored to T1 | Object exists in main DB but no Keto tuples for it → owner can't access | **Rare but real**; recovery via operator paths (below) |
+| User existed at T1, deleted between T1-T2 → restored | Tuples for this user are missing in Keto | Same shape as above |
+
+### Operator recovery paths for the "deleted-between-dumps" cases
+
+When the rare missing-tuple case occurs in production restores, recovery is operator-driven. No in-app admin grant tool — `CreateBasegroup` / `AddUserToBasegroup` removal stays.
+
+| Path | When | Cost |
+|---|---|---|
+| Other user with same access re-grants via normal mutations | Multi-user shared resources (most dictionaries with editors, all org-shared perspectives) | Low |
+| Admin via Keto REST API: `curl -X PATCH /admin/relation-tuples ...` | Single-owner private resources | Requires server shell access |
+| Admin via Keto CLI: `keto relation-tuple create dictionary:393_4 edit User:5` | Same as above | Slightly nicer than curl |
+| Admin direct SQL on Keto's `relation_tuples` table | Last resort if Keto API unavailable | Crude but works |
+
+### Refinement considered but rejected
+
+**"Derive missing owner permissions from object metadata + creation defaults."** Each lingvodoc object has a `client_id` (creator's client). Default permission sets per object type are encoded in creation code (e.g., `create_dictionary` grants owner permissions X/Y/Z). Reconciliation could in principle, for objects with no Keto tuples, look up the creator and apply default permissions — without reading `user_to_group_association`, so technically respecting the divorce.
+
+Rejected because:
+- Per-object-type default permission logic must be factored out and kept in sync with creation code forever.
+- The frequency of the missing-tuple case (deleted-between-dumps + restore) is too low to justify the complexity.
+- Operator recovery paths are simple and sufficient.
+
+### Future-revisit triggers
+
+- If RPO/RTO needs ever tighten significantly → migrate to Option C (pg_basebackup + PITR at cluster level), which obsoletes this Chunk 12.
+- If Keto moves off-box → reconciliation logic stays the same (cluster-layout-independent), but the dump line in cron may need to point at a different host, and direct-SQL access for reconciliation may not be available (would need to pull tuples via Keto API instead).
+- If the missing-tuple case becomes frequent enough to be operationally painful → reconsider the rejected refinement (derive from creation defaults), or explicit owner-permission backup tied to creation events.
+
+---
+
 ## What we explicitly chose NOT to do
 
 - **OPL rewrites for wildcards** — deferred; only useful if hierarchical inheritance is added later.
@@ -344,4 +637,4 @@ Committed `production.ini` does not get a `[keto]` section. This isn't because w
 
 ## Open questions / deferred decisions
 
-- Whether to run a dual-write "shadow mode" period comparing old vs new results before cutover. Deferred to Chunk 9; probably yes.
+- Whether to run a dual-write "shadow mode" period comparing old vs new results before cutover. Deferred to Chunk 11; probably yes.

@@ -285,17 +285,146 @@ Defaults remain baked in for code paths that bypass the Pyramid app factory (uni
 
 ---
 
+## Chunk 6: Data Migration Script ✅
+
+**Purpose:** one-shot script that reads existing permission data from the SQL DB and populates Keto with the equivalent relation tuples. Run once per environment as part of the cutover from the old permission system to `check_keto()`.
+
+**File:** `lingvodoc/lingvodoc/scripts/migrate_to_keto.py`. Invocation:
+
+```
+python -m lingvodoc.scripts.migrate_to_keto <config.ini> [--reset] [--dry-run] [--batch-size N]
+```
+
+Bootstrap via `pyramid.paster.bootstrap(config_path)` — matches the existing script convention (see [deleted_at_fix.py](../../lingvodoc/lingvodoc/scripts/deleted_at_fix.py)) and auto-configures `keto_client` from the `.ini`'s `[keto]` section via the hook added in Chunk 5.
+
+**What gets migrated:**
+
+| Source | Count | Keto tuple shape |
+|---|---|---|
+| `user_to_group_association` × `Group` × `BaseGroup` (wildcard, `subject_override=true`) | hundreds | `{subject}:__all__#{action}@User:{uid}` |
+| Same chain (compound object) | ~440k | `{subject}:{cid}_{oid}#{action}@User:{uid}` |
+| Same chain (single-int object — 6 groups, all `organization`) | handful | `organization:{oid}#{action}@User:{uid}` |
+| `user_to_organization_association` | 1 | `organization:{oid}#members@User:{uid}` |
+| `organization_to_group_association` | 0 | skipped (empty; no SubjectSet tuples per Chunk 3) |
+
+**Critical: Keto duplicate-insert is NOT idempotent.** Verified against Keto source (`internal/persistence/sql/relationtuples.go:InsertRelationTuple`): every insert generates a fresh UUID `shard_id` and uses it as part of the composite primary key, so the same logical tuple can be inserted many times as duplicate rows. No `ON CONFLICT DO NOTHING`, no unique constraint on tuple content. Re-running the script naively would multiply all 440k tuples. Design implications baked in below.
+
+**CLI flags:**
+
+| Flag | Behavior |
+|---|---|
+| `--reset` | Delete all tuples in target namespaces before inserting. **Required** for any re-run on a non-empty Keto. Destructive — operator must opt in explicitly. |
+| `--dry-run` | Read everything, print summary (counts per namespace, sample tuples) to stdout. No writes to Keto. |
+| `--batch-size N` | Tuples per `write_tuples()` call. Default: **1000**. |
+
+**Default behavior without `--reset`:** pre-check each target namespace. If any contain tuples, abort with a message pointing at `--reset`. This is defense-in-depth against accidental re-runs on production.
+
+**Prerequisite (Chunk 5 addendum):** add `delete_tuples_by_namespace(namespace: str)` to `lingvodoc/keto_client.py`. Wraps the `ory-keto-client` `RelationshipApi.delete_relationships(namespace=...)` call. Exact method name verified at implementation time.
+
+**Script structure (sketch):**
+
+```python
+# Bootstrap auto-configures keto_client via __init__.py [keto] reader.
+pyramid_env = paster.bootstrap(config_path)
+
+if not args.dry_run:
+    if args.reset:
+        for ns in TARGET_NAMESPACES:
+            keto_client.delete_tuples_by_namespace(ns)
+    else:
+        assert_namespaces_empty(TARGET_NAMESPACES)   # aborts if populated
+
+query = (
+    DBSession.query(
+        BaseGroup.subject, BaseGroup.action,
+        Group.subject_client_id, Group.subject_object_id, Group.subject_override,
+        user_to_group_association.c.user_id,
+    )
+    .join(Group, Group.base_group_id == BaseGroup.id)
+    .join(user_to_group_association,
+          user_to_group_association.c.group_id == Group.id)
+)
+
+batch, total, last_report = [], 0, time.monotonic()
+for subject, action, cid, oid, override, uid in query.yield_per(2000):
+    obj = encode_object(cid, oid, override)     # "__all__" | f"{cid}_{oid}" | str(oid)
+    batch.append((subject, obj, action, uid))
+    if len(batch) >= args.batch_size:
+        flush(batch, dry_run=args.dry_run)
+        total += len(batch); batch.clear()
+    if time.monotonic() - last_report >= 0.5:
+        log.info(f"migrated {total} tuples")
+        last_report = time.monotonic()
+flush(batch, dry_run=args.dry_run)
+
+# Then user_to_organization_association -> members tuples
+migrate_org_membership(args)
+
+# Verification
+if not args.dry_run:
+    verify_counts()   # aborts with nonzero exit if any namespace's SQL count != Keto count
+```
+
+**Error handling:**
+
+| Error type | Response |
+|---|---|
+| Transient (connection refused, timeout, 5xx) | Retry 3× with exponential backoff (1s, 2s, 4s); abort if all fail |
+| Data (malformed group row: cid=NULL, oid=NULL, override=false) | Abort immediately with clear message — forces explicit fix, no silent skip |
+| `--reset` target non-empty after delete | Abort (indicates concurrent writes or Keto bug) |
+
+**Progress reporting.** Time-based (every 0.5 s wall-clock), not batch-based. Rate-agnostic: works whether the migration takes 3 seconds (localhost dev) or 30 seconds (slow Keto). Produces ≤ 2 lines/second — inside the "several per second" target.
+
+**Verification (in-script, not deferred to Chunk 11).** For each target namespace: count SQL rows that would produce tuples there vs actual Keto tuple count. Report mismatches with details. Non-zero exit code on mismatch. Shadow mode in Chunk 11 remains useful for a different purpose (check *semantics* match, not just tuple counts).
+
+**Files added by this chunk:**
+- `lingvodoc/lingvodoc/scripts/migrate_to_keto.py`
+
+**Files modified by this chunk:**
+- `lingvodoc/lingvodoc/keto_client.py` — add `delete_tuples_by_namespace()`
+
+---
+
 ## Locked-in decisions for remaining chunks
 
-These are agreed but not yet expanded into their own chunks:
+Agreed but not yet expanded into their own chunks:
 
-- **Special cases in Python wrapper:** anonymous view of Published/Limited-access perspectives, `approve_entities` perspective-state bypass, and deactivated-user deny gate all live as pre-checks in `check_keto()` body. No syncing runtime state to Keto.
+### Permission-check special cases
+
+Anonymous view of Published/Limited-access perspectives, `approve_entities` perspective-state bypass, and deactivated-user deny gate all live as pre-checks in `check_keto()` body. No syncing runtime state to Keto.
+
+### Dual-write strategy: eager synchronous Keto writes
+
+Grant helpers do their SQL work, then immediately call `keto_client.write_tuples(...)` synchronously before returning. Keto state is current intra-transaction (so subsequent `check_keto()` calls in the same request see grants made earlier in the request). On rollback, orphan Keto tuples remain — harmless because PostgreSQL sequences don't rewind (consumed IDs are permanently retired) and reconciliation (Chunk 11) cleans up periodically.
+
+Considered alternatives (queued before-commit hook, queued + Context cache, compensating delete, transactional outbox) and revisit triggers documented in [rationale.md](rationale.md) "Dual-write strategy".
+
+### Backup strategy: separate Keto dump + reconciliation on restore (Option B)
+
+Keto's database dumped via `pg_dump` immediately after the main DB dump in cron. Restore: restore both, then reconciliation script (Chunk 11) drops orphan tuples whose object/subject IDs don't exist in main DB. Asymmetries (extra grants, missing revocations, rare deleted-between-dumps cases) accepted; recovery for the rare cases is operator-driven.
+
+Option A (rebuild Keto from main DB) was architecturally cleaner but ruled out by the hard divorce-from-SQL requirement below. Option C (cluster-level pg_basebackup + WAL archiving / PITR) reserved for future serious-DR work — would obsolete this design but absorbs Keto without special handling. Full analysis in [rationale.md](rationale.md) "Backup strategy".
+
+### Hard requirement: no SQL-permission read fallback after cutover
+
+Permissions live in Keto. SQL `user_to_group_association` and friends are not consulted for permission decisions or recovery scenarios — even though they continue to be written for backwards compat with `check()` / `groupfinder()`. The point of the migration is to genuinely move permission state out of the main DB; a SQL fallback would defeat that. The rare missing-tuple-after-restore case is handled via operator recovery paths (other user with same access re-grants via normal mutations; admin via Keto API/CLI/direct SQL on Keto's tables).
 
 ---
 
 ## Remaining chunks to plan
 
-6. **Data migration script** — standalone Python script that reads Group/user_to_group_association/organization_to_group_association and emits Keto tuples via `keto_client.write_tuples()`
-7. **`check_keto()` function body** — full implementation including the three special cases
-8. **Call-site switchover** — the actual edits to query.py and merge.py
-9. **Shadow mode / verification** — optional dual-run comparing old vs new results before cutover
+**Scope expansion discovered during Chunk 6 planning.** Original Chunk 8 ("call-site switchover") was scoped only to the 3 `check_direct()` *read* sites. Investigation found ~44 runtime *write* sites (grant operations) across 12+ files: ~23 route through `add_user_to_group()` helper, ~17 are direct `.users.append()` / `admin.groups.append()` calls that bypass it, and 1 is a raw SQL `user_to_group_association.insert()` in `sync.py`. Plus ~4 organization-membership write sites (`organization.users.append()`). Write-side requires a refactor into a small family of grant helpers before Keto mirroring is viable. Full inventory in [rationale.md](rationale.md) "Runtime grant-write inventory".
+
+Also discovered: 3 pieces of dead code to remove as part of the cutover — `CreateBasegroup` + `AddUserToBasegroup` GraphQL mutations ([gql_basegroup.py:80,133](../../lingvodoc/lingvodoc/schema/gql_basegroup.py)) and `add_role()` helper ([views/v2/views.py:280](../../lingvodoc/lingvodoc/views/v2/views.py#L280)). All three are admin-only, have zero frontend callers, and haven't been substantively changed since introduction.
+
+7. **`check_keto()` function body** — Python implementation including the three special cases (anonymous view of Published/Limited-access perspectives; `approve_entities` perspective-state bypass; deactivated-user deny gate). Uses `keto_client.batch_check()` for the wildcard OR pattern from Chunk 1.
+
+8. **Grant-write refactor + dead code removal (SQL-only, no Keto)** — consolidate ~44 write sites into a small family of helpers. Tentative surface: `grant_user_permission`, `grant_user_permissions_bulk`, `revoke_user_permission`, `add_user_to_organization`, `remove_user_from_organization`. Delete `CreateBasegroup`, `AddUserToBasegroup`, `add_role()`. Pure SQL-path refactor — preserves existing behavior exactly. Per-site semantic review required (no tests to catch drift — `lingvodoc/tests` is largely non-maintained). Also inventory and handle any revocation sites (`.users.remove()`, DELETE on `user_to_group_association`) not yet surveyed.
+
+9. **Keto write-through on grant helpers (eager synchronous)** — add Keto tuple writes inside the helpers from Chunk 8. Each helper does SQL work, then immediately calls `keto_client.write_tuples(...)` synchronously before returning. On any subsequent failure in the same transaction, SQL rolls back; orphan Keto tuples remain (harmless — see "Dual-write strategy" above and [rationale.md](rationale.md)). Bulk helper uses `keto_client.write_tuples()` batching from Chunk 5. Single write strategy: no Phase 1/2 distinction (the maintenance-window cutover removes the need for permissive dual-write semantics).
+
+10. **Cutover** — run `migrate_to_keto.py` against target DB (dev first, then prod), then flip the 3 `check_direct()` call sites to `check_keto()` ([query.py:9369](../../lingvodoc/lingvodoc/schema/query.py#L9369), [merge.py:499 & :502](../../lingvodoc/lingvodoc/views/v2/merge.py)). Small atomic change — the prep was the hard part.
+
+11. **Shadow mode + reconciliation script** — `check_direct()` and `check_keto()` run in parallel on live traffic; mismatches logged. Catches refactor bugs (Chunk 8), missing Keto writes (Chunk 9), migration omissions (Chunk 6), and `check_keto()` implementation errors (Chunk 7). Plus: reconciliation script (`scripts/reconcile_keto.py`) walks Keto tuples per-namespace, drops orphans whose object/subject IDs don't exist in main DB. Removal-only (does not add missing tuples — hard divorce requirement). Used as ongoing hygiene (periodic run) and as a step in Chunk 12's restore procedure. Skips wildcard tuples (`__all__`).
+
+12. **Backup setup (post-cutover)** — separate `pg_dump` of the keto database added to the daily cron, immediately following the main DB dump. Restore procedure documented: restore main DB, restore Keto, run `scripts/reconcile_keto.py` (from Chunk 11). Accepted asymmetries detailed in [rationale.md](rationale.md) "Backup strategy"; operator recovery paths enumerated. No SQL-permission fallback (hard divorce requirement).
