@@ -14,10 +14,11 @@
             ],
             "settings": {
                 "terminal.integrated.defaultProfile.linux": "zsh",
-                "claudeCode.initialPermissionMode": "acceptEdits",
+                "claudeCode.initialPermissionMode": "bypassPermissions",
                 "claudeCode.allowDangerouslySkipPermissions": true
             }
         }
     },
+    "initializeCommand": "xhost +local: >/dev/null 2>&1 || true",
     "postStartCommand": "/usr/local/bin/init-services.sh"
 }

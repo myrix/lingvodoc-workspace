@@ -18,3 +18,7 @@ Two repos in this workspace:
 ## Services
 - PostgreSQL: `psql -U postgres`
 - Redis: `redis-cli`
+
+## Infra cross-mount
+
+The Claude Code infra project is bind-mounted writable at `/home/myrix/claude-code/claude-code/workspace` (+ `exchange`). Edit infra from this container when infra needs adjustment; autonomous infra modification is disallowed by convention.

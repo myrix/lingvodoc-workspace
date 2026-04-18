@@ -15,6 +15,10 @@ services:
     environment:
       - PROJECT=lingvodoc
       - FIREWALL_MODE=${FIREWALL_MODE:-web}
+      # Host's X display (empty if unset on host; harmless in that case).
+      # See plans/2026_04_18_container_infra_design/rationale.md D5 for the
+      # security analysis of unconditional X11 forwarding + mitigation options.
+      - DISPLAY=${DISPLAY:-}
     command: sleep infinity
     # Mount /run as tmpfs so it's cleared on every container restart.
     # init-services.sh uses a marker file at /run/claude-init.done to skip
@@ -29,16 +33,28 @@ services:
       - ${HOME}/claude-code/lingvodoc/workspace:/home/myrix/claude-code/lingvodoc/workspace
       - ${HOME}/claude-code/lingvodoc/exchange:/home/myrix/claude-code/lingvodoc/exchange
       - ${HOME}/claude-code/lingvodoc/data:/home/myrix/claude-code/lingvodoc/data:ro
+      # Infra cross-mount (writable). Autonomous modification of infra is
+      # disallowed by convention.
       - ${HOME}/claude-code/claude-code/workspace:/home/myrix/claude-code/claude-code/workspace
       - ${HOME}/claude-code/claude-code/exchange:/home/myrix/claude-code/claude-code/exchange
       - ${HOME}/.claude:/home/myrix/.claude
       - ${HOME}/.claude.json:/home/myrix/.claude.json
       - ${HOME}/Screenshots:/home/myrix/Screenshots:ro
+      # X11 socket mount (RO). Host needs 'xhost +local:' once per boot
+      # for GUI processes in the container to reach the host X server.
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
       - lingvodoc-pgdata:/var/lib/postgresql/data
       - lingvodoc-redisdata:/var/lib/redis/data
       - lingvodoc-bashhistory:/commandhistory
+      # Named volumes for container-local state that should survive restart
+      # but cannot be bind-mounted from host (Linux ELF binaries, container
+      # paths, macOS portability).
+      - lingvodoc-home-cache:/home/myrix/.cache
+      - lingvodoc-home-local:/home/myrix/.local
 
 volumes:
   lingvodoc-pgdata:
   lingvodoc-redisdata:
   lingvodoc-bashhistory:
+  lingvodoc-home-cache:
+  lingvodoc-home-local:

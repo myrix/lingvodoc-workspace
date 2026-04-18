@@ -15,8 +15,13 @@ RUN service postgresql start && \
     until pg_isready -U postgres; do sleep 1; done && \
     createdb -U postgres lingvodoc
 
-COPY init-lingvodoc.sh /usr/local/bin/init-lingvodoc.sh
-RUN chmod +x /usr/local/bin/init-lingvodoc.sh && \
-    echo '/usr/local/bin/init-lingvodoc.sh' >> /usr/local/bin/init-services.sh
+# Opt in to the base image's service recipes (they live dormant in
+# /usr/local/bin/init.d/recipes/; only run when copied into init.d/).
+RUN cp /usr/local/bin/init.d/recipes/10-postgres.sh /usr/local/bin/init.d/ && \
+    cp /usr/local/bin/init.d/recipes/20-redis.sh    /usr/local/bin/init.d/
+
+# Project-specific init: db seeding from /data/*.sql.xz.
+COPY init-lingvodoc.sh /usr/local/bin/init.d/99-lingvodoc.sh
+RUN chmod +x /usr/local/bin/init.d/99-lingvodoc.sh
 
 USER myrix
