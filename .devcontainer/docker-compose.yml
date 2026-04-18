@@ -1,3 +1,4 @@
+name: claude-lingvodoc
 services:
   claude:
     build:
@@ -28,6 +29,8 @@ services:
       - ${HOME}/claude-code/lingvodoc/workspace:/home/myrix/claude-code/lingvodoc/workspace
       - ${HOME}/claude-code/lingvodoc/exchange:/home/myrix/claude-code/lingvodoc/exchange
       - ${HOME}/claude-code/lingvodoc/data:/home/myrix/claude-code/lingvodoc/data:ro
+      - ${HOME}/claude-code/claude-code/workspace:/home/myrix/claude-code/claude-code/workspace
+      - ${HOME}/claude-code/claude-code/exchange:/home/myrix/claude-code/claude-code/exchange
       - ${HOME}/.claude:/home/myrix/.claude
       - ${HOME}/.claude.json:/home/myrix/.claude.json
       - ${HOME}/Screenshots:/home/myrix/Screenshots:ro
