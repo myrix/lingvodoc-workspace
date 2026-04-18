@@ -27,7 +27,16 @@ if [ -z "${DEVCONTAINER:-}" ]; then
         claude "/home/myrix/claude-code/$PROJECT_DIR/workspace/terminal-start.sh" "$@"
 fi
 
-# Container side — actually launch.
+# Container side. Run init-services.sh before launching the shell/claude.
+# Plain `docker compose up -d` + `docker compose exec` does NOT trigger
+# anything that starts the container's services — that's a VS Code
+# devcontainer feature (postStartCommand). Without this explicit call,
+# projects with services (postgres/redis via init.d recipes) come up as
+# dead in terminal-launched containers. init-services.sh is idempotent
+# (marker on /run tmpfs gates re-entry within a container lifetime), so
+# repeat invocations on an already-initialized container are cheap no-ops.
+/usr/local/bin/init-services.sh
+
 if [ "${1:-}" = "--shell" ]; then
     shift
     exec zsh "$@"
