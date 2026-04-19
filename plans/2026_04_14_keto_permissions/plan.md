@@ -56,21 +56,30 @@ dictionary:__all__#create@User:7
 
 ### File placement
 
-All Keto configuration lives in the backend repo under `lingvodoc/keto/` — Keto's schema is tightly coupled to backend data models, so the backend repo is the natural home. The files are **installed** to standard FHS paths (`/etc/keto/`, `/etc/init.d/`) at runtime by `init-lingvodoc.sh`, not baked into the image.
+Two locations with different audiences:
 
-```
-lingvodoc/keto/
-├── namespaces.ts              # OPL schema — Chunk 3
-├── keto.yml                   # Keto daemon config — Chunk 4
-├── keto.init.d                # SysV init script (container)
-└── keto.service               # systemd unit template (host deployment)
-```
+1. **Backend repo** (`lingvodoc/keto/`) — Keto's schema config that's tightly coupled to backend data models. Lives next to the backend code that defines those models; this is also where host/production deployments source the config from.
+
+   ```
+   lingvodoc/keto/
+   ├── namespaces.ts              # OPL schema — Chunk 3
+   ├── keto.yml                   # Keto daemon config — Chunk 4
+   └── keto.service               # systemd unit template (host deployment)
+   ```
+
+2. **Workspace devcontainer** (`.devcontainer/`) — container init recipe + the SysV init script that recipe installs. These follow the Phase-C init.d/recipes pattern and are container-shape-specific (paths under `/usr/local/bin/init.d/`, `service` command, etc.), so they belong with the other devcontainer files, not in the backend repo.
+
+   ```
+   .devcontainer/
+   ├── 30-keto.sh                 # init.d recipe — installs config + starts Keto
+   └── keto.init.d                # SysV init script for /etc/init.d/keto
+   ```
 
 ### Container install (Dockerfile changes)
 
-Add to [.devcontainer/Dockerfile](../../.devcontainer/Dockerfile) only what can't live in the backend repo or is needed before the bind mounts are available:
+Edits to [.devcontainer/Dockerfile](../../.devcontainer/Dockerfile):
 
-1. Download and install Keto binary:
+1. Download and install Keto binary (system-wide, image-baked):
    ```dockerfile
    RUN KETO_VERSION=v26.2.0 && \
        curl -fsSL "https://github.com/ory/keto/releases/download/${KETO_VERSION}/keto_26.2.0-linux_64bit.tar.gz" \
@@ -78,42 +87,55 @@ Add to [.devcontainer/Dockerfile](../../.devcontainer/Dockerfile) only what can'
        chmod +x /usr/local/bin/keto
    ```
 
-2. Create the `/etc/keto/` mount point (so `init-lingvodoc.sh` can install into it):
+2. Install the Keto recipe into `init.d/` so it runs on every container start, alongside the existing `10-postgres.sh` and `20-redis.sh`:
    ```dockerfile
-   RUN mkdir -p /etc/keto
+   COPY 30-keto.sh /usr/local/bin/init.d/30-keto.sh
+   RUN chmod +x /usr/local/bin/init.d/30-keto.sh
    ```
 
-**No build-time DB creation or migration** — moved to runtime because Keto config files live in the bind-mounted backend repo and aren't available during image build.
+   The numeric prefix (`30`) places it after Postgres (`10`) and Redis (`20`) but before the lingvodoc DB seeding (`99-lingvodoc.sh`) — Keto needs Postgres up to run migrations, but doesn't depend on the lingvodoc DB.
 
-### Runtime install + start (init-lingvodoc.sh changes)
+**No build-time DB creation or migration** — moved to runtime in `30-keto.sh` because Keto config files live in the bind-mounted backend repo and aren't available during image build.
 
-Add to [.devcontainer/init-lingvodoc.sh](../../.devcontainer/init-lingvodoc.sh), at the top so it runs on every container start (before the one-time DB-seed sentinel check):
+### Container init recipe (`.devcontainer/30-keto.sh` → `/usr/local/bin/init.d/30-keto.sh`)
+
+Mirrors the style of the other recipes (idempotent; bails gracefully if prerequisites missing):
 
 ```bash
+#!/bin/bash
+# Install Keto config + start service. Depends on 10-postgres.sh having run.
+set -o pipefail
+
 KETO_SRC=/home/myrix/claude-code/lingvodoc/workspace/lingvodoc/keto
-if [ -d "$KETO_SRC" ] && command -v keto &>/dev/null; then
-    # Install Keto config files from backend repo into FHS paths.
-    # Runs every start so edits to lingvodoc/keto/ propagate after container restart.
-    sudo install -m 755 "$KETO_SRC/keto.init.d" /etc/init.d/keto
-    sudo mkdir -p /etc/keto
-    sudo install -m 644 "$KETO_SRC/keto.yml"       /etc/keto/keto.yml
-    sudo install -m 644 "$KETO_SRC/namespaces.ts"  /etc/keto/namespaces.ts
+command -v keto >/dev/null || exit 0
+[ -d "$KETO_SRC" ] || exit 0
 
-    # Create keto database if it doesn't exist (idempotent)
-    sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='keto'" | grep -q 1 \
-      || sudo -u postgres createdb keto
+# Install config files from backend repo into FHS paths.
+# Re-installs every start so edits to lingvodoc/keto/ propagate after restart.
+sudo install -m 755 /home/myrix/claude-code/lingvodoc/workspace/.devcontainer/keto.init.d \
+                    /etc/init.d/keto
+sudo mkdir -p /etc/keto
+sudo install -m 644 "$KETO_SRC/keto.yml"      /etc/keto/keto.yml
+sudo install -m 644 "$KETO_SRC/namespaces.ts" /etc/keto/namespaces.ts
 
-    # Run migrations — Keto applies only missing migrations, safe every start
-    sudo /usr/local/bin/keto migrate up -c /etc/keto/keto.yml --yes
+# Create keto database if it doesn't exist (idempotent).
+sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='keto'" | grep -q 1 \
+  || sudo -u postgres createdb keto
 
-    # Start the service (no-op if already running)
-    sudo service keto start
-fi
+# Apply missing Keto migrations — safe to run every start.
+sudo /usr/local/bin/keto migrate up -c /etc/keto/keto.yml --yes
+
+# Start the service (no-op if already running).
+sudo service keto start
 ```
 
-### SysV init script (`lingvodoc/keto/keto.init.d` → `/etc/init.d/keto`)
+The `init-lingvodoc.sh` (now `99-lingvodoc.sh` in init.d) is **not** modified — it stays focused on lingvodoc DB seeding only.
+
+### SysV init script (`.devcontainer/keto.init.d` → `/etc/init.d/keto`)
 
 A standard LSB init script. Starts `/usr/local/bin/keto serve -c /etc/keto/keto.yml` as a daemon; writes PID to `/var/run/keto.pid`; supports start/stop/restart/status. Matches the style of the existing `/etc/init.d/postgresql` and `/etc/init.d/redis-server` that ship in the base image.
+
+For host/production deployment, `lingvodoc/keto/keto.service` is the systemd-equivalent unit (separate from the container's SysV script — the host doesn't use SysV).
 
 ### Host install (outside container, real Ubuntu 24.04)
 
@@ -132,14 +154,18 @@ For production deployment on an actual Ubuntu host, the deployment script (out o
 In the **lingvodoc backend repo**:
 - `lingvodoc/keto/namespaces.ts` — OPL schema (Chunk 3)
 - `lingvodoc/keto/keto.yml` — Keto daemon config (Chunk 4)
-- `lingvodoc/keto/keto.init.d` — SysV init script
-- `lingvodoc/keto/keto.service` — systemd unit template
+- `lingvodoc/keto/keto.service` — systemd unit template (host deployment)
+
+In the **workspace repo**:
+- `.devcontainer/30-keto.sh` — init.d recipe (installs config, creates DB, runs migrations, starts service)
+- `.devcontainer/keto.init.d` — SysV init script
 
 ### Files modified by this chunk
 
 In the **workspace repo**:
-- `.devcontainer/Dockerfile` — download Keto binary, create `/etc/keto/` mount point
-- `.devcontainer/init-lingvodoc.sh` — install Keto config files, create DB, run migrations, start service
+- `.devcontainer/Dockerfile` — download Keto binary; `COPY 30-keto.sh /usr/local/bin/init.d/`
+
+`.devcontainer/init-lingvodoc.sh` is **not** modified — Keto setup lives in its own recipe (`30-keto.sh`), not in the lingvodoc DB-seeding recipe.
 
 ### No changes to `.devcontainer/docker-compose.yml`
 
