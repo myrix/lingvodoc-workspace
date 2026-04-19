@@ -5,3 +5,11 @@
 # Working copies — cloned from exchange, disposable
 lingvodoc/
 lingvodoc-react/
+
+# IDE project metadata (per-user state: open tabs, window layout, caches,
+# inspections, etc.). See the infra project's claude-code/reference.md
+# ("IDE project metadata files" section) for the list of known-shareable
+# files that could be selectively un-ignored if you later want them to
+# travel with the repo.
+.idea/
+.vscode/
