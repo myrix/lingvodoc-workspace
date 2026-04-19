@@ -20,8 +20,19 @@ RUN service postgresql start && \
 RUN cp /usr/local/bin/init.d/recipes/10-postgres.sh /usr/local/bin/init.d/ && \
     cp /usr/local/bin/init.d/recipes/20-redis.sh    /usr/local/bin/init.d/
 
-# Project-specific init: db seeding from /data/*.sql.xz.
-COPY init-lingvodoc.sh /usr/local/bin/init.d/99-lingvodoc.sh
-RUN chmod +x /usr/local/bin/init.d/99-lingvodoc.sh
+# Ory Keto binary (system-wide, image-baked). Config files (keto.yml,
+# namespaces.ts) live in the bind-mounted backend repo and are installed at
+# runtime by 30-keto.sh.
+RUN KETO_VERSION=v26.2.0 && \
+    curl -fsSL "https://github.com/ory/keto/releases/download/${KETO_VERSION}/keto_26.2.0-linux_64bit.tar.gz" \
+      | tar xz -C /usr/local/bin/ keto && \
+    chmod +x /usr/local/bin/keto
+
+# Project-specific init recipes (run after 10-postgres.sh / 20-redis.sh).
+# 30-keto.sh installs Keto config + starts the service.
+# 99-lingvodoc.sh seeds the lingvodoc DB from /data/*.sql.xz.
+COPY 30-keto.sh         /usr/local/bin/init.d/30-keto.sh
+COPY init-lingvodoc.sh  /usr/local/bin/init.d/99-lingvodoc.sh
+RUN chmod +x /usr/local/bin/init.d/30-keto.sh /usr/local/bin/init.d/99-lingvodoc.sh
 
 USER myrix
