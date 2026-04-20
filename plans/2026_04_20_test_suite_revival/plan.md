@@ -149,14 +149,38 @@ RUN CHROME_VERSION=$(google-chrome --version | grep -oP '\d+\.\d+\.\d+\.\d+') \
 
 **Goal:** prove the pipeline end-to-end with one named test passing against the local dev backend + frontend.
 
-**Setup needed at run-time:**
+**Setup prerequisites** (one-time — captured here since the plan was vague):
 
-- Backend running: `~/.local/lingvodoc-venv/bin/pserve development.ini` (in `lingvodoc/`).
-- Frontend running: `PROD=http://localhost:6543 npm start` (in `lingvodoc-react/`, with Node 14).
-- Test passwords applied: SQL snippet from [reference/dev_mode_host.md](../../reference/dev_mode_host.md) (matches what the suite expects per `frontend/config/config.py`).
-- Test invocation: `cd lingvodoc-tests/frontend && PORTAL_SERVER_URL=http://localhost:3200 SELENIUM_BROWSER=chrome ~/.local/lingvodoc-tests-venv/bin/nosetests tests/test_default_page.py` (or whichever simplest test we identify).
+1. **Node 14 via nvm.** Ubuntu 24.04 ships Node 18+; the frontend needs Node 14 (per `reference/dev_mode_host.md`). Install nvm by fetching the upstream installer from GitHub (trust: `nvm-sh/nvm` is the canonical repo):
+   ```bash
+   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | bash
+   # new shell, or:
+   export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh"
+   nvm install 14
+   nvm use 14
+   ```
+   nvm + Node 14 live in `~/.nvm/` which is on the `lingvodoc-home-local` named volume, so they persist across rebuilds once installed.
 
-**Test choice:** likely `test_default_page.py` (small file, sanity-check the home page loads). Confirmed at execution time after `--collect-only` from Chunk 4.
+2. **Frontend deps**: `cd lingvodoc-react && npm install` (once).
+
+3. **Test passwords** applied once per fresh DB seed: SQL snippet from [reference/dev_mode_host.md](../../reference/dev_mode_host.md) (matches what the suite's `frontend/config/config.py` expects).
+
+**Runtime setup** (every test run):
+
+- Backend: `~/.local/lingvodoc-venv/bin/pserve development.ini` (in `lingvodoc/`).
+- Frontend: `nvm use 14 && PROD=http://localhost:6543 npm start` (in `lingvodoc-react/`) — serves on `:3200`.
+- Test invocation (adopting Jenkins-style flags from the prior production config):
+   ```bash
+   cd lingvodoc-tests/frontend
+   PORTAL_SERVER_URL=http://localhost:3200 SELENIUM_BROWSER=chrome \
+     ~/.local/lingvodoc-tests-venv/bin/nosetests \
+     --nocapture --nologcapture \
+     tests/test_default_page.py
+   ```
+
+**Test choice:** `test_default_page.py` (small, sanity-checks home page loads). If that's brittle for any reason, pick another short file from the `--collect-only` output.
+
+**On `nosetests` vs `nosetests3`:** Jenkins used `nosetests3` for explicitness when system-wide Python 2 + 3 nose installs could both be present. In our pip-venv setup there's no ambiguity — `<venv>/bin/nosetests` is the only nose, bound to the venv's Python 3.10 (shebang: `#!.../python3.10`).
 
 ### Acceptance
 
