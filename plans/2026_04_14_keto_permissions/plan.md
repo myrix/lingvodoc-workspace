@@ -542,6 +542,120 @@ Tested in a Python REPL inside the running container with the dev DB seeded and 
 
 ---
 
+## Chunk 8: Grant-write refactor + dead code removal (draft)
+
+**Pure SQL-path refactor.** No Keto involvement — Chunk 9 adds that on top as a separate, reviewable change. Goal: consolidate ~50 scattered grant-write sites into a small family of designated helpers so Chunk 9 has one place to add Keto writes.
+
+Fresh inventory (against current `heavy_refactor` / `keto` branches, April 2026 — existing numbers in [rationale.md](rationale.md) "Runtime grant-write inventory" are close but ~1–2 different per category due to branch drift):
+
+| Pattern | Prod sites | Files |
+|---|---|---|
+| `add_user_to_group(user, group)` helper call | **21** | `gql_{user,basegroup,organization,translationatom,translationgist,dictionary}.py`, `views/v2/{organization,user_and_login,dictionary,translations,language}.py`, `utils/creation.py` |
+| Direct `.users.append(user)` / `.groups.append(group)` (bypasses helper) | **~22** | `utils/creation.py`, `views/v2/{dictionary,views,userrequests,merge}.py`, `schema/gql_userrequest.py` |
+| Raw SQL `user_to_group_association.insert().values(...)` | **1** | `views/v2/sync.py:276` |
+| `.users.remove(user)` revocations | **10** | `schema/gql_organization.py`, `views/v2/{organization,merge,dictionary}.py`, `utils/creation.py` |
+| Organization membership writes — `organization.users.append(user)` | **5** | `schema/{gql_userrequest,gql_organization}.py`, `views/v2/organization.py`, `views/v2/userrequests.py` |
+
+(Script-dir sites — `scripts/convert_five_tiers.py`, `scripts/migrate/__init__.py`, `scripts/initializedb.py` — excluded as one-shot / bootstrap code; not runtime grant paths.)
+
+### Helper API
+
+All helpers live in a new module `lingvodoc/permissions.py` (sibling of `acl.py`). Importing from `lingvodoc.permissions` replaces direct ORM manipulation at the call sites. All are sync and pure-SQL in Chunk 8; Chunk 9 adds Keto tuple writes inside each.
+
+```python
+def grant_user_permission(user, basegroup, subject_id=None, subject_override=False):
+    """
+    Grant `user` the permission identified by `basegroup` on the resource
+    identified by `subject_id` (or wildcard if `subject_override=True`).
+    Creates the Group row if it doesn't exist; idempotent on the
+    user_to_group_association side (no duplicate row if user already in group).
+    """
+
+def grant_user_permissions_bulk(entries):
+    """
+    Bulk version for the one Chunk-6-surveyed caller in views/v2/sync.py.
+    `entries` is an iterable of (user_id, group_id) pairs matching the current
+    raw-SQL insert's shape. Preserves bulk efficiency (single multi-row insert).
+    """
+
+def revoke_user_permission(user, basegroup, subject_id=None, subject_override=False):
+    """
+    Inverse of grant_user_permission. No-op if the grant doesn't exist
+    (idempotent).
+    """
+
+def add_user_to_organization(user, organization):
+    """
+    organization.users.append(user), with the existing dedup check
+    (if user not in organization.users).
+    """
+
+def remove_user_from_organization(user, organization):
+    """
+    organization.users.remove(user). No-op if user wasn't a member.
+    """
+```
+
+**Retained compatibility**: the existing `add_user_to_group(user, group)` (in `utils/creation.py`) stays as a thin wrapper calling `grant_user_permission` — lets the 21 existing callers keep working without all being touched in one PR, and keeps the incremental migration small per-file.
+
+### Dead code removal
+
+Deleted in the same PR:
+
+- `schema/gql_basegroup.py:80 CreateBasegroup` + `:133 AddUserToBasegroup` — admin-only GraphQL mutations, zero frontend callers.
+- `schema/query.py:141, 143, 9281, 9282` — the 4 lines that import + register the above as Mutation fields.
+- `views/v2/views.py:280 add_role()` — unused helper. Defined but zero callers in the codebase (confirmed via grep).
+
+### Files added
+
+- `lingvodoc/permissions.py` — the 5 helpers above.
+
+### Files modified
+
+In the **lingvodoc backend repo**:
+
+- `lingvodoc/utils/creation.py` — `add_user_to_group` becomes a thin wrapper around `grant_user_permission`; ~2 direct `.users.append` sites in the same module converted.
+- `lingvodoc/views/v2/sync.py` — single raw SQL caller → `grant_user_permissions_bulk`.
+- `lingvodoc/views/v2/organization.py` — org append/remove + group grants via new helpers.
+- `lingvodoc/views/v2/dictionary.py` — direct appends/removes converted.
+- `lingvodoc/views/v2/merge.py` — 4 append + 4 remove sites converted.
+- `lingvodoc/views/v2/userrequests.py` — 5 append sites + admin.groups.append bidirectional pairs converted.
+- `lingvodoc/views/v2/views.py` — winner.users.append sites (4) + delete `add_role()`.
+- `lingvodoc/schema/gql_userrequest.py` — 2 append sites.
+- `lingvodoc/schema/gql_organization.py` — 1 org append + 2 removes.
+- `lingvodoc/schema/gql_basegroup.py` — delete `CreateBasegroup` + `AddUserToBasegroup`.
+- `lingvodoc/schema/query.py` — remove the 4 dead-code references.
+
+Total: 11 files modified, 1 added.
+
+### What this chunk does NOT do
+
+- No Keto tuple writes (Chunk 9).
+- No call-site changes to `check_direct()` (Chunk 10).
+- No shadow mode (Chunk 11).
+- No semantic changes. Every pre- and post-refactor grant operation must produce identical DB state on identical input.
+
+### Acceptance
+
+- **Import + call works**: `from lingvodoc.permissions import grant_user_permission; ...` imports cleanly; calling each helper against a sample user + group produces the expected `user_to_group_association` row.
+- **Grep confirms convergence**: `grep -rn "\.users\.append(" lingvodoc/lingvodoc/ --include="*.py"` and `grep -rn "user_to_group_association\.insert" lingvodoc/lingvodoc/ --include="*.py"` find only script-dir (one-shot) occurrences after the refactor — no production runtime code does raw ORM/SQL grants.
+- **Dead code gone**: `grep -rn "CreateBasegroup\|AddUserToBasegroup\|^def add_role" lingvodoc/lingvodoc/ --include="*.py"` returns empty.
+- **Behavioral acceptance (deferred to Chunk 11 shadow mode)**: any semantic drift between the old and new grant paths surfaces when `check_direct()` and `check_keto()` disagree under real traffic. This is explicitly why Chunk 8 is SQL-only — drift is diagnosable against a single source of truth (the SQL DB) before Keto is introduced into the write path.
+- **Sanity smoke**: exercise a few flows manually via pserve + REST: create a dictionary (grants perspective creators permissions to author), approve a user-request (grants the requested permission). Verify resulting `user_to_group_association` rows match what the old path would have produced.
+
+### Execution order
+
+1. Write `permissions.py` with the 5 helpers (+ docstrings, no Keto).
+2. Wire `add_user_to_group` as a wrapper. Verify existing call sites still work (smoke: `python -c "from lingvodoc.utils.creation import add_user_to_group; ..."` against a known user/group).
+3. Convert direct `.users.append` sites file-by-file, one commit per file where practical (keeps PR reviewable). Run the sanity smoke (step above) after each batch.
+4. Convert the raw SQL `sync.py` site.
+5. Convert org-membership writes.
+6. Convert revocation sites.
+7. Delete dead code (`CreateBasegroup`, `AddUserToBasegroup`, `add_role()` + their imports/registrations).
+8. Final grep-based acceptance check.
+
+---
+
 ## Locked-in decisions for remaining chunks
 
 Agreed but not yet expanded into their own chunks:
@@ -569,12 +683,6 @@ Permissions live in Keto. SQL `user_to_group_association` and friends are not co
 ---
 
 ## Remaining chunks to plan
-
-**Scope expansion discovered during Chunk 6 planning.** Original Chunk 8 ("call-site switchover") was scoped only to the 3 `check_direct()` *read* sites. Investigation found ~44 runtime *write* sites (grant operations) across 12+ files: ~23 route through `add_user_to_group()` helper, ~17 are direct `.users.append()` / `admin.groups.append()` calls that bypass it, and 1 is a raw SQL `user_to_group_association.insert()` in `sync.py`. Plus ~4 organization-membership write sites (`organization.users.append()`). Write-side requires a refactor into a small family of grant helpers before Keto mirroring is viable. Full inventory in [rationale.md](rationale.md) "Runtime grant-write inventory".
-
-Also discovered: 3 pieces of dead code to remove as part of the cutover — `CreateBasegroup` + `AddUserToBasegroup` GraphQL mutations ([gql_basegroup.py:80,133](../../lingvodoc/lingvodoc/schema/gql_basegroup.py)) and `add_role()` helper ([views/v2/views.py:280](../../lingvodoc/lingvodoc/views/v2/views.py#L280)). All three are admin-only, have zero frontend callers, and haven't been substantively changed since introduction.
-
-**Chunk 8 — Grant-write refactor + dead code removal (SQL-only, no Keto).** Consolidate ~44 write sites into a small family of helpers. Tentative surface: `grant_user_permission`, `grant_user_permissions_bulk`, `revoke_user_permission`, `add_user_to_organization`, `remove_user_from_organization`. Delete `CreateBasegroup`, `AddUserToBasegroup`, `add_role()`. Pure SQL-path refactor — preserves existing behavior exactly. Per-site semantic review required (no tests to catch drift — `lingvodoc/tests` is largely non-maintained). Also inventory and handle any revocation sites (`.users.remove()`, DELETE on `user_to_group_association`) not yet surveyed.
 
 **Chunk 9 — Keto write-through on grant helpers (eager synchronous).** Add Keto tuple writes inside the helpers from Chunk 8. Each helper does SQL work, then immediately calls `keto_client.write_tuples(...)` synchronously before returning. On any subsequent failure in the same transaction, SQL rolls back; orphan Keto tuples remain (harmless — see "Dual-write strategy" above and [rationale.md](rationale.md)). Bulk helper uses `keto_client.write_tuples()` batching from Chunk 5. Single write strategy: no Phase 1/2 distinction (the maintenance-window cutover removes the need for permissive dual-write semantics).
 
