@@ -1,8 +1,9 @@
 # Lingvodoc Project
 
-Two repos in this workspace:
+Three repos in this workspace:
 - `lingvodoc/` — Python backend (Pyramid framework, PostgreSQL, Redis)
 - `lingvodoc-react/` — React frontend
+- `lingvodoc-tests/` — Test suite
 
 ## Layout
 - Working copies:    ~/claude-code/lingvodoc/workspace/<repo>/

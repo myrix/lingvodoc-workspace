@@ -5,6 +5,7 @@
 # Working copies — cloned from exchange, disposable
 lingvodoc/
 lingvodoc-react/
+lingvodoc-tests/
 
 # IDE project metadata (per-user state: open tabs, window layout, caches,
 # inspections, etc.). See the infra project's claude-code/reference.md

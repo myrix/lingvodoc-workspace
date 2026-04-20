@@ -1,7 +1,17 @@
 {
     "folders": [
-        { "path": "lingvodoc",       "name": "Backend (Python)" },
-        { "path": "lingvodoc-react", "name": "Frontend (React)" }
+        {
+            "path": "lingvodoc",
+            "name": "Backend (Python)"
+        },
+        {
+            "path": "lingvodoc-react",
+            "name": "Frontend (React)"
+        },
+        {
+            "path": "lingvodoc-tests",
+            "name": "Test suite"
+        }
     ],
     "settings": {}
 }
