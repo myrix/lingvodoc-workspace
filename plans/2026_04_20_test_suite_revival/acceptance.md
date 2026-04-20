@@ -282,4 +282,86 @@ Following the "infrastructure-level, not test-code" principle (preserves consist
 
 No changes to the test repo.
 
-Baseline 2 will be run after the compose-level change is applied (`docker compose down && docker compose up -d`).
+### Baseline 2 — post-shm-fix (2026-04-20 19:14 UTC)
+
+Run after the compose-level shm fix (commit `2b499ea`). Same harness, same suite, same commit state for the test repo.
+
+Commit state:
+- workspace includes `2b499ea` (compose fix) and later docs commits
+- lingvodoc `288d838f` (keto), unchanged
+- lingvodoc-react `eefd61a8` (keto), unchanged
+- lingvodoc-tests `c49d6ef6` (keto), unchanged — infrastructure-level fix only
+
+```
+$ HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3200 SELENIUM_BROWSER=chrome \
+    /home/myrix/.local/lingvodoc-tests-venv/bin/nosetests \
+    --nocapture --nologcapture --with-xunit --xunit-file=/tmp/baseline-2-results.xml tests/
+...
+Ran 397 tests in ~10025s   (~167 min wall, ~160 min per-test sum)
+
+FAILED (errors=139, failures=20, skip=4)
+```
+
+| | Baseline 1 | Baseline 2 | Δ |
+|---|---:|---:|---:|
+| Total tests | 397 | 397 | — |
+| **Passed** | **134 (33.8%)** | **234 (58.9%)** | **+100 (+25.1 pp)** |
+| Failed (assertion) | 9 | 20 | +11 |
+| Errored (exception) | 250 | 139 | **−111** |
+| Skipped | 4 | 4 | — |
+
+Archived xunit XML: [baselines/shm-fix-results.xml](baselines/shm-fix-results.xml) (505 KB).
+
+### Root-cause classification (baseline 2)
+
+Clustered by Selenium exception `type` attribute:
+
+| Count | Exception | Meaning |
+|---:|---|---|
+| 110 | `selenium.common.exceptions.TimeoutException` | `WebDriverWait` / `waitForXpath` timed out — element didn't appear in time |
+| 23 | `selenium.common.exceptions.ElementClickInterceptedException` | Click blocked by overlay/modal/stacking-order |
+| 20 | `builtins.AssertionError` | Test-level assertion (translation coverage, DOM-count expectation, text mismatch) |
+| 3 | `builtins.AttributeError` | `'NoneType' has no attribute …` — follow-on from earlier None return |
+| 3 | `selenium.common.exceptions.StaleElementReferenceException` | Element captured then DOM updated before action |
+
+**The `tab crashed` cascade is completely gone (0 tests with "tab crashed" in their error text, vs 170 in Baseline 1).** The shm_size fix fully resolved the /dev/shm saturation regression.
+
+### Which tests pivoted to TimeoutException (the new dominant bucket)
+
+Top classes affected by TimeoutException:
+
+| Count | Class | Hypothesis |
+|---:|---|---|
+| 7 | `test_parser_sah` | Apertium not installed — parser upload/apply can't complete |
+| 6 | `test_parser_bash1` | Same |
+| 6 | `test_parser_bash2` | Same |
+| 6 | `test_dictionaries` | UI drift (xpath not resolving) |
+| 5 | `test_organizations` | UI drift |
+| 5 | `test_tools_valency_05` | UI drift |
+| 4 | `test_parser_kaz` | Apertium |
+| 4 | `test_tools_valency_06` | UI drift |
+| 4 | `test_cognate_suggestions` | UI drift |
+| 3 | `test_parser_tat` | Apertium |
+| 3 | `test_tools_valency_01,03` | UI drift |
+| 3 | `test_db_dictionaries_all` | UI drift |
+| 3 | `test_view_lexical_03` | UI drift |
+| 2 | `test_parser_reparsing` | Apertium |
+
+**Parser-test subtotal for TimeoutException: 28** (sah 7 + bash1 6 + bash2 6 + kaz 4 + tat 3 + reparsing 2). These are the apertium-dependent tests — installing apertium will likely recover most of them. Upper-bound pass rate after apertium install: ~262/397 = ~66%.
+
+**Non-parser TimeoutException (82):** real UI drift. Tests expect xpath selectors that no longer match because the React UI was modified. Fixing these means modifying `lingvodoc-tests`, which we deliberately avoid for the revival scope.
+
+### Other observations
+
+- **Localization tests** (`test_localization.test_*_loc`): 5 AssertionErrors for "These phrases are not translated" + 2 TimeoutException. These are legitimate i18n coverage gaps in the frontend, not test-suite infrastructure. Out of scope for revival.
+- **Parser test_parser_kaz** has 1 AssertionError in addition to TimeoutExceptions — semantic failure even if the upload completes.
+- Wall-clock duration ~167 min vs baseline 1's 66 min. Longer because crash-cascade-fail-fast was replaced by real test execution (many tests now wait out their 15–20s timeout instead of failing instantly on a dead session).
+
+### Decision for next step
+
+Pass rate 58.9% is already usable as a regression bar. The +25 pp improvement validates the compose-level approach. Remaining failures split cleanly:
+
+- **Infrastructure-addressable (~28 tests):** Apertium install. One focused chunk.
+- **Test-code-level (~131 tests):** UI xpath drift, i18n coverage gaps, DOM count mismatches. Out of revival scope.
+
+Pending user decision: apertium install chunk next, or proceed with Keto Chunk 8.
