@@ -656,6 +656,155 @@ Total: 11 files modified, 1 added.
 
 ---
 
+## Chunk 9: Keto write-through on grant helpers (draft)
+
+Mechanical follow-on to Chunk 8. Add eager synchronous Keto tuple writes inside each of the 5 grant helpers introduced by Chunk 8. No call-site changes — only the helpers' bodies gain Keto mirroring.
+
+### Per-helper additions
+
+Each helper does its SQL work first, then immediately calls `keto_client.write_tuples(...)` (or `delete_tuple(...)` for revocations) before returning. Object encoding via `keto_client.encode_object()` (already exists, see Chunk 7).
+
+```python
+# permissions.py — shape after Chunk 8 + Chunk 9 additions
+
+from lingvodoc import keto_client
+from lingvodoc.keto_client import encode_object, ALL
+
+def grant_user_permission(user, basegroup, subject_id=None, subject_override=False):
+    # --- SQL (Chunk 8 body, unchanged) ---
+    # ...creates Group row if needed; inserts user_to_group_association row...
+
+    # --- Keto mirror (Chunk 9 addition) ---
+    obj = ALL if subject_override else encode_object(subject_id)
+    keto_client.write_tuples([
+        (basegroup.subject, obj, basegroup.action, user.id)
+    ])
+
+
+def grant_user_permissions_bulk(entries):
+    # --- SQL (Chunk 8 body) ---
+    # ...single multi-row insert into user_to_group_association...
+
+    # --- Keto mirror (Chunk 9 addition) ---
+    # Translate (user_id, group_id) pairs into Keto tuple shapes. Need
+    # to look up the basegroup + subject_id for each group_id. Pre-fetch
+    # groups in bulk to avoid N+1.
+    keto_client.write_tuples(keto_tuples_for(entries))
+
+
+def revoke_user_permission(user, basegroup, subject_id=None, subject_override=False):
+    # --- SQL ---
+    # ...removes user_to_group_association row...
+
+    # --- Keto mirror ---
+    obj = ALL if subject_override else encode_object(subject_id)
+    keto_client.delete_tuple(basegroup.subject, obj, basegroup.action, user.id)
+
+
+def add_user_to_organization(user, organization):
+    # --- SQL ---
+    # ...organization.users.append(user)...
+
+    # --- Keto mirror ---
+    keto_client.write_tuples([
+        ('organization', str(organization.id), 'members', user.id)
+    ])
+
+
+def remove_user_from_organization(user, organization):
+    # --- SQL ---
+    # ...organization.users.remove(user)...
+
+    # --- Keto mirror ---
+    keto_client.delete_tuple('organization', str(organization.id), 'members', user.id)
+```
+
+### Error handling
+
+SQL is the source of truth during the dual-write period (up through Chunk 10 cutover). If Keto writes raise:
+
+- **Log, don't raise.** Keto unavailability mustn't break permission grants in the app.
+- **Shadow mode (Chunk 11) catches the drift** — a missed Keto write produces a mismatch when the affected grant is later checked via `check_keto()` vs. `check_direct()`.
+- **Reconciliation (Chunk 11) cleans up orphans** periodically.
+
+Eager synchronous writes (not queued / async) because:
+- Intra-request `check_keto()` calls after a grant in the same request must see the grant.
+- Batched GraphQL mutations often do grant-then-check within one request — queueing would produce false-negative checks.
+- PostgreSQL sequences don't rewind on rollback, so orphan-tuple risk (SQL succeeds, request-late exception rolls SQL back, Keto write already happened) is bounded and reconciliation-recoverable.
+
+Full reasoning (alternatives: queued before-commit hook, transactional outbox, compensating delete) in [rationale.md](rationale.md) "Dual-write strategy".
+
+### Files modified
+
+- `lingvodoc/lingvodoc/permissions.py` — 5 helper bodies gain Keto calls (no new functions).
+- `lingvodoc/lingvodoc/keto_client.py` — possibly: add a `keto_tuples_for(entries)` convenience builder for the bulk case. Defer to execution time whether it's worth a helper vs. inline list comprehension.
+
+### What this chunk does NOT do
+
+- No changes to `check_direct()` call sites (Chunk 10).
+- No shadow-mode comparison (Chunk 11).
+- No reconciliation (Chunk 11).
+- No removal of SQL writes — dual-write means SQL *and* Keto, not Keto-only.
+
+### Acceptance
+
+- `grep -n "keto_client" lingvodoc/lingvodoc/permissions.py` shows a `write_tuples` / `delete_tuple` call in each of the 5 helpers.
+- Integration smoke: call `grant_user_permission` against a sample (user, basegroup, subject_id); verify a row exists in `user_to_group_association` AND a matching tuple appears in Keto (via `curl http://127.0.0.1:4466/relation-tuples?namespace=...&object=...&subject_id=User:X`).
+- Same pattern for `revoke_user_permission` — both SQL row and Keto tuple gone after the call.
+- Same pattern for `add_user_to_organization` / `remove_user_from_organization` via the `organization` namespace + `members` relation.
+- Keto-unavailable smoke: stop Keto (`sudo service keto stop`), call `grant_user_permission` — SQL row still appears, warning logged, helper returns successfully. `service keto start` afterwards.
+
+---
+
+## Chunk 10: Cutover (draft)
+
+Small atomic change — the prep was the hard part. Once Chunks 6, 7, 8, 9 are all in place and Keto is populated via `migrate_to_keto.py --reset` (run against the target DB), flip the 3 `check_direct()` call sites to `check_keto()`.
+
+### Prerequisites (verified before cutover)
+
+- Chunk 6 executed against target DB: `migrate_to_keto.py --reset` completed; per-namespace tuple counts verified; migration success recorded in `acceptance.md`.
+- Chunk 9 deployed: all grant paths dual-write to SQL + Keto. Any grants made between migration and cutover are reflected in Keto.
+- Chunk 11's shadow mode has run cleanly for a warm-up period (at least one full test-suite run or an equivalent shake-down), with zero unexplained mismatches.
+
+### Changes
+
+Three lines flip from `check_direct` to `check_keto` (no other code changes):
+
+- `lingvodoc/lingvodoc/schema/query.py:9369` — inside `Context.acl_check_if()` cache wrapper (covers all 46 indirect GraphQL callers).
+- `lingvodoc/lingvodoc/views/v2/merge.py:499` — `create` permission check on `lexical_entries_and_entities`.
+- `lingvodoc/lingvodoc/views/v2/merge.py:502` — `delete` permission check on `lexical_entries_and_entities`.
+
+The signature of `check_keto` is identical to `check_direct` (Chunk 7 acceptance bullet 1 verified this), so the flip is a pure rename at each site.
+
+### Files modified
+
+In the **lingvodoc backend repo**:
+- `lingvodoc/lingvodoc/schema/query.py` — 1 line.
+- `lingvodoc/lingvodoc/views/v2/merge.py` — 2 lines (same import at the top, or swap two callsites if imported locally).
+- Possibly `lingvodoc/lingvodoc/views/v2/merge.py` imports — changes `acl_check_direct` → `check_keto` alias.
+
+### What this chunk does NOT do
+
+- Delete `check_direct()`. Keep it available for emergency revert + for Chunk 11's shadow-mode comparator. Deletion happens in a later cleanup chunk (post-cutover stability period).
+- Remove SQL-side grant writes from the helpers. Keto becomes authoritative for checks but SQL continues to be written (dual-write) during the bake-in period; separate decision when to stop writing SQL permission data (out of this chunk's scope).
+
+### Acceptance
+
+- `grep -n "check_direct" lingvodoc/lingvodoc/schema/query.py` → no match (was 1 line, now 0).
+- `grep -n "acl_check_direct\|check_direct" lingvodoc/lingvodoc/views/v2/merge.py` → no match at the 499/502 call sites.
+- `grep -n "check_keto" lingvodoc/lingvodoc/schema/query.py lingvodoc/lingvodoc/views/v2/merge.py` → 3 hits, matching the 3 sites above.
+- Smoke: pserve comes up; a known GraphQL query that exercises `acl_check_if` returns data (not 403); a known `merge` REST call returns the expected status.
+- Shadow-mode logs (Chunk 11) for the hour after cutover show zero mismatches — any regression would manifest as `check_keto` disagreeing with `check_direct` on the still-shadowed call paths.
+
+### Rollback
+
+If shadow mode or smoke surfaces problems post-cutover:
+- Revert the 3-line commit.
+- Re-deploy; `check_direct` is untouched in code, so rollback is a pure revert.
+- Investigate via shadow-mode logs. Fix. Re-cut.
+
+---
+
 ## Locked-in decisions for remaining chunks
 
 Agreed but not yet expanded into their own chunks:
@@ -683,10 +832,6 @@ Permissions live in Keto. SQL `user_to_group_association` and friends are not co
 ---
 
 ## Remaining chunks to plan
-
-**Chunk 9 — Keto write-through on grant helpers (eager synchronous).** Add Keto tuple writes inside the helpers from Chunk 8. Each helper does SQL work, then immediately calls `keto_client.write_tuples(...)` synchronously before returning. On any subsequent failure in the same transaction, SQL rolls back; orphan Keto tuples remain (harmless — see "Dual-write strategy" above and [rationale.md](rationale.md)). Bulk helper uses `keto_client.write_tuples()` batching from Chunk 5. Single write strategy: no Phase 1/2 distinction (the maintenance-window cutover removes the need for permissive dual-write semantics).
-
-**Chunk 10 — Cutover.** Run `migrate_to_keto.py` against target DB (dev first, then prod), then flip the 3 `check_direct()` call sites to `check_keto()` (`query.py:9369`, `merge.py:499` & `:502`). Small atomic change — the prep was the hard part.
 
 **Chunk 11 — Shadow mode + reconciliation script.** `check_direct()` and `check_keto()` run in parallel on live traffic; mismatches logged. Catches refactor bugs (Chunk 8), missing Keto writes (Chunk 9), migration omissions (Chunk 6), and `check_keto()` implementation errors (Chunk 7). Plus: reconciliation script (`scripts/reconcile_keto.py`) walks Keto tuples per-namespace, drops orphans whose object/subject IDs don't exist in main DB. Removal-only (does not add missing tuples — hard divorce requirement). Used as ongoing hygiene (periodic run) and as a step in Chunk 12's restore procedure. Skips wildcard tuples (`__all__`).
 
