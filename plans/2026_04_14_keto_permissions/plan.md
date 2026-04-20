@@ -44,6 +44,10 @@ dictionary:__all__#create@User:7
 
 **OPL config:** minimal — namespace declarations only, no `permits` blocks.
 
+### Acceptance
+
+Pure decision chunk — design self-evident. Verification of correctness happens in Chunk 7 (`check_keto()` exercises the wildcard OR pattern) and Chunk 11 (shadow mode confirms wildcard semantics match `check_direct()` on live traffic).
+
 ---
 
 ## Chunk 2: Deployment & Installation ✅
@@ -171,6 +175,15 @@ In the **workspace repo**:
 
 Keto runs inside the existing `claude` service container, uses localhost networking, and uses the existing `lingvodoc-pgdata` volume indirectly (Keto's tables live in a separate database on the same PG server). No new service, no new volume, no new port publishing.
 
+### Acceptance
+
+After `docker compose build claude && docker compose up -d` and a fresh attach:
+
+- `/usr/local/bin/keto version` reports `v26.2.0`.
+- `ls /usr/local/bin/init.d/` includes `30-keto.sh` next to `10-postgres.sh`, `20-redis.sh`, `99-lingvodoc.sh`.
+- After `init-services.sh` runs (via `terminal-start.sh`): `service keto status` says running; `ss -tlnp | grep -E "(4466|4467)"` shows two LISTEN entries on 127.0.0.1; `curl http://127.0.0.1:4466/health/ready` returns `{"status":"ok"}`; both `keto` and `lingvodoc` databases exist on the shared Postgres.
+- A REST insert + check round-trip on a sample tuple returns `{"allowed":true}` (smoke proof that namespace schema loaded and the write path works).
+
 ---
 
 ## Chunk 3: Namespace Design (OPL file) ✅
@@ -235,6 +248,12 @@ organization:1#edit@User:1
 organization:7#members@User:5          # future use
 ```
 
+### Acceptance
+
+- File present at `lingvodoc/keto/namespaces.ts` and gets installed to `/etc/keto/namespaces.ts` by `30-keto.sh`.
+- Keto daemon loads it without error at startup (verified by clean `/var/log/keto.log` — no schema-parse errors).
+- Inserting a tuple in each declared namespace via REST succeeds (Chunk 2 smoke covers `dictionary`; full per-namespace coverage comes via the migration script in Chunk 6).
+
 ---
 
 ## Chunk 4: Keto Configuration (keto.yml) ✅
@@ -261,6 +280,11 @@ organization:7#members@User:5          # future use
 **REST API also exposed:** Keto's gRPC ports serve both gRPC and REST on the same bind address. No config flag needed. Useful for ad-hoc `curl localhost:4466/relation-tuples?...` debugging.
 
 **File contents:** see [lingvodoc/keto/keto.yml](../../lingvodoc/keto/keto.yml).
+
+### Acceptance
+
+- File parses without schema-validation errors (`keto migrate up -c /etc/keto/keto.yml` does not abort with config errors). Note: `tracing.provider: ""` fails this check — the block must be omitted entirely if no tracer is configured. (Discovered during Chunk 2 execution.)
+- Keto daemon starts cleanly with this config and serves on the documented ports.
 
 ---
 
@@ -308,6 +332,12 @@ Defaults remain baked in for code paths that bypass the Pyramid app factory (uni
 **Verification at execution time:** exact class/method names from `ory_keto_client.models` (`BatchCheckPermissionBody`, `RelationQuery`, `Relationship`, `RelationshipPatch`) come from research summaries, not a tested install. First run must confirm imports resolve; small renames are possible.
 
 **File contents:** see [lingvodoc/lingvodoc/keto_client.py](../../lingvodoc/lingvodoc/keto_client.py).
+
+### Acceptance
+
+- `python -c "from lingvodoc import keto_client"` succeeds in the project venv (imports resolve; no `ImportError` from optimistic class-name guesses).
+- `keto_client.check(...)`, `batch_check(...)`, `write_tuples(...)`, `delete_tuple(...)` round-trip cleanly against the running Keto daemon (insert → check returns True → delete → check returns False). Easiest as a small ad-hoc Python script before cutover; no formal test infra required.
+- After Pyramid app startup with a `[keto]`-equipped `.ini`, `keto_client._read_url` / `_write_url` reflect the configured endpoints (sanity-check that the `configure()` hook fires).
 
 ---
 
@@ -408,6 +438,15 @@ if not args.dry_run:
 
 **Files modified by this chunk:**
 - `lingvodoc/lingvodoc/keto_client.py` — add `delete_tuples_by_namespace()`
+
+### Acceptance
+
+Run against the dev DB (sentinel-restored from `data/*.sql.xz`):
+
+- `python -m lingvodoc.scripts.migrate_to_keto development.ini --dry-run` reports per-namespace tuple counts that match expected SQL-side counts (sanity check vs the rationale.md numbers: ~440k compound tuples, ~hundreds of wildcard tuples, ~1 organization-membership tuple).
+- `python -m lingvodoc.scripts.migrate_to_keto development.ini --reset` (after a fresh run) populates Keto, then the in-script verification step reports zero count mismatches and exits 0.
+- A spot-check via REST: pick a known SQL grant for user_id=1 (admin) and confirm the corresponding Keto tuple exists (`curl /relation-tuples?namespace=...&object=...&subject_id=User:1`).
+- Re-running without `--reset` aborts with a clear "non-empty namespace" message (defense-in-depth check works).
 
 ---
 
