@@ -92,7 +92,7 @@ pip install -r ~/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/requir
 
 ---
 
-## Chunk 3: Browser + chromedriver in container (draft)
+## Chunk 3: Browser + chromedriver in container ✅
 
 **Choice:** Chrome (matches Jenkins setup; broader webdriver tooling than Firefox). Install in Dockerfile.
 

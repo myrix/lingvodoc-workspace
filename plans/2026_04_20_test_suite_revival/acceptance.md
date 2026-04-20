@@ -80,3 +80,55 @@ nosetests version 1.3.7
 ```
 
 Confirms: nose1 entry point installed, ready to use for collection / test runs in subsequent chunks.
+
+---
+
+## Chunk 3 — Browser + chromedriver ✅
+
+Chrome and chromedriver baked into the image via Dockerfile, post-rebuild verification:
+
+### Check 1: versions installed and matched
+
+```
+$ google-chrome --version
+Google Chrome 147.0.7727.101
+
+$ chromedriver --version
+ChromeDriver 147.0.7727.101 (56536d2a8034c51b0e68e1a0483ab9f1a0165ae3-refs/branch-heads/7727@{#2927})
+```
+
+Confirms: both installed; major version matches (the Chrome-for-Testing endpoint served the chromedriver matched to the installed Chrome).
+
+### Check 2: Selenium smoke — headless
+
+```
+$ /home/myrix/.local/lingvodoc-tests-venv/bin/python -c "
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
+opts = Options()
+opts.add_argument('--headless=new')
+opts.add_argument('--no-sandbox')
+opts.add_argument('--disable-dev-shm-usage')
+d = webdriver.Chrome(options=opts)
+d.get('about:blank')
+print('title:', repr(d.title))
+d.quit()
+print('headless smoke OK')
+"
+title: ''
+headless smoke OK
+```
+
+Confirms: chromedriver successfully launches Chrome in headless mode; navigation works; clean shutdown.
+
+### Check 3: Selenium smoke — X11-forwarded
+
+```
+$ echo "DISPLAY=$DISPLAY"
+DISPLAY=:1
+$ # ... same script without --headless ...
+X11 title: ''
+X11 smoke OK
+```
+
+Confirms: container sees host's X server (DISPLAY=:1, X11 socket bind-mounted, host has `xhost +local:`); a real browser window opens for the duration of the test (visible to the user during the run). Useful for visually debugging Selenium tests.
