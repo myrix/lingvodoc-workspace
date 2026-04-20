@@ -81,3 +81,50 @@ $ curl -fsS "http://127.0.0.1:4466/relation-tuples/check?namespace=dictionary&ob
 Confirms: write API (port 4467) accepts an insert; read API (port 4466) reports the inserted tuple as `allowed:true`. End-to-end namespace + relation handling works for the example tuple shape from plan.md Chunk 1.
 
 (Tuple cleaned up afterwards via `action: delete`; delete-then-check returned HTTP 403 = not allowed, confirming the write path's idempotency-quirk-aware delete also works.)
+
+---
+
+## Chunk 7 — `check_keto()` function body (partial — bullets 1–3 of 5)
+
+Verified the three pre-check bullets that don't require Keto to be populated. Bullets 4 (deactivated-user gate) and 5 (parity spot-check vs `check_direct`) are deferred until Chunk 6 (`migrate_to_keto.py`) is executed and Keto contains real grant data — without that, the main check path always returns False and the "deactivated user denies even when grants exist" / "Keto matches SQL" semantics can't be exercised.
+
+Pre-check verification ran via [/tmp/check_keto_acceptance.py](/tmp/check_keto_acceptance.py) (one-off helper, not committed) which uses `pyramid.paster.bootstrap('development.ini')` to get a request context, then drives `check_keto()` directly.
+
+Note: chunk title in plan.md remains unmarked (no ✅) — `(draft)` removed since the design is finalized, but full acceptance is not yet demonstrated. ✅ comes after Chunks 6 + 11 expand the tested surface.
+
+### Check 1: signature parity with `check_direct()`
+
+```
+[bullet 1] signature argcount: keto=5, direct=5 -> OK
+[bullet 1] arg names: keto=('client_id', 'request', 'action', 'subject', 'subject_id'),
+                     direct=('client_id', 'request', 'action', 'subject', 'subject_id') -> OK
+```
+
+Confirms: Chunk 10's eventual call-site swap is a true drop-in — same arity, same arg names, same order.
+
+### Check 2: anonymous Published-perspective view bypass
+
+```
+[bullet 2] sample Published perspective: (563, 4)
+[bullet 2] sample WiP perspective: (1328, 2)
+[bullet 2] anon view of Published perspective (563,4) -> True (expect True): OK
+[bullet 2] anon view of WiP perspective (1328,2) -> False (expect False): OK
+```
+
+Confirms: with `client_id=None` (anonymous), `check_keto` returns True for Published-state perspective on view action, False for WiP-state perspective on the same action. Pre-check 1 logic from plan.md Chunk 7 works.
+
+### Check 3: `approve_entities` perspective-state bypass
+
+```
+[bullet 3] approve_entities view bypass for Published (563,4), client_id=2886 -> True (expect True): OK
+```
+
+Confirms: pre-check 2 from plan.md Chunk 7 works — `subject == 'approve_entities'` + Published perspective + view action returns True via the early bypass, regardless of whether the user has any actual grant.
+
+### Deferred: bullets 4 + 5
+
+Bullet 4 (deactivated-user gate) needs at least one tuple in Keto where user_id=141 has a grant — to verify the deny gate fires *despite* a matching grant. Currently no tuples in Keto for user 141.
+
+Bullet 5 (20-tuple parity spot-check vs `check_direct`) needs Keto to contain the equivalent of all SQL grants — i.e., the migration script in Chunk 6 must have run.
+
+Both will be added here when Chunk 6 is executed and Keto is populated.

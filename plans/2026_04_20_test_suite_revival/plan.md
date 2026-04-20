@@ -71,7 +71,7 @@ fi
 
 ---
 
-## Chunk 2: Test venv (draft)
+## Chunk 2: Test venv ✅
 
 **File:** Separate venv at `~/.local/lingvodoc-tests-venv/`.
 

@@ -56,3 +56,27 @@ Confirms: backend boots, all top-level imports resolve (including `ory_keto_clie
 ### Check 5: Recipe is fast no-op when up-to-date
 
 (Would be re-verified on next attach — the hash file was written on first successful run, so subsequent attaches hit the early `exit 0` in `40-lingvodoc-venv.sh` and skip the install entirely. Witnessed empirically across iterative test cycles where unchanged requirements meant subsequent attaches printed nothing for `40-lingvodoc-venv.sh`.)
+
+---
+
+## Chunk 2 — Test venv ✅
+
+Manual one-time install per plan (no recipe yet).
+
+### Check 1: venv exists with right deps
+
+```
+$ /home/myrix/.local/lingvodoc-tests-venv/bin/python -c "import selenium, nose, cv2; print(f'selenium={selenium.__version__}, nose={nose.__version__}, cv2={cv2.__version__}')"
+selenium=4.15.2, nose=1.3.7, cv2=4.6.0
+```
+
+Confirms: all three core test framework deps importable. (selenium's `__version__` reports 4.15.2 even though the wheel installed was named 4.16.0 — internal version-string quirk; importable + functional, no concern.)
+
+### Check 2: nosetests binary works
+
+```
+$ /home/myrix/.local/lingvodoc-tests-venv/bin/nosetests --version
+nosetests version 1.3.7
+```
+
+Confirms: nose1 entry point installed, ready to use for collection / test runs in subsequent chunks.
