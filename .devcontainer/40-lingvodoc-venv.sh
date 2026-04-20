@@ -44,10 +44,19 @@ if [ ! -d "$VENV" ]; then
 fi
 
 echo "40-lingvodoc-venv.sh: installing / updating backend deps (this takes a while on first run)..."
-"$VENV/bin/pip" install --upgrade pip wheel setuptools >/dev/null
+
+# Bail and DO NOT touch the hash file if anything below fails — that way the
+# next attach retries cleanly instead of pretending everything's fine.
+# (The pre-Sept-2021 setuptools pin lets old packages like anyjson, which use
+#  the dropped `use_2to3`, install successfully; matches the user's working
+#  host venv: pip 23.x + setuptools 45.x.)
+set -e
+"$VENV/bin/pip" install --upgrade 'pip>=23,<24' wheel >/dev/null
+"$VENV/bin/pip" install 'setuptools<58' >/dev/null
 "$VENV/bin/pip" install -r "$REQ1"
 "$VENV/bin/pip" install -r "$REQ2"
 ( cd "$LINGVODOC_SRC" && "$VENV/bin/python" setup.py develop )
+set +e
 
 echo "$NEW_HASH" > "$HASH_FILE"
 echo "40-lingvodoc-venv.sh: venv ready."

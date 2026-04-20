@@ -15,6 +15,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         python3.10 python3.10-venv python3.10-dev \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# System dev libraries needed to build the lingvodoc backend's pinned-old deps
+# from source (matplotlib 2.2.5, lxml, cryptography, psycopg2 fallback, etc.
+# — most don't have wheels for Python 3.10 at the pinned versions).
+# Without these, builds either crash (matplotlib's setup.py reaches an obsolete
+# `platform.linux_distribution()` call when libpng-dev is missing) or fail with
+# "header not found" errors.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential pkg-config \
+        libfreetype-dev libpng-dev \
+        libxml2-dev libxslt1-dev \
+        libffi-dev libssl-dev \
+        libpq-dev \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
 RUN sed -i 's/^local\s\+all\s\+all\s\+peer$/local all all trust/' /etc/postgresql/*/main/pg_hba.conf && \
     sed -i 's/^local\s\+all\s\+postgres\s\+peer$/local all postgres trust/' /etc/postgresql/*/main/pg_hba.conf
 
