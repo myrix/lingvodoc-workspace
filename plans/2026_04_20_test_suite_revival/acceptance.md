@@ -211,3 +211,75 @@ OK
 Confirms: all 8 tests in `test_default_page.py` pass end-to-end — pipeline works. Selenium → chromedriver → headless Chrome → local frontend `:3200` → local backend `:6543` → seeded DB.
 
 Chunk 6 (baseline) will use the same invocation style with `--with-xunit --xunit-file=results.xml` added, against the whole `tests/` directory instead of a single file.
+
+---
+
+## Chunk 6 — Baseline full-suite run (iterative) ✅
+
+Chunk 6 is explicitly iterative: we'll run the full suite multiple times as low-hanging infrastructure fixes land. Each run's xunit XML gets archived under `plans/2026_04_20_test_suite_revival/baselines/<label>-results.xml` with a short acceptance entry summarising numbers + top failure signatures. The final baseline (last one) is what Keto Chunk 11's shadow mode compares against.
+
+### Baseline 1 — pre-fixes (2026-04-20 14:32 UTC)
+
+Run against the container as-first-provisioned: backend venv, test venv, Chrome + chromedriver, seeded DB, test passwords applied. No infrastructure tweaks yet.
+
+Commit state:
+- workspace `0805100` (main)
+- lingvodoc `288d838f` (keto)
+- lingvodoc-react `eefd61a8` (keto)
+- lingvodoc-tests `c49d6ef6` (keto)
+
+```
+$ cd lingvodoc-tests/frontend
+$ HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3200 SELENIUM_BROWSER=chrome \
+    /home/myrix/.local/lingvodoc-tests-venv/bin/nosetests \
+    --nocapture --nologcapture --with-xunit --xunit-file=/tmp/baseline-results.xml tests/
+...
+----------------------------------------------------------------------
+Ran 397 tests in 3984.9s   (66.4 min)
+
+FAILED (errors=250, failures=9, skip=4)
+```
+
+| | Count | % |
+|---|---:|---:|
+| Total tests | 397 | 100.0% |
+| **Passed** | **134** | **33.8%** |
+| Failed (assertion) | 9 | 2.3% |
+| Errored (exception) | 250 | 63.0% |
+| Skipped | 4 | 1.0% |
+
+Archived xunit XML: [baselines/pre-fixes-results.xml](baselines/pre-fixes-results.xml) (633 KB).
+
+### Root-cause classification
+
+Signatures clustered from the xunit messages (normalised: URLs collapsed to `<URL>`, long numbers to `<N>`):
+
+| Count | Signature | First test exemplar |
+|---:|---|---|
+| **170** | `Message: tab crashed` | `test_cognate_acoustic_analysis` |
+| **70** | empty message (session already dead — follow-on) | `test_cognate_multi_reconstr_disabled` |
+| 2 | element click intercepted | `test_save_dictionary` |
+| 2 | UI xpath mismatch (text content) | `test_tools_maps` |
+| 2 | pagination count mismatch | `test_tools_valency_04` |
+| ≤1 | various one-off UI drift / data mismatches | — |
+
+**240 of 250 errors (96%) trace to Chrome tab crashes under memory pressure and the cascade of sessions-already-dead that follows.**
+
+Diagnostic: `df -h /dev/shm` reports **64 MB** — Docker's hardcoded default tmpfs for shared memory. Chrome uses /dev/shm for inter-process memory between tabs and renderer processes; with multiple tabs plus cognate-analysis payloads it exceeds 64 MB and a tab crashes. The suite's `config.py` sets `--disable-gpu --no-sandbox` etc., but intentionally does NOT set `--disable-dev-shm-usage` (canonical containerized-Chrome workaround) — host-dev environments have `/dev/shm = 50% of RAM` so the bug never manifests there.
+
+### Other findings (not blocking, recorded for later)
+
+- **Apertium parser not installed** — some `test_parser_*` modules would fail even after the shm fix because the backend's `os.system('apertium -d /opt/apertium/apertium-<lang> ...')` calls have no `apertium` binary to invoke. `development.ini:24` already expects `apertium_path = /opt/apertium`. Install will be its own chunk.
+- **UI xpath drift** in a handful of tests (icon class renamed, button text changed, pagination count off). Low per-test volume; not addressed.
+- **Test isolation issue**: autotest-created dictionary IDs (11860..11866) recur in failures — test-created state leaks between tests. Deeper refactor; out of scope for revival.
+
+### Fix applied for Baseline 2
+
+Following the "infrastructure-level, not test-code" principle (preserves consistency with host-based dev where `config.py` is used unmodified):
+
+- `.devcontainer/docker-compose.yml`: set `shm_size: '4gb'` on the `claude` service. Raises Chrome's available tmpfs from 64 MB to 4 GB (tmpfs is lazy-allocated — no RAM cost until used).
+- Also (for uniformity): bumped `/run` tmpfs size from `100M` to `256M`.
+
+No changes to the test repo.
+
+Baseline 2 will be run after the compose-level change is applied (`docker compose down && docker compose up -d`).

@@ -189,7 +189,7 @@ RUN CHROME_VERSION=$(google-chrome --version | grep -oP '\d+\.\d+\.\d+\.\d+') \
 
 ---
 
-## Chunk 6: Baseline full-suite run (draft)
+## Chunk 6: Baseline full-suite run ✅ (iterative)
 
 **Goal:** honest pass/fail/skip snapshot of the full suite as it stands today (April 2026, 7 months stale from last Sept 2025 run). Not aiming for everything green.
 

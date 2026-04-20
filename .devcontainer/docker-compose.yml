@@ -20,6 +20,14 @@ services:
       # security analysis of unconditional X11 forwarding + mitigation options.
       - DISPLAY=${DISPLAY:-}
     command: sleep infinity
+    # /dev/shm (container's shared-memory tmpfs) — Docker's hardcoded default
+    # is 64 MB which is too tight for containerized Chrome under load. Tabs
+    # crash mid-session when shm usage peaks, cascading test failures via
+    # dead driver sessions. Host systems typically have /dev/shm at 50% of
+    # RAM and don't hit the bug. 4 GB gives Chrome ample headroom without
+    # needing the `--disable-dev-shm-usage` workaround in test code.
+    # tmpfs is lazy-allocated, so this does NOT reserve 4 GB of RAM.
+    shm_size: '4gb'
     # Mount /run as tmpfs so it's cleared on every container restart.
     # init-services.sh uses a marker file at /run/claude-init.done to skip
     # its one-time setup within a container lifetime. Without tmpfs, /run is
@@ -27,8 +35,10 @@ services:
     # persist across stop/restart and postgres/redis would never be started
     # when VS Code reattached. tmpfs matches the FHS expectation that /run
     # holds ephemeral runtime state cleared on reboot.
+    # Size: 256M — comfortable headroom for runtime state (PIDs, sockets,
+    # lock files). Lazy-allocated, so no RAM cost until used.
     tmpfs:
-      - /run:size=100M,mode=755
+      - /run:size=256M,mode=755
     volumes:
       - ${HOME}/claude-code/lingvodoc/workspace:/home/myrix/claude-code/lingvodoc/workspace
       - ${HOME}/claude-code/lingvodoc/exchange:/home/myrix/claude-code/lingvodoc/exchange
