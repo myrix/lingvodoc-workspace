@@ -60,7 +60,8 @@ RUN locale-gen en_US.UTF-8 && update-locale && \
     curl -sS https://apertium.projectjj.com/apt/install-nightly.sh | bash && \
     apt-get update && apt-get install -y --no-install-recommends \
         lttoolbox apertium-all-dev apertium-lex-tools apertium-separable \
-        hfst libhfst-dev cg3 cg3-dev autoconf libfoma0 \
+        hfst libhfst-dev cg3 cg3-dev autoconf automake libtool libfoma0 \
+        zip \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 RUN sed -i 's/^local\s\+all\s\+all\s\+peer$/local all all trust/' /etc/postgresql/*/main/pg_hba.conf && \
