@@ -2,7 +2,13 @@
 
 **Concise, actionable plan. For tradeoffs, DB stats, and why-decisions, see [rationale.md](rationale.md).**
 
-**Chunk status convention:** chunks with ✅ in their title are finalized — discussed, approved by the user, and written to this plan in their final form. Chunks without ✅ are draft / under discussion and may still change. Chunk-status is independent of *executed* status (e.g. Chunk 6 is finalized but not yet executed; Chunk 2 is both finalized and executed). Track execution state via git history of the affected files, not in this doc.
+**Chunk status convention** (three states):
+
+- `(draft)` suffix → chunk is under discussion; design may still change.
+- no marker → finalized in plan (approved + written), not yet executed AND verified.
+- `✅` suffix → executed AND its acceptance bar (`### Acceptance` subsection) was actually exercised; verification record in [acceptance.md](acceptance.md).
+
+"Code committed but not yet verified" stays unmarked — track execution-without-acceptance via git history of the affected files. See `acceptance.md` for the verification records that justify each `✅`.
 
 ## Context
 
@@ -19,7 +25,7 @@ Migrating from a custom ReBAC-like permission system (BaseGroup/Group/user_to_gr
 
 ---
 
-## Chunk 1: Wildcards — BatchCheck + `__all__` sentinel ✅
+## Chunk 1: Wildcards — BatchCheck + `__all__` sentinel
 
 **Decision:** `Group.subject_override=true` wildcards map to Keto tuples with a sentinel object string `__all__`. `check_keto()` resolves "specific OR wildcard" via a single `BatchCheck` RPC containing both entries.
 
@@ -188,7 +194,7 @@ After `docker compose build claude && docker compose up -d` and a fresh attach:
 
 ---
 
-## Chunk 3: Namespace Design (OPL file) ✅
+## Chunk 3: Namespace Design (OPL file)
 
 **File:** `lingvodoc/keto/namespaces.ts` (in backend repo; installed to `/etc/keto/namespaces.ts` at runtime by `init-lingvodoc.sh` — see Chunk 2).
 
@@ -258,7 +264,7 @@ organization:7#members@User:5          # future use
 
 ---
 
-## Chunk 4: Keto Configuration (keto.yml) ✅
+## Chunk 4: Keto Configuration (keto.yml)
 
 **File:** `lingvodoc/keto/keto.yml` (in backend repo; installed to `/etc/keto/keto.yml` at runtime by `init-lingvodoc.sh` — see Chunk 2).
 
@@ -290,7 +296,7 @@ organization:7#members@User:5          # future use
 
 ---
 
-## Chunk 5: Python Keto Client (REST via `ory-keto-client`) ✅
+## Chunk 5: Python Keto Client (REST via `ory-keto-client`)
 
 **Decision:** Use the `ory-keto-client` PyPI package (REST over urllib3) as the transport. gRPC via generated stubs was the faster alternative on localhost (~0.5–1 ms/request + some CPU) but rejected on maintenance/complexity grounds. See [rationale.md](rationale.md) Chunk 5 for the full comparison and the criteria that would flip the decision.
 
@@ -343,7 +349,7 @@ Defaults remain baked in for code paths that bypass the Pyramid app factory (uni
 
 ---
 
-## Chunk 6: Data Migration Script ✅
+## Chunk 6: Data Migration Script
 
 **Purpose:** one-shot script that reads existing permission data from the SQL DB and populates Keto with the equivalent relation tuples. Run once per environment as part of the cutover from the old permission system to `check_keto()`.
 
@@ -452,7 +458,7 @@ Run against the dev DB (sentinel-restored from `data/*.sql.xz`):
 
 ---
 
-## Chunk 7: `check_keto()` function body ✅
+## Chunk 7: `check_keto()` function body
 
 **File:** `lingvodoc/lingvodoc/acl.py` — add `check_keto()` next to existing `check_direct()` ([acl.py:192](../../lingvodoc/lingvodoc/acl.py#L192)). No call sites flipped yet — that's Chunk 10.
 
