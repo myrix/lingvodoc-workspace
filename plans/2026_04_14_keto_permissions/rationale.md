@@ -448,12 +448,30 @@ def add_user_to_group(user, group):
 - `schema/gql_organization.py:234`
 - `schema/gql_userrequest.py:260`
 
-**Dead code to delete** (admin-only mutations with zero frontend callers and no maintained tests):
-- `schema/gql_basegroup.py:80 CreateBasegroup` — admin-only GraphQL mutation. Introduced in commit `b61e2cf6` together with `AddUserToBasegroup`; no substantive changes since.
-- `schema/gql_basegroup.py:133 AddUserToBasegroup` — same provenance.
-- `views/v2/views.py:280 add_role()` — helper that creates BaseGroup + Group + user_to_group_association. Defined but never called anywhere in the codebase.
+**Dead code to delete** (admin-only mutations / helpers with zero callers, and no Keto analog):
+- `schema/gql_basegroup.py:80 CreateBasegroup` — admin-only GraphQL mutation. Introduced in commit `b61e2cf6` together with `AddUserToBasegroup`; no substantive changes since. **No Keto analog** — basegroups are defined statically in `namespaces.ts` and loaded at Keto daemon startup. There's no runtime path to create a basegroup in the Keto model.
+- `views/v2/views.py:280 add_role()` — helper that creates BaseGroup + Group + user_to_group_association. Defined but never called anywhere in the codebase. Same "no Keto analog" issue as `CreateBasegroup`.
 
 Not relying on test absence as a strong signal here: `lingvodoc/tests` is largely non-maintained overall (confirmed with project lead), so "no tests" applies to much of the codebase — the stronger evidence is zero non-test, non-dead callers.
+
+#### Reconsidered 2026-04-20: AddUserToBasegroup kept as thin wrapper
+
+**Original stance** (earlier in this session): remove `AddUserToBasegroup` alongside `CreateBasegroup` and `add_role` — same provenance (commit `b61e2cf6`), same "zero frontend callers" property, admin use via Keto API/CLI directly.
+
+**Flip** (after revisiting): keep `AddUserToBasegroup` as a thin wrapper that calls `grant_user_permission_wildcard(user_id, bg.subject, bg.action)`, dropping the now-redundant Group lookup/create (Keto has no Group object). Body shrinks to ~5 meaningful lines: auth check, basegroup lookup by name, single helper call.
+
+Key asymmetry distinguishing it from `CreateBasegroup` and `add_role()`:
+
+- `CreateBasegroup` + `add_role()` **create new basegroups at runtime** — structurally incompatible with Keto's static `namespaces.ts` model. No wrapper is possible; removal is the only option.
+- `AddUserToBasegroup` **operates on an existing (namespace-defined) basegroup** — maps cleanly to a single Keto tuple write. Wrapper is both possible and ~trivially small.
+
+Why flip the removal decision:
+
+- **Asymmetric future-proofing.** Maintenance cost for a wrapper calling one stable primitive is essentially zero — it only breaks if `grant_user_permission_wildcard`'s signature changes, which we control. Rebuild cost if an external admin caller surfaces later (99% confident none exist, but not 100%): design + implement + review + deploy, possibly under time pressure.
+- **External-caller confidence.** Project lead estimates 99% that no external scripts / ops tooling call `AddUserToBasegroup` today. The 1% residual covers the speculative-external-scripts case that a pure grep can't rule out.
+- **GraphQL API stability.** If an external caller does exist, removing the mutation is a breaking change they'd have to discover via a failure; preserving it as a wrapper is invisible to them.
+
+`CreateBasegroup` and `add_role()` removal stays — the structural-incompatibility argument for them is not affected by this reconsideration.
 
 ### Approach: consolidate into a small family of helpers
 
@@ -537,7 +555,7 @@ Reconsider eager synchronous writes if any of these become true:
 
 ### What we did NOT consider necessary
 
-- A new admin grant mutation in the app for emergency permission grants. Removed `CreateBasegroup` / `AddUserToBasegroup` stay removed; admins use Keto API/CLI directly for the rare recovery scenarios (see "Backup strategy" below).
+- A *new* admin grant mutation in the app for emergency permission grants. `CreateBasegroup` stays removed (no Keto analog for runtime basegroup creation); `AddUserToBasegroup` is retained as a thin wrapper (see "Reconsidered 2026-04-20" above) which covers the admin-grant use case without introducing anything new.
 - Cross-store transaction coordination (XA, two-phase commit). Keto doesn't support XA; the use case doesn't justify standing up a transaction coordinator.
 
 ---
@@ -599,12 +617,13 @@ Option C remains genuinely on the table for any future serious-DR work. It would
 
 ### Operator recovery paths for the "deleted-between-dumps" cases
 
-When the rare missing-tuple case occurs in production restores, recovery is operator-driven. No in-app admin grant tool — `CreateBasegroup` / `AddUserToBasegroup` removal stays.
+When the rare missing-tuple case occurs in production restores, recovery is operator-driven. The in-app `AddUserToBasegroup` mutation (retained as a thin wrapper — see "Reconsidered 2026-04-20" above) covers the common case of re-granting a user a wildcard-level basegroup; Keto API/CLI handles the object-specific cases.
 
 | Path | When | Cost |
 |---|---|---|
 | Other user with same access re-grants via normal mutations | Multi-user shared resources (most dictionaries with editors, all org-shared perspectives) | Low |
-| Admin via Keto REST API: `curl -X PATCH /admin/relation-tuples ...` | Single-owner private resources | Requires server shell access |
+| Admin via retained `AddUserToBasegroup` GraphQL mutation | Wildcard-level basegroup grants (all-objects for a given subject/action) | Low — familiar app API |
+| Admin via Keto REST API: `curl -X PATCH /admin/relation-tuples ...` | Object-specific single-owner private resources | Requires server shell access |
 | Admin via Keto CLI: `keto relation-tuple create dictionary:393_4 edit User:5` | Same as above | Slightly nicer than curl |
 | Admin direct SQL on Keto's `relation_tuples` table | Last resort if Keto API unavailable | Crude but works |
 

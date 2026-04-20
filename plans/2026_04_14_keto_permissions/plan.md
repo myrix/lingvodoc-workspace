@@ -598,13 +598,17 @@ def remove_user_from_organization(user, organization):
 
 **Retained compatibility**: the existing `add_user_to_group(user, group)` (in `utils/creation.py`) stays as a thin wrapper calling `grant_user_permission` — lets the 21 existing callers keep working without all being touched in one PR, and keeps the incremental migration small per-file.
 
-### Dead code removal
+### Dead code removal + one thin-wrapper conversion
 
 Deleted in the same PR:
 
-- `schema/gql_basegroup.py:80 CreateBasegroup` + `:133 AddUserToBasegroup` — admin-only GraphQL mutations, zero frontend callers.
-- `schema/query.py:141, 143, 9281, 9282` — the 4 lines that import + register the above as Mutation fields.
-- `views/v2/views.py:280 add_role()` — unused helper. Defined but zero callers in the codebase (confirmed via grep).
+- `schema/gql_basegroup.py:80 CreateBasegroup` — admin-only GraphQL mutation, zero callers. **No Keto analog** — basegroups are defined in `namespaces.ts` (loaded at Keto daemon startup), there's no runtime "create a basegroup" path.
+- `schema/query.py:143, 9281` — the 2 lines that import + register `CreateBasegroup` as a Mutation field.
+- `views/v2/views.py:280 add_role()` — unused helper that creates a new `BaseGroup` at runtime. Same "no Keto analog" issue as `CreateBasegroup` + confirmed zero callers via grep.
+
+Converted to thin wrapper (retained):
+
+- `schema/gql_basegroup.py:133 AddUserToBasegroup` — admin-only GraphQL mutation. Unlike `CreateBasegroup`, this operates on an existing basegroup (namespace-defined), so it maps cleanly to `grant_user_permission_wildcard(user_id, bg.subject, bg.action)`. Dropping the Group lookup/create (Keto has no Group object) reduces the mutation body to ~5 lines: auth check, basegroup lookup by name, single helper call. Rationale: asymmetric future-proofing — wrapper maintenance is near-zero, rebuild cost if an external admin caller surfaces later is non-trivial. See [rationale.md §Chunk 8 "Reconsidered: AddUserToBasegroup kept as wrapper"](rationale.md).
 
 ### Files added
 
@@ -623,8 +627,8 @@ In the **lingvodoc backend repo**:
 - `lingvodoc/views/v2/views.py` — winner.users.append sites (4) + delete `add_role()`.
 - `lingvodoc/schema/gql_userrequest.py` — 2 append sites.
 - `lingvodoc/schema/gql_organization.py` — 1 org append + 2 removes.
-- `lingvodoc/schema/gql_basegroup.py` — delete `CreateBasegroup` + `AddUserToBasegroup`.
-- `lingvodoc/schema/query.py` — remove the 4 dead-code references.
+- `lingvodoc/schema/gql_basegroup.py` — delete `CreateBasegroup`; convert `AddUserToBasegroup` to a thin wrapper around `grant_user_permission_wildcard`.
+- `lingvodoc/schema/query.py` — remove the 2 `CreateBasegroup` references (import at line 143, Mutation-field registration at line 9281). `AddUserToBasegroup` references (lines 141, 9282) stay.
 
 Total: 11 files modified, 1 added.
 
@@ -639,7 +643,7 @@ Total: 11 files modified, 1 added.
 
 - **Import + call works**: `from lingvodoc.permissions import grant_user_permission; ...` imports cleanly; calling each helper against a sample user + group produces the expected `user_to_group_association` row.
 - **Grep confirms convergence**: `grep -rn "\.users\.append(" lingvodoc/lingvodoc/ --include="*.py"` and `grep -rn "user_to_group_association\.insert" lingvodoc/lingvodoc/ --include="*.py"` find only script-dir (one-shot) occurrences after the refactor — no production runtime code does raw ORM/SQL grants.
-- **Dead code gone**: `grep -rn "CreateBasegroup\|AddUserToBasegroup\|^def add_role" lingvodoc/lingvodoc/ --include="*.py"` returns empty.
+- **Dead code gone**: `grep -rn "CreateBasegroup\|^def add_role" lingvodoc/lingvodoc/ --include="*.py"` returns empty. `AddUserToBasegroup` legitimately grep-hits as the retained thin wrapper — verify its body consists solely of auth check + basegroup lookup + single `grant_user_permission_wildcard` call (no direct ORM writes, no Group lookup/create).
 - **Behavioral acceptance (deferred to Chunk 11 shadow mode)**: any semantic drift between the old and new grant paths surfaces when `check_direct()` and `check_keto()` disagree under real traffic. This is explicitly why Chunk 8 is SQL-only — drift is diagnosable against a single source of truth (the SQL DB) before Keto is introduced into the write path.
 - **Sanity smoke**: exercise a few flows manually via pserve + REST: create a dictionary (grants perspective creators permissions to author), approve a user-request (grants the requested permission). Verify resulting `user_to_group_association` rows match what the old path would have produced.
 
@@ -651,8 +655,9 @@ Total: 11 files modified, 1 added.
 4. Convert the raw SQL `sync.py` site.
 5. Convert org-membership writes.
 6. Convert revocation sites.
-7. Delete dead code (`CreateBasegroup`, `AddUserToBasegroup`, `add_role()` + their imports/registrations).
-8. Final grep-based acceptance check.
+7. Delete dead code (`CreateBasegroup`, `add_role()` + `CreateBasegroup`'s import + Mutation-field registration in `query.py`).
+8. Convert `AddUserToBasegroup` to thin wrapper (drop Group lookup/create; single helper call). `schema/query.py` references stay.
+9. Final grep-based acceptance check.
 
 ---
 
