@@ -134,7 +134,26 @@ The matplotlib failure is the loudest warning sign that one of these is missing 
 
 So `40-lingvodoc-venv.sh` runs the install in a subshell with its own `set -e` (so the install sequence stops cleanly on the first failed command), captures the subshell's exit status, logs success-or-failure, and ALWAYS `exit 0`. The hash file (`$VENV/.requirements_hash`) is the source-of-truth for "completed successfully" — only written on success, so the next attach retries cleanly.
 
-This pattern should be applied to any future `init.d/*.sh` recipe that does substantial work and could plausibly fail. Aborting init-services.sh from a leaf recipe is a footgun.
+`99-lingvodoc.sh` (init-lingvodoc.sh) follows the same pattern. The first version of it just ran `alembic upgrade head` directly; on alembic failure, the script's exit code became alembic's exit code (non-zero), which bricked container entry. Now alembic runs in a subshell guarded with `if ! ( ... ); then echo WARNING; fi` and the script ends with explicit `exit 0`.
+
+This pattern must be applied to any `init.d/*.sh` recipe that does substantial work and could plausibly fail. Aborting init-services.sh from a leaf recipe is a footgun. Hit twice in two different recipes during this chunk's execution; codifying it.
+
+### Seed-script pitfall: `psql` doesn't fail-fast by default
+
+`xzcat dump.sql.xz | psql -U postgres lingvodoc` looks like it should fail loudly on import errors. It doesn't. Default psql behavior is **log error and continue**; the process exits 0 even after dozens of failures. Combined with the seed script touching the sentinel based on the pipeline's exit status, this produced a misleading "seeded" state where the DB was actually empty.
+
+Two fixes in `99-lingvodoc.sh`:
+
+- `set -o pipefail` in the seed subshell so the pipeline's exit status reflects failure of either `xzcat` or `psql`.
+- `psql -v ON_ERROR_STOP=1` so psql aborts on the first SQL error.
+
+Now a partial-load scenario fails noisily, the sentinel doesn't get touched, and the next attach retries.
+
+### `pg_trgm` extension required by alembic migration
+
+Alembic migration `d15043d2cbd9_diacritic_agnostic_search.py` creates `gin_trgm_ops` indexes, which require the `pg_trgm` PostgreSQL extension (ships with `postgresql-contrib`, available by default). On a freshly-created `lingvodoc` DB without the extension enabled, alembic fails with `operator class "gin_trgm_ops" does not exist`.
+
+Normally restoring from the dump enables the extension as part of the data restore (the dump includes `CREATE EXTENSION pg_trgm;`). But if the seed fails or is bypassed, alembic still needs the extension. So `99-lingvodoc.sh` does an explicit `CREATE EXTENSION IF NOT EXISTS pg_trgm` before the alembic step — idempotent, no-op when the extension is already present from the dump.
 
 ## Why include alembic upgrade in the seed step
 
