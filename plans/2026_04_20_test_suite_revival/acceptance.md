@@ -132,3 +132,45 @@ X11 smoke OK
 ```
 
 Confirms: container sees host's X server (DISPLAY=:1, X11 socket bind-mounted, host has `xhost +local:`); a real browser window opens for the duration of the test (visible to the user during the run). Useful for visually debugging Selenium tests.
+
+---
+
+## Chunk 4 — nose1 / Python 3.10 compatibility ✅
+
+### Issue: `collections.Callable` removed in Python 3.10
+
+```
+$ /home/myrix/.local/lingvodoc-tests-venv/bin/nosetests --collect-only tests/
+...
+File ".../nose/suite.py", line 106, in _set_tests
+    if isinstance(tests, collections.Callable) and not is_suite:
+AttributeError: module 'collections' has no attribute 'Callable'
+```
+
+nose 1.3.7 (last release: 2015) references `collections.Callable`, `Mapping`, etc. directly. Python 3.10 removed those aliases — they live under `collections.abc` only. 11 occurrences across 6 files in nose's source.
+
+### Fix: `.pth`-loaded shim in test venv
+
+Tried `sitecustomize.py` first — shadowed by system's `/usr/lib/python3.10/sitecustomize.py`. Switched to a `.pth` file (Python's `site.py` executes `import` lines from `.pth` files for every site-packages dir, even when system sitecustomize wins on the name).
+
+Two files installed in `~/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/`:
+- `nose_compat.pth` — single line: `import nose_compat_shim`
+- `nose_compat_shim.py` — aliases `collections.Callable` (and friends) to `collections.abc.Callable` if missing
+
+Both committed to `.devcontainer/test-venv-compat/` so a recreated venv can re-install them in one `cp` (Chunk 2's manual setup steps updated accordingly).
+
+### Verification
+
+```
+$ /home/myrix/.local/lingvodoc-tests-venv/bin/python -c "import collections; print(hasattr(collections, 'Callable'))"
+True
+
+$ cd lingvodoc-tests/frontend
+$ /home/myrix/.local/lingvodoc-tests-venv/bin/nosetests --collect-only tests/
+...........  (397 dots)
+----------------------------------------------------------------------
+Ran 397 tests in 0.147s
+OK
+```
+
+Confirms: shim loads at interpreter startup; nose discovers all 397 tests (across 88 test files) without crashing. (The "Ran" wording from nose is misleading under `--collect-only` — no test bodies execute, hence the 0.147s; nose just reports each successfully-imported test as a dot.)

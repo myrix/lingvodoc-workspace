@@ -83,6 +83,11 @@ fi
 python3.10 -m venv ~/.local/lingvodoc-tests-venv
 source ~/.local/lingvodoc-tests-venv/bin/activate
 pip install -r ~/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/requirements.txt
+
+# Install the nose1 / Python 3.10 compatibility shim (Chunk 4) — without
+# this, `nosetests --collect-only` crashes on collections.Callable.
+cp ~/claude-code/lingvodoc/workspace/.devcontainer/test-venv-compat/nose_compat{.pth,_shim.py} \
+   ~/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/
 ```
 
 ### Acceptance
@@ -124,7 +129,7 @@ RUN CHROME_VERSION=$(google-chrome --version | grep -oP '\d+\.\d+\.\d+\.\d+') \
 
 ---
 
-## Chunk 4: nose1 / Python 3.10 compatibility (draft)
+## Chunk 4: nose1 / Python 3.10 compatibility ✅
 
 **Known issues** (researched; not yet hands-on with this suite):
 
