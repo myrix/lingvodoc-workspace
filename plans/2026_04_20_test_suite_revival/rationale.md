@@ -1,0 +1,119 @@
+# Test-suite revival — rationale
+
+Decision narratives that didn't fit in [plan.md](plan.md). Plan.md is the execution reference; this is the "why" reference.
+
+## Why revive (path 1) instead of defer (path 2)
+
+When the test suite was added (`8ca6f9f`), there were two paths:
+
+1. **Revive now:** invest in getting the suite runnable, baseline its current pass/fail picture, use it as the acceptance bar for later Keto chunks (especially Chunk 11 shadow mode).
+2. **Defer:** log the suite's existence, leave it dormant until needed.
+
+Path 1 chosen because:
+
+- The suite is a **real asset**, not just legacy noise. 88 Selenium tests covering login, dashboards, dictionary/perspective/cognate flows. Even if half don't pass today, the relative measure ("don't add new failures") is far stronger than ad-hoc shell-snippet smoke checks for catching behavioral drift in the Keto migration's grant-write refactor (Chunk 8) and shadow mode (Chunk 11).
+- The investment **pays off broadly**, not just for Keto. Anyone touching this codebase later benefits from a working test suite.
+- The setup naturally exercises the **dev backend venv** that Keto Chunk 7 needs anyway. Most of the work is shared.
+- Deferral has compounding cost: every month the suite stays dormant, more drift accumulates (deps go stale, backend changes break implicit test assumptions).
+
+Path 1 is more upfront work but lower total cost.
+
+## Why backend venv chunk lives here, not in the Keto plan
+
+Both streams need a working backend dev venv:
+
+- Keto Chunk 7's runtime acceptance can't be exercised without `~/.local/lingvodoc-venv/bin/python -c "import keto_client; ..."`.
+- Test suite needs the backend running as the system-under-test.
+
+Either plan could "own" the venv chunk. Chose this plan because:
+
+- Setting it up is closer in spirit to "infra revival" than to "permission system migration."
+- This plan starts fresh; adding a chunk to the existing Keto plan would clutter a near-finalized doc.
+- Cross-referencing back is cheap: Keto plan's Chunk 7 acceptance can name "see plans/2026_04_20_test_suite_revival/ Chunk 1."
+
+## Why init.d recipe (vs Dockerfile vs manual)
+
+Three options were on the table for backend venv setup:
+
+| Option | Pros | Cons |
+|---|---|---|
+| **Manual one-time** | Fastest first setup; no recipe complexity | Doesn't survive container rebuild; new contributors need to know the steps |
+| **Dockerfile layer** | Fully baked; no per-attach time | Every requirements.txt change forces image rebuild; venv lives in image rather than on the volume (lost on rebuild anyway) |
+| **init.d recipe** | Persistent on `~/.local/` volume; survives rebuild; auto-handles dep changes via hash check | Adds 5–10 min to first attach (one-time penalty); recipe complexity |
+
+Picked **init.d recipe** because:
+
+- The `~/.local/` named volume already exists; using it for the venv is natural.
+- Hash-based skip-if-unchanged means subsequent attaches are no-op fast.
+- Requirements.txt edits don't force image rebuild — saves a lot of dev time over the long haul.
+- Consistent with how Keto and other services are set up in the existing recipe pattern.
+- The "5–10 min first-attach penalty" is one-time per volume, not per session.
+
+## Why separate test venv
+
+Test suite's `requirements.txt` pins:
+
+- `nose==1.3.7` (specific old version; backend doesn't depend on nose)
+- `selenium==4.16.0` (specific version; not in backend deps)
+- `opencv_python==4.6.0.66`, `Pillow==9.2.0`, `numpy==1.23.2` (test-side overrides; backend may pin different versions)
+- `PyAutoGUI==0.9.53`, `python-xlib==0.33` (screen recorder — not relevant to backend at all)
+
+Combining into one venv risks hard-to-debug version collisions: `pip install` would resolve to a single version per package, masking which side actually depends on what.
+
+Cost of separate venvs: extra ~300–500 MB on the `~/.local/` volume. Worth it for the isolation.
+
+## Why test venv is manual (no recipe), at least for now
+
+The test venv changes infrequently — its requirements.txt is small and stable (per the test repo's git log, deps were last touched in the 2024 timeframe). The complexity-to-value ratio for an automated recipe doesn't pay off yet:
+
+- Need a separate hash file
+- Need separate "is this venv current" check
+- Need to handle the "test repo not present" case gracefully (someone might use the container without lingvodoc-tests/)
+
+If repeated manual setup proves painful, easy to convert to a `41-lingvodoc-tests-venv.sh` recipe later. Worth deferring until that pain manifests.
+
+## Why Chrome (not Firefox)
+
+- Jenkins setup used Chrome (`results_chrome.xml`, `pkill chromedriver` in prebuild). Following the existing convention reduces the chance of test bugs that depend on browser quirks.
+- Chrome for Testing endpoint serves matched chromedriver for any installed Chrome version — simplifies the install + version-matching logic.
+- Selenium's Chrome support is at least as mature as Firefox.
+- Headless mode (`--headless=new`) works well; X11 forwarding for visual debugging works too.
+
+## Why nose1 (not port to pytest)
+
+Considered: bulk-port the suite from nose1 to pytest. Rejected for now because:
+
+- **Scope creep.** Goal of this plan is "get it runnable" — porting test framework is a separate, larger effort.
+- **Test code unchanged.** The tests use `from nose.tools import *` (which gives `assert_equal`, `assert_in`, etc.) — porting requires touching every test.
+- **Reversibility.** If nose1 turns out to be intractable on Python 3.10, then port. But try the cheap path first.
+- **Compatibility risk.** The screen recorder, custom helpers in `globconf.py`, and possibly per-test setUp/tearDown hooks may have nose-specific assumptions.
+
+If nose1 quirks become a recurring time sink, port to nose2 (drop-in compatible for most things) before pytest.
+
+## Why include alembic upgrade in the seed step
+
+The committed SQL dump may lag behind backend code. After restoring from `data/*.sql.xz`, the schema may need migration to match the current `alembic/versions/` head. Without `alembic upgrade head`, code that expects the current schema crashes.
+
+Alternative: separate `95-lingvodoc-alembic.sh` recipe that runs after seeding. Picked the in-`99-lingvodoc.sh` approach because:
+
+- The two operations are tightly coupled: alembic upgrade is meaningful only if the DB is seeded. Splitting makes the dependency implicit.
+- It's a one-line addition.
+- Keeps init.d directory shorter.
+
+## Setup against host (Jenkins-style) considered and rejected
+
+Jenkins ran the full stack via docker-compose — postgres, redis, nginx, backend (gunicorn), frontend (built tarball). We're not replicating that because:
+
+- Our dev container already has postgres + redis + Keto running natively — no need for separate compose.
+- We're using `pserve` (waitress, single-thread) for backend, sufficient for testing — Jenkins used gunicorn for production fidelity, but tests don't need worker concurrency.
+- Frontend served via `npm start` (webpack dev server on :3200) instead of pre-built tarball + nginx. Slower startup, lower production fidelity, but immediate code-edit feedback. Acceptable for revival; could swap to tarball mode later if needed.
+- No nginx in front. Tests point at backend (`:6543`) and frontend (`:3200`) directly via `PORTAL_SERVER_URL`. Simpler.
+
+The host-style setup the user remembered (pserve + npm start + suite pointing at localhost:3200) is what we're targeting.
+
+## What we're NOT doing (and why)
+
+- **Fixing actual test failures.** Different work, lower priority. The baseline run (Chunk 6) tells us what's broken; deciding what to fix is its own conversation.
+- **Re-creating Jenkins.** Complete CI integration would require re-establishing the docker-compose stack, the Jenkins job, the credentials. Out of scope for revival.
+- **Production-fidelity backend (gunicorn).** Single-thread pserve is fine for tests that don't exercise worker-level concurrency. If a test fails specifically because of worker-count assumptions, we'd revisit.
+- **Pre-built frontend bundle.** `npm start` (webpack dev server) is slower-startup than a static tarball serve, but the code-edit feedback loop is more useful for an ongoing dev environment. Could swap if startup time becomes a frustration.
