@@ -26,7 +26,15 @@
 #   - Skipped silently if venv isn't built yet (40-lingvodoc-venv.sh
 #     failed or hasn't run yet).
 
-SENTINEL=/var/lib/postgresql/16/main/.lingvodoc_seeded
+# Sentinel at the volume root, NOT inside /16/main. Two reasons:
+#   - /var/lib/postgresql/16/main is mode 700 (postgres-only); the recipe
+#     runs as myrix, which can't even stat files under that path. A sentinel
+#     there would always appear missing → seed re-runs every attach.
+#   - PG version-agnostic: survives a future 16→17 cluster move without
+#     orphaning the sentinel inside an old version subdir.
+# Trade-off: if someone wipes /16/main without wiping the volume, the
+# sentinel persists and seed won't re-run. Niche manual-recovery case.
+SENTINEL=/var/lib/postgresql/.lingvodoc_seeded
 DATA_DIR=/home/myrix/claude-code/lingvodoc/data
 LINGVODOC_SRC=/home/myrix/claude-code/lingvodoc/workspace/lingvodoc
 VENV=/home/myrix/.local/lingvodoc-venv

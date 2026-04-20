@@ -162,7 +162,9 @@ Fix: mount the **service-root** dirs (`/var/lib/postgresql`, `/var/lib/redis`) r
 - Captures auxiliary files (dump.rdb, AOF, .bash_history, multi-cluster setups) without enumerating them.
 - Removes the need to know each service's idiosyncratic data-path convention.
 
-First mount copies the image's initialized cluster into the empty volume; subsequent mounts use the volume's content. The seed sentinel sits at `/var/lib/postgresql/16/main/.lingvodoc_seeded` (inside the data dir, hidden — Postgres ignores).
+First mount copies the image's initialized cluster into the empty volume; subsequent mounts use the volume's content.
+
+**Sentinel placement**: `/var/lib/postgresql/.lingvodoc_seeded` (volume root), not inside `/16/main/`. The cluster data dir is mode 700 (postgres-only); the recipe runs as `myrix` which can't even stat files under that path — a sentinel there would always appear missing and seed would re-run every attach. The volume root is mode 755 (traversable). Bonus: version-agnostic across PG major upgrades. Trade-off: if someone wipes `/16/main` without wiping the whole volume, the sentinel persists and seed won't re-run — niche manual-recovery case, accepted.
 
 General lesson: when volumeing a service's state, prefer mounting the service's package-owned root directory (`/var/lib/postgresql`, `/var/lib/redis`, etc.) rather than guessing a `/data` subpath that may or may not match how the OS package is configured. Easier to verify and survives version changes.
 
