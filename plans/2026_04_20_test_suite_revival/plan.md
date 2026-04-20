@@ -25,7 +25,7 @@ Chunk 1 (backend dev venv) is **also** a prerequisite for Keto Chunk 7's runtime
 
 ---
 
-## Chunk 1: Backend dev venv (init.d recipe) (draft)
+## Chunk 1: Backend dev venv (init.d recipe) ✅
 
 **File:** `.devcontainer/40-lingvodoc-venv.sh` — new init.d recipe, installed via Dockerfile `COPY` per Phase-C convention.
 
