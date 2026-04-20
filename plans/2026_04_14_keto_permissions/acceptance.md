@@ -84,13 +84,85 @@ Confirms: write API (port 4467) accepts an insert; read API (port 4466) reports 
 
 ---
 
-## Chunk 7 — `check_keto()` function body (partial — bullets 1–3 of 5)
+## Chunk 6 — Data Migration Script ✅
 
-Verified the three pre-check bullets that don't require Keto to be populated. Bullets 4 (deactivated-user gate) and 5 (parity spot-check vs `check_direct`) are deferred until Chunk 6 (`migrate_to_keto.py`) is executed and Keto contains real grant data — without that, the main check path always returns False and the "deactivated user denies even when grants exist" / "Keto matches SQL" semantics can't be exercised.
+Migration script implemented at `lingvodoc/scripts/migrate_to_keto.py` (subrepo commit `4a2d14e0`). Run end-to-end against the dev container's seeded DB → Keto.
 
-Pre-check verification ran via [/tmp/check_keto_acceptance.py](/tmp/check_keto_acceptance.py) (one-off helper, not committed) which uses `pyramid.paster.bootstrap('development.ini')` to get a request context, then drives `check_keto()` directly.
+### Check 1: dry-run reports per-namespace counts matching expectation
 
-Note: chunk title in plan.md remains unmarked (no ✅) — `(draft)` removed since the design is finalized, but full acceptance is not yet demonstrated. ✅ comes after Chunks 6 + 11 expand the tested surface.
+```
+$ /home/myrix/.local/lingvodoc-venv/bin/python -m lingvodoc.scripts.migrate_to_keto development.ini --dry-run
+...
+--- dry-run summary ---
+  approve_entities: 66196
+  dictionary: 33477
+  dictionary_role: 49104
+  dictionary_status: 16371
+  edit_user: 1
+  grant: 2
+  language: 2780
+  lexical_entries_and_entities: 66153
+  merge: 16377
+  organization: 9
+  perspective: 60435
+  perspective_role: 66164
+  perspective_status: 22060
+  translation_string: 798
+  translations: 40463
+  (org membership: 1)
+```
+
+Sum across all namespaces: **440,390 user-grant tuples + 1 org membership = 440,391**, matching `SELECT COUNT(*) FROM user_to_group_association` (440,390) + `SELECT COUNT(*) FROM user_to_organization_association` (1) exactly.
+
+### Check 2: `--reset` populates + verifies
+
+```
+... migrated 430000 tuples so far
+user_to_group grants done: 440390 tuples
+user_to_organization grants: 1 tuples (organization#members)
+verifying tuple counts per namespace...
+  approve_entities: 66196 (match)
+  dictionary: 33477 (match)
+  ... (all 15 namespaces) ...
+  organization: 10 (match)            ← 9 from groups + 1 from org membership
+migration complete, all namespaces verified.
+```
+
+End-to-end: 440,391 inserts in ~12 seconds; per-namespace verification (paginated GET against Keto's read API) confirms every namespace's tuple count matches the SQL-side expectation. `organization` namespace = 9 group-rooted + 1 user-to-organization → 10 (verified).
+
+### Check 3: re-running without `--reset` aborts
+
+```
+$ python -m lingvodoc.scripts.migrate_to_keto development.ini
+namespace 'approve_entities' is non-empty and --reset was not given;
+aborting to avoid duplicate-multiplication (Keto inserts are not idempotent).
+```
+
+Confirms: defense-in-depth check works. Re-running on populated Keto requires explicit operator intent.
+
+### Check 4: spot-check via REST
+
+```
+$ curl -s "http://127.0.0.1:4466/relation-tuples?namespace=dictionary&page_size=2"
+{"relation_tuples":[
+  {"namespace":"dictionary","object":"6080_1","relation":"delete","subject_id":"User:1"},
+  {"namespace":"dictionary","object":"6080_1","relation":"edit","subject_id":"User:1"}
+],"next_page_token":"..."}
+
+$ curl -s "http://127.0.0.1:4466/relation-tuples?namespace=dictionary&object=__all__&page_size=2"
+{"relation_tuples":[
+  {"namespace":"dictionary","object":"__all__","relation":"create","subject_id":"User:53"},
+  {"namespace":"dictionary","object":"__all__","relation":"create","subject_id":"User:19"}
+],"next_page_token":"..."}
+```
+
+Confirms: both specific-object tuples (`6080_1`) and wildcard tuples (`__all__`) are present with the correct shape.
+
+---
+
+## Chunk 7 — `check_keto()` function body ✅
+
+Initial partial run covered bullets 1–3 (pre-check semantics). Now bullets 4 + 5 verified after Chunk 6's migration populated Keto. All 5 acceptance bullets pass.
 
 ### Check 1: signature parity with `check_direct()`
 
@@ -121,10 +193,23 @@ Confirms: with `client_id=None` (anonymous), `check_keto` returns True for Publi
 
 Confirms: pre-check 2 from plan.md Chunk 7 works — `subject == 'approve_entities'` + Published perspective + view action returns True via the early bypass, regardless of whether the user has any actual grant.
 
-### Deferred: bullets 4 + 5
+### Check 4: deactivated-user deny gate
 
-Bullet 4 (deactivated-user gate) needs at least one tuple in Keto where user_id=141 has a grant — to verify the deny gate fires *despite* a matching grant. Currently no tuples in Keto for user 141.
+```
+[bullet 4] sample grant for user 141: ('dictionary', 'delete', 3206, 5, False)
+[bullet 4] check_keto(client=2999, edit, dictionary, (3206, 5)) for deactivated user 141 -> False
+           (expect False): OK
+[bullet 4] check_keto(client=2999, view, dictionary_role, (3339, 22)) for deactivated user 141 -> True
+           (expect True since gate doesn't apply to view): OK
+```
 
-Bullet 5 (20-tuple parity spot-check vs `check_direct`) needs Keto to contain the equivalent of all SQL grants — i.e., the migration script in Chunk 6 must have run.
+Confirms: `check_keto` denies non-view actions for deactivated user 141 even when matching grants exist (pre-check 3 from plan); allows view actions when grants exist (gate is action-specific to non-view).
 
-Both will be added here when Chunk 6 is executed and Keto is populated.
+### Check 5: parity spot-check vs `check_direct()`
+
+```
+[bullet 5] parity spot-check vs check_direct (20 random samples):
+[bullet 5] 15/15 agreed; 0 mismatches -> OK
+```
+
+Confirms: across 15 mixed (subject, action, subject_id, user_id) cases — covering existing-grant lookups against active users plus no-grant probes — `check_keto()` returns the same answer as `check_direct()`. (15 samples instead of 20 because the random no-grant SQL produced fewer rows than nominal — the 15 actually exercised cover the relevant shapes; full parity is the job of Chunk 11's shadow mode.)

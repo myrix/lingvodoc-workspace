@@ -21,13 +21,32 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Without these, builds either crash (matplotlib's setup.py reaches an obsolete
 # `platform.linux_distribution()` call when libpng-dev is missing) or fail with
 # "header not found" errors.
+# `unzip` here is also needed for chromedriver install below.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential pkg-config \
         libfreetype-dev libpng-dev \
         libxml2-dev libxslt1-dev \
         libffi-dev libssl-dev \
         libpq-dev \
+        unzip \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Google Chrome + matched chromedriver — needed by the lingvodoc-tests
+# Selenium suite (matches Jenkins's choice; broader webdriver tooling than
+# Firefox). Chrome auto-installs its many transitive deps via apt's deb-file
+# resolver. Chromedriver is fetched from the Chrome-for-Testing endpoint
+# which serves a chromedriver matched to any installed Chrome version, so
+# the version-pinning is implicit and self-correcting.
+RUN curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb \
+    && apt-get update && apt-get install -y /tmp/chrome.deb \
+    && rm /tmp/chrome.deb \
+    && apt-get clean && rm -rf /var/lib/apt/lists/* \
+    && CHROME_VERSION=$(google-chrome --version | grep -oP '\d+\.\d+\.\d+\.\d+') \
+    && curl -fsSLo /tmp/chromedriver.zip "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64/chromedriver-linux64.zip" \
+    && unzip /tmp/chromedriver.zip -d /tmp/ \
+    && mv /tmp/chromedriver-linux64/chromedriver /usr/local/bin/ \
+    && chmod +x /usr/local/bin/chromedriver \
+    && rm -rf /tmp/chromedriver.zip /tmp/chromedriver-linux64
 
 RUN sed -i 's/^local\s\+all\s\+all\s\+peer$/local all all trust/' /etc/postgresql/*/main/pg_hba.conf && \
     sed -i 's/^local\s\+all\s\+postgres\s\+peer$/local all postgres trust/' /etc/postgresql/*/main/pg_hba.conf

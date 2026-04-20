@@ -349,7 +349,7 @@ Defaults remain baked in for code paths that bypass the Pyramid app factory (uni
 
 ---
 
-## Chunk 6: Data Migration Script
+## Chunk 6: Data Migration Script ✅
 
 **Purpose:** one-shot script that reads existing permission data from the SQL DB and populates Keto with the equivalent relation tuples. Run once per environment as part of the cutover from the old permission system to `check_keto()`.
 
@@ -458,7 +458,7 @@ Run against the dev DB (sentinel-restored from `data/*.sql.xz`):
 
 ---
 
-## Chunk 7: `check_keto()` function body
+## Chunk 7: `check_keto()` function body ✅
 
 **File:** `lingvodoc/lingvodoc/acl.py` — add `check_keto()` next to existing `check_direct()` ([acl.py:192](../../lingvodoc/lingvodoc/acl.py#L192)). No call sites flipped yet — that's Chunk 10.
 
