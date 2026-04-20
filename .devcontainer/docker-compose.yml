@@ -43,7 +43,14 @@ services:
       # X11 socket mount (RO). Host needs 'xhost +local:' once per boot
       # for GUI processes in the container to reach the host X server.
       - /tmp/.X11-unix:/tmp/.X11-unix:ro
-      - lingvodoc-pgdata:/var/lib/postgresql/data
+      # Postgres data dir — Ubuntu's postgresql-16 package writes to
+      # /var/lib/postgresql/16/main per its packaged postgresql.conf, not
+      # /var/lib/postgresql/data. Earlier the volume was mistakenly mounted
+      # at /var/lib/postgresql/data which Postgres ignored entirely, so the
+      # actual cluster data lived in the container's writable layer and was
+      # lost on every rebuild. The mount path here MUST match Postgres's
+      # data_directory or all DB state evaporates between rebuilds.
+      - lingvodoc-pgdata:/var/lib/postgresql/16/main
       - lingvodoc-redisdata:/var/lib/redis/data
       - lingvodoc-bashhistory:/commandhistory
       # Named volumes for container-local state that should survive restart

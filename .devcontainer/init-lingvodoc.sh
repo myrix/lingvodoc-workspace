@@ -26,7 +26,7 @@
 #   - Skipped silently if venv isn't built yet (40-lingvodoc-venv.sh
 #     failed or hasn't run yet).
 
-SENTINEL=/var/lib/postgresql/data/.lingvodoc_seeded
+SENTINEL=/var/lib/postgresql/16/main/.lingvodoc_seeded
 DATA_DIR=/home/myrix/claude-code/lingvodoc/data
 LINGVODOC_SRC=/home/myrix/claude-code/lingvodoc/workspace/lingvodoc
 VENV=/home/myrix/.local/lingvodoc-venv

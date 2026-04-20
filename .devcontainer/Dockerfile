@@ -3,6 +3,7 @@ FROM claude-sandbox-base
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends \
     postgresql postgresql-client redis-server xz-utils \
+    ffmpeg \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Python 3.10 (lingvodoc backend pin — see reference/dev_mode_host.md).
@@ -51,8 +52,7 @@ RUN curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome
 RUN sed -i 's/^local\s\+all\s\+all\s\+peer$/local all all trust/' /etc/postgresql/*/main/pg_hba.conf && \
     sed -i 's/^local\s\+all\s\+postgres\s\+peer$/local all postgres trust/' /etc/postgresql/*/main/pg_hba.conf
 
-RUN mkdir -p /var/lib/postgresql/data && chown -R postgres:postgres /var/lib/postgresql/data && \
-    mkdir -p /var/lib/redis/data      && chown -R redis:redis      /var/lib/redis/data
+RUN mkdir -p /var/lib/redis/data && chown -R redis:redis /var/lib/redis/data
 
 RUN service postgresql start && \
     until pg_isready -U postgres; do sleep 1; done && \

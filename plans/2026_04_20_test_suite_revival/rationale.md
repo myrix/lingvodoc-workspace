@@ -149,6 +149,16 @@ Two fixes in `99-lingvodoc.sh`:
 
 Now a partial-load scenario fails noisily, the sentinel doesn't get touched, and the next attach retries.
 
+### Postgres data-dir mount path must match Ubuntu's `data_directory`
+
+Ubuntu's `postgresql-16` package configures `data_directory = /var/lib/postgresql/16/main` in `/etc/postgresql/16/main/postgresql.conf`. The original docker-compose.yml mounted the named volume at `/var/lib/postgresql/data` — a path Postgres entirely ignores. The actual cluster data lived in the container's writable layer (under `/var/lib/postgresql/16/main`), which was wiped on every container recreation (every rebuild → `docker compose up -d` with no `--no-recreate`). The seed sentinel landed on the volume (so it survived rebuilds), but the DB it claimed to vouch for didn't.
+
+Diagnostic: inside the container, `psql -tAc "SHOW data_directory"` returns the path Postgres actually uses; `mount | grep postgres` shows what's volumed. Mismatch → silent data loss across rebuilds.
+
+Fix: change the mount to `lingvodoc-pgdata:/var/lib/postgresql/16/main` so the volume backs Postgres's real data directory. Move the seed sentinel to live inside the data dir (`/var/lib/postgresql/16/main/.lingvodoc_seeded`) — Postgres ignores hidden files in its data dir.
+
+This is a general "volume must back the path the service actually uses" rule. Easy to get wrong when convention paths (e.g. `/var/lib/postgresql/data`) don't match what the OS package configures. Verify post-mount with the diagnostic above whenever introducing a volumed service.
+
 ### Alembic only runs after a successful seed (no schema-from-scratch)
 
 Hard requirement of the project: a valid lingvodoc DB state must come from the dump. The committed schema is rich (extensions like `pg_trgm`, materialized views, custom plpgsql functions) and the data is what makes the system functional — running alembic from-scratch on an empty DB just creates the schema-only skeleton and pretends to be a working lingvodoc, which masks the real problem (missing dump, broken import, wrong volume, etc.).
