@@ -43,15 +43,20 @@ services:
       # X11 socket mount (RO). Host needs 'xhost +local:' once per boot
       # for GUI processes in the container to reach the host X server.
       - /tmp/.X11-unix:/tmp/.X11-unix:ro
-      # Postgres data dir — Ubuntu's postgresql-16 package writes to
-      # /var/lib/postgresql/16/main per its packaged postgresql.conf, not
-      # /var/lib/postgresql/data. Earlier the volume was mistakenly mounted
-      # at /var/lib/postgresql/data which Postgres ignored entirely, so the
-      # actual cluster data lived in the container's writable layer and was
-      # lost on every rebuild. The mount path here MUST match Postgres's
-      # data_directory or all DB state evaporates between rebuilds.
-      - lingvodoc-pgdata:/var/lib/postgresql/16/main
-      - lingvodoc-redisdata:/var/lib/redis/data
+      # Mount the SERVICE PARENT dirs, not the version-specific subpaths.
+      # Ubuntu's packages put real data under
+      #   /var/lib/postgresql/16/main      (postgres data_directory)
+      #   /var/lib/redis/dump.rdb           (redis `dir` from redis.conf)
+      # — neither matches the conventional `/data` subdirs we used to mount,
+      # so the named volumes were ignored entirely and cluster data lived in
+      # the container's writable layer. Wiped on every rebuild.
+      # Mounting the service-root dirs (/var/lib/postgresql, /var/lib/redis)
+      # captures the real data paths regardless of version subdirs and
+      # auxiliary files (dumps, AOF, etc). First mount copies the image's
+      # initialized cluster into the empty volume; subsequent mounts use the
+      # volume's content.
+      - lingvodoc-pgdata:/var/lib/postgresql
+      - lingvodoc-redisdata:/var/lib/redis
       - lingvodoc-bashhistory:/commandhistory
       # Named volumes for container-local state that should survive restart
       # but cannot be bind-mounted from host (Linux ELF binaries, container

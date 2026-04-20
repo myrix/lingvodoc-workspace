@@ -149,15 +149,22 @@ Two fixes in `99-lingvodoc.sh`:
 
 Now a partial-load scenario fails noisily, the sentinel doesn't get touched, and the next attach retries.
 
-### Postgres data-dir mount path must match Ubuntu's `data_directory`
+### Mount service-root dirs, not convention `/data` subpaths
 
-Ubuntu's `postgresql-16` package configures `data_directory = /var/lib/postgresql/16/main` in `/etc/postgresql/16/main/postgresql.conf`. The original docker-compose.yml mounted the named volume at `/var/lib/postgresql/data` — a path Postgres entirely ignores. The actual cluster data lived in the container's writable layer (under `/var/lib/postgresql/16/main`), which was wiped on every container recreation (every rebuild → `docker compose up -d` with no `--no-recreate`). The seed sentinel landed on the volume (so it survived rebuilds), but the DB it claimed to vouch for didn't.
+Ubuntu's `postgresql-16` package configures `data_directory = /var/lib/postgresql/16/main`; Ubuntu's `redis-server` package configures `dir /var/lib/redis` (so `dump.rdb` ends up at `/var/lib/redis/dump.rdb`). Neither matches the convention `/var/lib/<svc>/data` subpaths the original docker-compose mounted. Both volumes were ignored entirely; cluster data lived in the container's writable layer and got wiped on every rebuild.
 
-Diagnostic: inside the container, `psql -tAc "SHOW data_directory"` returns the path Postgres actually uses; `mount | grep postgres` shows what's volumed. Mismatch → silent data loss across rebuilds.
+The seed sentinel landed on the (volumed) `/var/lib/postgresql/data` directory and survived rebuilds, but the DB it vouched for didn't — which produced the "sentinel says seeded but DB is empty" failure mode the seed-script's fail-fast machinery exists for.
 
-Fix: change the mount to `lingvodoc-pgdata:/var/lib/postgresql/16/main` so the volume backs Postgres's real data directory. Move the seed sentinel to live inside the data dir (`/var/lib/postgresql/16/main/.lingvodoc_seeded`) — Postgres ignores hidden files in its data dir.
+Diagnostic: inside the container, `psql -tAc "SHOW data_directory"` returns the path Postgres actually uses; `cat /etc/redis/redis.conf | grep '^dir'` for Redis; `mount | grep <svc>` shows what's volumed. Mismatch → silent data loss across rebuilds.
 
-This is a general "volume must back the path the service actually uses" rule. Easy to get wrong when convention paths (e.g. `/var/lib/postgresql/data`) don't match what the OS package configures. Verify post-mount with the diagnostic above whenever introducing a volumed service.
+Fix: mount the **service-root** dirs (`/var/lib/postgresql`, `/var/lib/redis`) rather than version- or convention-specific subpaths. This:
+- Captures the real data paths regardless of version subdirs (`16/main` becomes `17/main` when PG is upgraded — the parent mount keeps working without remount).
+- Captures auxiliary files (dump.rdb, AOF, .bash_history, multi-cluster setups) without enumerating them.
+- Removes the need to know each service's idiosyncratic data-path convention.
+
+First mount copies the image's initialized cluster into the empty volume; subsequent mounts use the volume's content. The seed sentinel sits at `/var/lib/postgresql/16/main/.lingvodoc_seeded` (inside the data dir, hidden — Postgres ignores).
+
+General lesson: when volumeing a service's state, prefer mounting the service's package-owned root directory (`/var/lib/postgresql`, `/var/lib/redis`, etc.) rather than guessing a `/data` subpath that may or may not match how the OS package is configured. Easier to verify and survives version changes.
 
 ### Alembic only runs after a successful seed (no schema-from-scratch)
 

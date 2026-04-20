@@ -52,7 +52,9 @@ RUN curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome
 RUN sed -i 's/^local\s\+all\s\+all\s\+peer$/local all all trust/' /etc/postgresql/*/main/pg_hba.conf && \
     sed -i 's/^local\s\+all\s\+postgres\s\+peer$/local all postgres trust/' /etc/postgresql/*/main/pg_hba.conf
 
-RUN mkdir -p /var/lib/redis/data && chown -R redis:redis /var/lib/redis/data
+# /var/lib/postgresql + /var/lib/redis already exist with correct ownership
+# from the postgresql / redis-server apt packages. Volume mounts on those
+# paths get the image's initialized state copied in on first mount.
 
 RUN service postgresql start && \
     until pg_isready -U postgres; do sleep 1; done && \
