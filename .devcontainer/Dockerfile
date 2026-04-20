@@ -5,6 +5,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     postgresql postgresql-client redis-server xz-utils \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Python 3.10 (lingvodoc backend pin — see reference/dev_mode_host.md).
+# Ubuntu 24.04 ships 3.12; backend hasn't been validated on 3.11 / 3.12.
+# deadsnakes PPA provides 3.10 packages for noble.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        software-properties-common gnupg \
+    && add-apt-repository -y ppa:deadsnakes/ppa \
+    && apt-get update && apt-get install -y --no-install-recommends \
+        python3.10 python3.10-venv python3.10-dev \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
 RUN sed -i 's/^local\s\+all\s\+all\s\+peer$/local all all trust/' /etc/postgresql/*/main/pg_hba.conf && \
     sed -i 's/^local\s\+all\s\+postgres\s\+peer$/local all postgres trust/' /etc/postgresql/*/main/pg_hba.conf
 
@@ -30,9 +40,14 @@ RUN KETO_VERSION=v26.2.0 && \
 
 # Project-specific init recipes (run after 10-postgres.sh / 20-redis.sh).
 # 30-keto.sh installs Keto config + starts the service.
-# 99-lingvodoc.sh seeds the lingvodoc DB from /data/*.sql.xz.
-COPY 30-keto.sh         /usr/local/bin/init.d/30-keto.sh
-COPY init-lingvodoc.sh  /usr/local/bin/init.d/99-lingvodoc.sh
-RUN chmod +x /usr/local/bin/init.d/30-keto.sh /usr/local/bin/init.d/99-lingvodoc.sh
+# 40-lingvodoc-venv.sh creates / refreshes the backend dev venv on ~/.local/.
+# 99-lingvodoc.sh seeds the lingvodoc DB from /data/*.sql.xz, then
+#   alembic-upgrades the schema using the venv from step 40.
+COPY 30-keto.sh           /usr/local/bin/init.d/30-keto.sh
+COPY 40-lingvodoc-venv.sh /usr/local/bin/init.d/40-lingvodoc-venv.sh
+COPY init-lingvodoc.sh    /usr/local/bin/init.d/99-lingvodoc.sh
+RUN chmod +x /usr/local/bin/init.d/30-keto.sh \
+             /usr/local/bin/init.d/40-lingvodoc-venv.sh \
+             /usr/local/bin/init.d/99-lingvodoc.sh
 
 USER myrix
