@@ -16,12 +16,14 @@ Goal of this plan: get the suite **runnable end-to-end** in the container, with 
 
 ## Scope
 
-- **In:** Backend dev venv setup, test venv setup, browser + chromedriver install, nose1 / Python 3.10 compatibility, first-green-test smoke, baseline full-suite run, documentation of how to invoke.
-- **Out:** Fixing actual test failures (separate work). Porting nose1 to nose2/pytest (separate work; only do if nose1 proves intractable). Re-creating the Jenkins docker-compose setup. Production deployment.
+- **In:** Backend dev venv setup, test venv setup, browser + chromedriver install, nose1 / Python 3.10 compatibility, first-green-test smoke, iterative baseline runs, targeted xpath/UI drift fixes to sharpen the measuring instrument, final pre-Keto baseline.
+- **Out:** Deep test refactors. Porting nose1 to nose2/pytest (separate work; only do if nose1 proves intractable). Re-creating the Jenkins docker-compose setup. Production deployment. Fixing cross-test state leakage (mentioned in Baseline 1 analysis; out of revival scope). Fixing i18n/translation coverage gaps surfaced by `test_*_loc`.
+
+Note: Chunks 1–6 held a stricter "infrastructure-level only, no test-code changes" line. That line meant *measurement-environment parity* (don't diverge container test config from host) — not a ban on fixing objectively-broken tests. Chunk 7 is the natural extension: repair the instrument itself where mechanical UI drift has left tests checking for shapes the frontend no longer renders.
 
 ## Connection to the Keto migration plan
 
-Chunk 1 (backend dev venv) is **also** a prerequisite for Keto Chunk 7's runtime acceptance bar. Lives here rather than in the Keto plan because both streams need it; whichever stream gets to Chunk 1 first unblocks the other. Once Chunk 6 here is done, the Keto plan's Chunk 11 (shadow mode) can use the baseline from this plan's `acceptance.md` as its acceptance bar ("no new failures vs. baseline").
+Chunk 1 (backend dev venv) is **also** a prerequisite for Keto Chunk 7's runtime acceptance bar. Lives here rather than in the Keto plan because both streams need it; whichever stream gets to Chunk 1 first unblocks the other. Once Chunk 8 here is done (final pre-Keto baseline), the Keto plan's Chunk 11 (shadow mode) has the definitive measuring stick: "no new failures and no check_keto / check_direct mismatches vs. the pre-Keto baseline."
 
 ---
 
@@ -215,17 +217,95 @@ PORTAL_SERVER_URL=http://localhost:3200 SELENIUM_BROWSER=chrome \
 
 ---
 
+---
+
+## Chunk 7: Iterative xpath/UI fix batches
+
+**Goal:** targeted, obvious, shallow fixes to the ~82 non-parser `TimeoutException` failures from Baseline 2 (see [acceptance.md §Baseline 2 — Which tests pivoted to TimeoutException](acceptance.md)). We're sharpening the measuring instrument so Keto Chunk 11's shadow mode reads cleanly. Not a port-to-pytest. Not an exhaustive "make everything green."
+
+### Sequencing
+
+Chunk 7 starts the moment apertium Chunk 6's parser background run is kicked off (sibling plan, ~20–30 min).
+
+- **Inspection phase** (concurrent with apertium Chunk 6's background run). Pure code + screenshot reading, **no test runs** — apertium Chunk 6 holds the frontend/backend state exclusively. Identify candidate fixes; queue them.
+- **Validation phase** (starts once apertium Chunk 6 completes). Run-and-fix batches.
+
+### Per-fix workflow
+
+For each candidate failure:
+
+1. **Inspect.** Read the test body; find the failing assertion / xpath / text expectation. Find the saved screenshot if one exists (`./Screenshots/...`). Compare against the current frontend's actual rendered shape.
+2. **Diagnose.** Is this:
+   - **(A)** A mechanical change — button renamed, class renamed, text changed. **In scope.**
+   - **(B)** A pagination-count assertion hit by seeded-data drift. **In scope** if the correct count is obvious; out of scope if it's not.
+   - **(C)** Cross-test state leakage (autotest-created dictionary IDs leaking between tests, per Baseline 1 analysis). **Out of scope.**
+   - **(D)** A deeper bug in the frontend or backend. **Out of scope.**
+3. **Fix narrowly.** Update the xpath/text/expected-value. Do NOT loosen an assertion to be "more tolerant" — that masks future regressions. If the fix requires loosening, the test is probably (D); skip it.
+4. **Validate.** Re-run just the fixed test (`nosetests tests/test_X.py:ClassName.test_method`). Confirm it passes.
+5. **Batch and commit.** Group 3–5 related fixes into one commit with a clear message. Per-batch entry in `acceptance.md` listing tests + the before→after selector/value diff.
+
+### Stop criterion
+
+Stop when any of:
+
+- Marginal yield drops: an hour of inspection produces only ~1 trivial fix.
+- Cumulative time on Chunk 7 reaches ~3–4h (hard ceiling regardless of yield).
+- The next candidate is clearly (C) or (D).
+
+Each stop decision is documented in `acceptance.md`.
+
+### Acceptance
+
+- Each batch: entry in `acceptance.md` with tests touched, before→after summary, single-test validation pass confirmation.
+- At stop: summary entry with total fixes applied, total tests validated as recovered, time spent, reason for stopping. Aggregate measurement (full-suite pass count) is Chunk 8's job.
+
+---
+
+## Chunk 8: Final pre-Keto baseline
+
+**Goal:** the definitive measuring-stick baseline for Keto Chunk 11's shadow-mode comparison.
+
+**Invocation:**
+
+```bash
+cd lingvodoc-tests/frontend
+HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3200 SELENIUM_BROWSER=chrome \
+  /home/myrix/.local/lingvodoc-tests-venv/bin/nosetests \
+  --nocapture --nologcapture --with-xunit \
+  --xunit-file=/tmp/pre-keto-results.xml tests/
+```
+
+~3h expected (Baseline 2's 167-min wall time, slightly longer once apertium-recovered parser tests execute instead of timing out).
+
+**Archive:** `/tmp/pre-keto-results.xml` → `baselines/pre-keto-results.xml`.
+
+**Parallel activity constraint:** during Chunk 8's 3h run, Keto Chunk 8 (grant-write refactor) is **prep-only** — cataloguing call sites, drafting edits in scratch files, reviewing against the codebase. **NO backend source edits.** Reason: `python setup.py develop` means any edit to `lingvodoc/` is immediately visible to the running pserve via lazy imports / subprocess re-imports, which could contaminate the baseline mid-run. Source edits wait for the baseline to complete.
+
+### Acceptance
+
+- xunit produced and archived.
+- `acceptance.md` "Baseline 3 (pre-Keto)" entry with:
+  - Pass/fail/error/skip counts and percentages.
+  - Delta vs Baseline 2 (shm-fix) — expected: +~28 parser tests recovered (from apertium), +N xpath-fix tests recovered (from Chunk 7).
+  - Classification of any **regressions** (tests that passed in Baseline 2 but fail here). Any regression is a signal that a Chunk 7 xpath fix went wrong; investigate before closing.
+  - Residual-failure categorisation (same exception-type breakdown as Baseline 2).
+
+---
+
 ## Files added by this plan
 
 In the **workspace repo:**
 - `.devcontainer/40-lingvodoc-venv.sh` — backend venv init.d recipe (Chunk 1)
 - `plans/2026_04_20_test_suite_revival/{plan.md, rationale.md, acceptance.md}` — this plan
+- `plans/2026_04_20_test_suite_revival/baselines/*.xml` — archived xunit outputs from each baseline
 
 ## Files modified by this plan
 
 In the **workspace repo:**
 - `.devcontainer/Dockerfile` — Python 3.10, Chrome, chromedriver, COPY of 40-lingvodoc-venv.sh
 - `.devcontainer/init-lingvodoc.sh` — append `alembic upgrade head` after seeding (Chunk 1)
+- `.devcontainer/docker-compose.yml` — shm_size + /run tmpfs bump (Chunk 6 shm-fix iteration)
 
 In the **lingvodoc-tests repo:**
-- Possibly small per-test patches for nose1 / Python 3.10 compatibility (Chunk 4) — minimal, documented case-by-case
+- Small nose1 / Python 3.10 compatibility patches (Chunk 4) — minimal, documented case-by-case.
+- Targeted xpath/text/class/count fixes (Chunk 7) — per-batch commits.
