@@ -149,11 +149,15 @@ Two fixes in `99-lingvodoc.sh`:
 
 Now a partial-load scenario fails noisily, the sentinel doesn't get touched, and the next attach retries.
 
-### `pg_trgm` extension required by alembic migration
+### Alembic only runs after a successful seed (no schema-from-scratch)
 
-Alembic migration `d15043d2cbd9_diacritic_agnostic_search.py` creates `gin_trgm_ops` indexes, which require the `pg_trgm` PostgreSQL extension (ships with `postgresql-contrib`, available by default). On a freshly-created `lingvodoc` DB without the extension enabled, alembic fails with `operator class "gin_trgm_ops" does not exist`.
+Hard requirement of the project: a valid lingvodoc DB state must come from the dump. The committed schema is rich (extensions like `pg_trgm`, materialized views, custom plpgsql functions) and the data is what makes the system functional — running alembic from-scratch on an empty DB just creates the schema-only skeleton and pretends to be a working lingvodoc, which masks the real problem (missing dump, broken import, wrong volume, etc.).
 
-Normally restoring from the dump enables the extension as part of the data restore (the dump includes `CREATE EXTENSION pg_trgm;`). But if the seed fails or is bypassed, alembic still needs the extension. So `99-lingvodoc.sh` does an explicit `CREATE EXTENSION IF NOT EXISTS pg_trgm` before the alembic step — idempotent, no-op when the extension is already present from the dump.
+Same family of bug as the silent-psql-error issue above: a "looks-OK" empty state that hides the failure. We refuse to take that path. Alembic is gated on the seed sentinel; if the sentinel doesn't exist, alembic prints a clear "DB not seeded; fix seed first" message and exits silently. Forcing explicit diagnosis is the right behavior.
+
+Side benefit: `pg_trgm` and any other extensions the dump enables are guaranteed present whenever alembic runs (since alembic only runs post-seed, and the seed restored the dump's extensions). No need for explicit `CREATE EXTENSION` insurance steps in this script.
+
+Note on the related "container must stay reachable" rule: even when alembic refuses to run, the recipe still exits 0 so container entry isn't blocked. The two rules compose cleanly — fail loudly at the right scope, but don't escalate the failure to the broader system.
 
 ## Why include alembic upgrade in the seed step
 
