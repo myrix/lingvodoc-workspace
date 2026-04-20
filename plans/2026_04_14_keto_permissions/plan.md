@@ -2,6 +2,8 @@
 
 **Concise, actionable plan. For tradeoffs, DB stats, and why-decisions, see [rationale.md](rationale.md).**
 
+**Chunk status convention:** chunks with ✅ in their title are finalized — discussed, approved by the user, and written to this plan in their final form. Chunks without ✅ are draft / under discussion and may still change. Chunk-status is independent of *executed* status (e.g. Chunk 6 is finalized but not yet executed; Chunk 2 is both finalized and executed). Track execution state via git history of the affected files, not in this doc.
+
 ## Context
 
 Migrating from a custom ReBAC-like permission system (BaseGroup/Group/user_to_group_association tables) to Ory Keto. The current `check_direct()` in [lingvodoc/lingvodoc/acl.py](../../lingvodoc/lingvodoc/acl.py) is replaced by a new `check_keto()`. `check()`/`groupfinder()` are legacy and out of scope.
@@ -450,6 +452,90 @@ Run against the dev DB (sentinel-restored from `data/*.sql.xz`):
 
 ---
 
+## Chunk 7: `check_keto()` function body ✅
+
+**File:** `lingvodoc/lingvodoc/acl.py` — add `check_keto()` next to existing `check_direct()` ([acl.py:192](../../lingvodoc/lingvodoc/acl.py#L192)). No call sites flipped yet — that's Chunk 10.
+
+**Signature** must match `check_direct()` exactly (same args, same return type) so the Chunk 10 cutover is a one-line swap at each site:
+
+```python
+def check_keto(client_id, request, action, subject, subject_id) -> bool:
+```
+
+`subject_id` shapes (verbatim from `check_direct()`):
+
+| Shape | Meaning | Keto object encoding (Chunk 1) |
+|---|---|---|
+| `(client_id, object_id)` tuple | Compound resource id | `f"{cid}_{oid}"` |
+| `int` | Single-id resource (`organization` only in practice) | `str(oid)` |
+| `None` | Wildcard / anonymous | `"__all__"` (or special-case path; see below) |
+
+### Pre-check special cases (in order)
+
+The three cases live as pre-checks before any Keto call. **No new Keto tuples** are written for these — they're behavioral state of the perspective/user, not grants.
+
+**1. Anonymous user (no `client_id` or no `user`).** Mirrors `check_direct()` lines 206–221:
+- Resolve `subject_id` → `(subject_client_id, subject_object_id)`. If not a tuple, return False.
+- Look up `DictionaryPerspective` by that id. If state is `'Published'` or `'Limited access'` AND action is `'view'` or `'preview'`, return True; otherwise False.
+- This case never reaches Keto.
+
+**2. `subject == 'approve_entities'` with tuple `subject_id`.** Mirrors `check_direct()` lines 230–238:
+- Look up `DictionaryPerspective`. If state is `'Published'` or `'Limited access'` AND action is `'view'` or `'preview'`, return True (early bypass — no Keto call).
+- Otherwise fall through to the normal Keto check below.
+
+**3. Deactivated user (`not user.is_active`) with non-`'view'` action.** Mirrors `check_direct()` lines 242–243 and 311–312:
+- Return False early. No Keto call.
+
+### Main check (Keto)
+
+After pre-checks, the actual permission decision uses `keto_client.batch_check()` with two entries — specific object + `__all__` wildcard — per Chunk 1's wildcard OR pattern:
+
+```python
+specific_obj = encode_object(subject_id)        # "393_4" | "1" | …
+entries = [
+    (subject, specific_obj, action, user.id),   # specific
+    (subject, "__all__",    action, user.id),   # wildcard
+]
+return any(keto_client.batch_check(entries))
+```
+
+Where `encode_object(subject_id)`:
+- Tuple `(cid, oid)` → `f"{cid}_{oid}"`
+- Int `oid` → `str(oid)`
+
+`encode_object` lives in `keto_client.py` (sibling of `check_keto`'s call) so other call sites — including `migrate_to_keto.py` — share it.
+
+### Difference from `check_direct()`: no by-organization fallback
+
+`check_direct()` walks `user_to_organization_association` + `organization_to_group_association` as a fallback grant path (lines 278–301). Per Chunk 3 + Chunk 6, we omitted SubjectSet tuples from the namespace schema and migration script because `organization_to_group_association` has 0 rows. So `check_keto()` has no organization-grant walk — it would never find anything.
+
+If org-mediated grants are re-enabled in the future, both the namespace schema (Chunk 3) and `check_keto()` would need updates: schema gains `(User | SubjectSet<organization, "members">)[]` relation types, and `batch_check()` entries gain a third form using `subject_set` instead of `subject_id`. The Chunk 3 future-use comment already calls this out.
+
+### `client_id` resolution
+
+`check_direct()` calls `get_effective_client_id(client_id, request)` first (acl.py:198) to handle delegated/sudo'd auth. `check_keto()` does the same — it's a request-context concern, not a Keto concern.
+
+### Files added by this chunk
+
+None — `check_keto()` is added inside the existing `acl.py`.
+
+### Files modified by this chunk
+
+- `lingvodoc/lingvodoc/acl.py` — add `check_keto()` function (does not touch `check_direct()`).
+- `lingvodoc/lingvodoc/keto_client.py` — add `encode_object(subject_id)` helper.
+
+### Acceptance
+
+Tested in a Python REPL inside the running container with the dev DB seeded and `migrate_to_keto.py --reset` already run (so Keto contains the equivalent of all SQL grants):
+
+- **Signature parity:** `from lingvodoc.acl import check_keto, check_direct; assert check_keto.__code__.co_argcount == check_direct.__code__.co_argcount` (sanity check that Chunk 10's call-site swap will be drop-in).
+- **Anonymous Published-perspective view:** `check_keto(None, request, 'view', 'perspective', (cid, oid))` returns True for a known Published perspective; False for the same perspective when its state is `'WiP'`.
+- **`approve_entities` bypass:** `check_keto(client_id, request, 'view', 'approve_entities', (cid, oid))` returns True for a Published perspective even when no SQL/Keto grant exists for that user.
+- **Deactivated-user deny gate:** for `user_id=141` (the test deactivated account from `reference/dev_mode_host.md`), `check_keto(141, request, 'edit', 'dictionary', (cid, oid))` returns False even when matching grants exist; `check_keto(141, request, 'view', ...)` returns True if grants exist.
+- **Spot-check parity with `check_direct()`:** for ~20 hand-picked (subject, action, subject_id, user) tuples covering wildcard grants, specific grants, and no-grant cases, `check_keto()` returns the same answer as `check_direct()`. Full parity check is Chunk 11's shadow mode — this is the smoke level.
+
+---
+
 ## Locked-in decisions for remaining chunks
 
 Agreed but not yet expanded into their own chunks:
@@ -482,14 +568,12 @@ Permissions live in Keto. SQL `user_to_group_association` and friends are not co
 
 Also discovered: 3 pieces of dead code to remove as part of the cutover — `CreateBasegroup` + `AddUserToBasegroup` GraphQL mutations ([gql_basegroup.py:80,133](../../lingvodoc/lingvodoc/schema/gql_basegroup.py)) and `add_role()` helper ([views/v2/views.py:280](../../lingvodoc/lingvodoc/views/v2/views.py#L280)). All three are admin-only, have zero frontend callers, and haven't been substantively changed since introduction.
 
-7. **`check_keto()` function body** — Python implementation including the three special cases (anonymous view of Published/Limited-access perspectives; `approve_entities` perspective-state bypass; deactivated-user deny gate). Uses `keto_client.batch_check()` for the wildcard OR pattern from Chunk 1.
+**Chunk 8 — Grant-write refactor + dead code removal (SQL-only, no Keto).** Consolidate ~44 write sites into a small family of helpers. Tentative surface: `grant_user_permission`, `grant_user_permissions_bulk`, `revoke_user_permission`, `add_user_to_organization`, `remove_user_from_organization`. Delete `CreateBasegroup`, `AddUserToBasegroup`, `add_role()`. Pure SQL-path refactor — preserves existing behavior exactly. Per-site semantic review required (no tests to catch drift — `lingvodoc/tests` is largely non-maintained). Also inventory and handle any revocation sites (`.users.remove()`, DELETE on `user_to_group_association`) not yet surveyed.
 
-8. **Grant-write refactor + dead code removal (SQL-only, no Keto)** — consolidate ~44 write sites into a small family of helpers. Tentative surface: `grant_user_permission`, `grant_user_permissions_bulk`, `revoke_user_permission`, `add_user_to_organization`, `remove_user_from_organization`. Delete `CreateBasegroup`, `AddUserToBasegroup`, `add_role()`. Pure SQL-path refactor — preserves existing behavior exactly. Per-site semantic review required (no tests to catch drift — `lingvodoc/tests` is largely non-maintained). Also inventory and handle any revocation sites (`.users.remove()`, DELETE on `user_to_group_association`) not yet surveyed.
+**Chunk 9 — Keto write-through on grant helpers (eager synchronous).** Add Keto tuple writes inside the helpers from Chunk 8. Each helper does SQL work, then immediately calls `keto_client.write_tuples(...)` synchronously before returning. On any subsequent failure in the same transaction, SQL rolls back; orphan Keto tuples remain (harmless — see "Dual-write strategy" above and [rationale.md](rationale.md)). Bulk helper uses `keto_client.write_tuples()` batching from Chunk 5. Single write strategy: no Phase 1/2 distinction (the maintenance-window cutover removes the need for permissive dual-write semantics).
 
-9. **Keto write-through on grant helpers (eager synchronous)** — add Keto tuple writes inside the helpers from Chunk 8. Each helper does SQL work, then immediately calls `keto_client.write_tuples(...)` synchronously before returning. On any subsequent failure in the same transaction, SQL rolls back; orphan Keto tuples remain (harmless — see "Dual-write strategy" above and [rationale.md](rationale.md)). Bulk helper uses `keto_client.write_tuples()` batching from Chunk 5. Single write strategy: no Phase 1/2 distinction (the maintenance-window cutover removes the need for permissive dual-write semantics).
+**Chunk 10 — Cutover.** Run `migrate_to_keto.py` against target DB (dev first, then prod), then flip the 3 `check_direct()` call sites to `check_keto()` (`query.py:9369`, `merge.py:499` & `:502`). Small atomic change — the prep was the hard part.
 
-10. **Cutover** — run `migrate_to_keto.py` against target DB (dev first, then prod), then flip the 3 `check_direct()` call sites to `check_keto()` ([query.py:9369](../../lingvodoc/lingvodoc/schema/query.py#L9369), [merge.py:499 & :502](../../lingvodoc/lingvodoc/views/v2/merge.py)). Small atomic change — the prep was the hard part.
+**Chunk 11 — Shadow mode + reconciliation script.** `check_direct()` and `check_keto()` run in parallel on live traffic; mismatches logged. Catches refactor bugs (Chunk 8), missing Keto writes (Chunk 9), migration omissions (Chunk 6), and `check_keto()` implementation errors (Chunk 7). Plus: reconciliation script (`scripts/reconcile_keto.py`) walks Keto tuples per-namespace, drops orphans whose object/subject IDs don't exist in main DB. Removal-only (does not add missing tuples — hard divorce requirement). Used as ongoing hygiene (periodic run) and as a step in Chunk 12's restore procedure. Skips wildcard tuples (`__all__`).
 
-11. **Shadow mode + reconciliation script** — `check_direct()` and `check_keto()` run in parallel on live traffic; mismatches logged. Catches refactor bugs (Chunk 8), missing Keto writes (Chunk 9), migration omissions (Chunk 6), and `check_keto()` implementation errors (Chunk 7). Plus: reconciliation script (`scripts/reconcile_keto.py`) walks Keto tuples per-namespace, drops orphans whose object/subject IDs don't exist in main DB. Removal-only (does not add missing tuples — hard divorce requirement). Used as ongoing hygiene (periodic run) and as a step in Chunk 12's restore procedure. Skips wildcard tuples (`__all__`).
-
-12. **Backup setup (post-cutover)** — separate `pg_dump` of the keto database added to the daily cron, immediately following the main DB dump. Restore procedure documented: restore main DB, restore Keto, run `scripts/reconcile_keto.py` (from Chunk 11). Accepted asymmetries detailed in [rationale.md](rationale.md) "Backup strategy"; operator recovery paths enumerated. No SQL-permission fallback (hard divorce requirement).
+**Chunk 12 — Backup setup (post-cutover).** Separate `pg_dump` of the keto database added to the daily cron, immediately following the main DB dump. Restore procedure documented: restore main DB, restore Keto, run `scripts/reconcile_keto.py` (from Chunk 11). Accepted asymmetries detailed in [rationale.md](rationale.md) "Backup strategy"; operator recovery paths enumerated. No SQL-permission fallback (hard divorce requirement).
