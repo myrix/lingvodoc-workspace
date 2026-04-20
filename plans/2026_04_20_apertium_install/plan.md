@@ -29,7 +29,7 @@ Existing artifact: `lingvodoc/aux_scripts/apertium_install.sh` — host install 
 
 ---
 
-## Chunk 1: `--prefix` flag on apertium_install.sh
+## Chunk 1: `--prefix` flag on apertium_install.sh ✅
 
 **File:** `lingvodoc/aux_scripts/apertium_install.sh` (existing; extend in place).
 
