@@ -90,6 +90,52 @@ Considered: bulk-port the suite from nose1 to pytest. Rejected for now because:
 
 If nose1 quirks become a recurring time sink, port to nose2 (drop-in compatible for most things) before pytest.
 
+## Version pins and system deps for the backend venv
+
+Discovered empirically while making `40-lingvodoc-venv.sh` work on a fresh Python 3.10 venv. The lingvodoc backend's pinned dependencies are mostly from the 2018–2020 era and have hard incompatibilities with modern setuptools / Python — but install cleanly under the right setuptools era + a specific set of system dev libs.
+
+Reference point: the user's working host venv has `pip 23.0.1` + `setuptools 45.3.0` and a complete install of all backend deps. We're matching that.
+
+### Pin: `setuptools<46`
+
+Two old packages depend on setuptools features that were removed in well-known cleanup releases:
+
+| Package | Failure on modern setuptools | Required setuptools |
+|---|---|---|
+| `zope.interface==4.3.2` | `ImportError: cannot import name 'Feature' from 'setuptools'` — `Feature` was removed in setuptools 46 (March 2020) | `<46` |
+| `anyjson==0.3.3` | `error in anyjson setup command: use_2to3 is invalid.` — `use_2to3` was removed in setuptools 58 (September 2021) | `<58` |
+
+The intersection is `<46`. Pinning at that bound resolves to setuptools 45.x (matches host venv 45.3.0). Both packages then install cleanly.
+
+Note on `anyjson`: it's not actually imported anywhere in the backend code (transitive dep only — pulled in by old amqp/kombu/celery versions). Could be removed from `server-requirements-1.txt` as a separate cleanup, but doing so risks subtle resolution differences. Leaving it in and supporting it via the setuptools pin is lower risk for a revival pass.
+
+### Pin: `pip>=23,<24`
+
+User's working venv runs `pip 23.0.1`. We pin a range rather than the exact patch because behavior across pip 23.x is consistent for our purposes; locking to a single patch is brittle without value. Avoiding pip 24+ keeps the same build-isolation behavior. Could be revisited if newer pip becomes the only available option.
+
+### System dev libraries (Dockerfile)
+
+These get apt-installed in the image so source builds for old packages succeed:
+
+| Package | Why it's needed |
+|---|---|
+| `build-essential` | gcc / g++ / make for any C extension build |
+| `pkg-config` | matplotlib (and others) detect system libs via pkg-config; without it, matplotlib's setup.py reaches an obsolete `platform.linux_distribution()` call and crashes |
+| `libfreetype-dev`, `libpng-dev` | matplotlib 2.2.5 build deps |
+| `libxml2-dev`, `libxslt1-dev` | lxml build deps |
+| `libffi-dev`, `libssl-dev` | cryptography / cffi build deps |
+| `libpq-dev` | psycopg2 build deps (in case wheel isn't available) |
+
+The matplotlib failure is the loudest warning sign that one of these is missing — it manifests as a Python AttributeError, but the root cause is missing `libpng-dev` / `libfreetype-dev` causing matplotlib's setup.py to enter its missing-deps help-message path, which then crashes on the obsolete `platform.linux_distribution()` call.
+
+### Recipe must always exit 0
+
+`init-services.sh` (in the base image) runs all `init.d/*.sh` scripts under `set -e`. Any non-zero exit aborts the whole init chain, which then propagates through `terminal-start.sh`'s `set -euo pipefail` and **prevents container entry entirely**. That breaks the dev workflow badly: a failing dep install means you can't even attach to the container to debug it.
+
+So `40-lingvodoc-venv.sh` runs the install in a subshell with its own `set -e` (so the install sequence stops cleanly on the first failed command), captures the subshell's exit status, logs success-or-failure, and ALWAYS `exit 0`. The hash file (`$VENV/.requirements_hash`) is the source-of-truth for "completed successfully" — only written on success, so the next attach retries cleanly.
+
+This pattern should be applied to any future `init.d/*.sh` recipe that does substantial work and could plausibly fail. Aborting init-services.sh from a leaf recipe is a footgun.
+
 ## Why include alembic upgrade in the seed step
 
 The committed SQL dump may lag behind backend code. After restoring from `data/*.sql.xz`, the schema may need migration to match the current `alembic/versions/` head. Without `alembic upgrade head`, code that expects the current schema crashes.
