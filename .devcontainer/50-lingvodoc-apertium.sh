@@ -43,27 +43,24 @@ if [ -d "$APERTIUM_DIR" ] && [ -f "$HASH_FILE" ] && [ "$(cat "$HASH_FILE")" = "$
     exit 0
 fi
 
-# Ensure /opt/apertium exists and is writable by the current user.
+# Ensure /opt/apertium exists (root-owned, conventional for /opt).
 # The named volume is created empty with root ownership on first attach;
-# take ownership so the install script can clone into it.
+# mkdir below is a no-op if the dir already exists.
 if [ ! -d "$APERTIUM_DIR" ]; then
     sudo mkdir -p "$APERTIUM_DIR" || { echo "50-lingvodoc-apertium.sh: mkdir $APERTIUM_DIR failed" >&2; exit 0; }
-fi
-if [ ! -w "$APERTIUM_DIR" ]; then
-    sudo chown "$(id -u):$(id -g)" "$APERTIUM_DIR" || {
-        echo "50-lingvodoc-apertium.sh: chown $APERTIUM_DIR failed" >&2; exit 0
-    }
 fi
 
 echo "50-lingvodoc-apertium.sh: installing / updating Apertium parsers at $APERTIUM_DIR (this takes a while on first run)..."
 
-# Run install in a subshell with `set -e` so any failure stops the install
-# sequence cleanly. Capture exit status; don't propagate to init-services.sh.
-# --prefix=$HOME/.local routes per-parser driver stubs to user-writable
-# space so we don't need root for `make install`.
+# Run install under sudo with HOME explicitly preserved so the --prefix
+# still points at the invoking user's ~/.local (not /root/.local). Without
+# sudo, git clone / build into the root-owned /opt/apertium would fail;
+# with plain sudo, HOME silently flips to /root and the prefix lands in the
+# wrong place. `sudo env HOME=...` is the narrow fix. Subshell + set -e
+# so failure short-circuits; exit status captured, not propagated.
 (
     set -e
-    "$INSTALL_SCRIPT" --prefix="$HOME/.local" "$APERTIUM_DIR"
+    sudo env HOME="$HOME" "$INSTALL_SCRIPT" --prefix="$HOME/.local" "$APERTIUM_DIR"
 )
 status=$?
 
