@@ -73,6 +73,12 @@ services:
       # paths, macOS portability).
       - lingvodoc-home-cache:/home/myrix/.cache
       - lingvodoc-home-local:/home/myrix/.local
+      # Apertium per-language parser trees (clone + build). ~GB once all 16
+      # parsers are built. First-attach population by 50-lingvodoc-apertium.sh
+      # (~30-60 min); subsequent attaches are sub-second hash-gated no-ops.
+      # Not bind-mounted: Linux ELF binaries don't port across host/container
+      # libc, and macOS portability breaks completely.
+      - lingvodoc-apertium:/opt/apertium
 
 volumes:
   lingvodoc-pgdata:
@@ -80,3 +86,4 @@ volumes:
   lingvodoc-bashhistory:
   lingvodoc-home-cache:
   lingvodoc-home-local:
+  lingvodoc-apertium:

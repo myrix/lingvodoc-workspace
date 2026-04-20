@@ -49,6 +49,20 @@ RUN curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome
     && chmod +x /usr/local/bin/chromedriver \
     && rm -rf /tmp/chromedriver.zip /tmp/chromedriver-linux64
 
+# Apertium — base toolchain + apt repo for per-language packages. Heavy
+# (hundreds of MB across lttoolbox, apertium-all-dev, hfst, cg3, etc.) but
+# changes rarely, so bake into the image. The per-language parser trees
+# that the backend actually reads from (/opt/apertium/apertium-<lang>/)
+# are built on first container-up by 50-lingvodoc-apertium.sh and persist
+# on the lingvodoc-apertium named volume. See plans/2026_04_20_apertium_install/
+# rationale.md for the full split reasoning.
+RUN locale-gen en_US.UTF-8 && update-locale && \
+    curl -sS https://apertium.projectjj.com/apt/install-nightly.sh | bash && \
+    apt-get update && apt-get install -y --no-install-recommends \
+        lttoolbox apertium-all-dev apertium-lex-tools apertium-separable \
+        hfst libhfst-dev cg3 cg3-dev autoconf libfoma0 \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
 RUN sed -i 's/^local\s\+all\s\+all\s\+peer$/local all all trust/' /etc/postgresql/*/main/pg_hba.conf && \
     sed -i 's/^local\s\+all\s\+postgres\s\+peer$/local all postgres trust/' /etc/postgresql/*/main/pg_hba.conf
 
@@ -76,13 +90,17 @@ RUN KETO_VERSION=v26.2.0 && \
 # Project-specific init recipes (run after 10-postgres.sh / 20-redis.sh).
 # 30-keto.sh installs Keto config + starts the service.
 # 40-lingvodoc-venv.sh creates / refreshes the backend dev venv on ~/.local/.
+# 50-lingvodoc-apertium.sh clones + builds the 16 per-language parsers into
+#   /opt/apertium (named volume), hash-gated so re-runs are sub-second.
 # 99-lingvodoc.sh seeds the lingvodoc DB from /data/*.sql.xz, then
 #   alembic-upgrades the schema using the venv from step 40.
-COPY 30-keto.sh           /usr/local/bin/init.d/30-keto.sh
-COPY 40-lingvodoc-venv.sh /usr/local/bin/init.d/40-lingvodoc-venv.sh
-COPY init-lingvodoc.sh    /usr/local/bin/init.d/99-lingvodoc.sh
+COPY 30-keto.sh               /usr/local/bin/init.d/30-keto.sh
+COPY 40-lingvodoc-venv.sh     /usr/local/bin/init.d/40-lingvodoc-venv.sh
+COPY 50-lingvodoc-apertium.sh /usr/local/bin/init.d/50-lingvodoc-apertium.sh
+COPY init-lingvodoc.sh        /usr/local/bin/init.d/99-lingvodoc.sh
 RUN chmod +x /usr/local/bin/init.d/30-keto.sh \
              /usr/local/bin/init.d/40-lingvodoc-venv.sh \
+             /usr/local/bin/init.d/50-lingvodoc-apertium.sh \
              /usr/local/bin/init.d/99-lingvodoc.sh
 
 USER myrix
