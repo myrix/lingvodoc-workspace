@@ -145,7 +145,7 @@ RUN CHROME_VERSION=$(google-chrome --version | grep -oP '\d+\.\d+\.\d+\.\d+') \
 
 ---
 
-## Chunk 5: First green test (draft)
+## Chunk 5: First green test ✅
 
 **Goal:** prove the pipeline end-to-end with one named test passing against the local dev backend + frontend.
 

@@ -174,3 +174,40 @@ OK
 ```
 
 Confirms: shim loads at interpreter startup; nose discovers all 397 tests (across 88 test files) without crashing. (The "Ran" wording from nose is misleading under `--collect-only` — no test bodies execute, hence the 0.147s; nose just reports each successfully-imported test as a dot.)
+
+---
+
+## Chunk 5 — First green test ✅
+
+### Prerequisites done once
+
+- **nvm + Node 14 installed**: `curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | bash; nvm install 14` → Node 14.21.3 + npm 6.14.18 active. nvm + node files live in `~/.nvm/` (persistent via `lingvodoc-home-local` volume).
+- **Frontend deps**: `cd lingvodoc-react && npm install` → 1215 packages, ~435MB `node_modules`.
+- **Test passwords applied** via the SQL from `reference/dev_mode_host.md`.
+
+### Runtime setup
+
+- Backend up: `~/.local/lingvodoc-venv/bin/pserve development.ini` in `lingvodoc/` → `:6543` returns HTTP 200.
+- Frontend up: `nvm use 14 && PROD=http://localhost:6543 npm start` in `lingvodoc-react/` → `:3200` serves the React app (verified: `<div id="root">` present in response HTML).
+
+### Selenium driver mode: headless
+
+First pass ran with visible-browser mode (default, via X11 forwarding DISPLAY=:1). All 8 tests in `test_default_page.py` failed mid-execution with `Connection refused: localhost:54445` — the chromedriver session died after the first assertion. Classic symptom of an X11/session-lifecycle quirk in containerized visible-Chrome. Jenkins ran everything headless; adopting that.
+
+### Run command + result
+
+```
+$ cd lingvodoc-tests/frontend
+$ HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3200 SELENIUM_BROWSER=chrome \
+    ~/.local/lingvodoc-tests-venv/bin/nosetests --nocapture --nologcapture \
+    tests/test_default_page.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 12.345s
+
+OK
+```
+
+Confirms: all 8 tests in `test_default_page.py` pass end-to-end — pipeline works. Selenium → chromedriver → headless Chrome → local frontend `:3200` → local backend `:6543` → seeded DB.
+
+Chunk 6 (baseline) will use the same invocation style with `--with-xunit --xunit-file=results.xml` added, against the whole `tests/` directory instead of a single file.
