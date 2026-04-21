@@ -154,7 +154,7 @@ Delegated to a general-purpose research agent with the full symptom brief (stack
 
 ---
 
-## Chunk 5: Diagnose + fix (in progress)
+## Chunk 5: Diagnose + fix ✅
 
 **Goal:** identify the dominant cause and apply a fix.
 

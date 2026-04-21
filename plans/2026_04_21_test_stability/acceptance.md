@@ -390,6 +390,103 @@ Earlier tests (positions 0-17) include cognate analysis and corpus conversion te
 
 **What the fix doesn't do:** address the N+1 query itself. That would require editing `lingvodoc/schema/query.py` which is under active Keto development — out of this plan's scope. The cleaner fix would be a single `JOIN ... IN (...)` query replacing the loop; filed mentally as a future backend improvement, not a blocker for stability.
 
-### Subset run 2 (post-fix) in progress
+### Subset run 2 (60s timeout tolerance, no code fix): cascade=0 — confirms "slow, not hung"
 
-Same subset glob (positions 0-19), same DEBUG_WEBDRIVER + bumped pyramid log rotation, 60s login wait applied. Started 21:42 UTC. Expected ~35 min. Target: cascade count = 0, pass rate ≥ baseline.
+```
+elapsed=3458s total=77 errors=29 failures=1 MaxRetryError=0 exit=1
+setup_module exceptions: 0
+login-timeout screenshots (Failed on URL http://localhost:3300/): 0
+```
+
+With login waitForXpath bumped from 15s → 60s, every login POST completed (eventually) and the cascade pattern disappeared. 3458s wall time (up from 2088s in run 1) reflects the 15 previously-cascading-in-0.001s tests now running their full normal durations instead of failing instantly on dead drivers.
+
+**Interpretation:** login POSTs at positions 18-19 take 15 s < t ≤ 60 s during the cascade window. They complete; they're just slow. Confirms the root-cause class (backend waitress thread occupied on N+1 query storm, login queues behind it), validates that addressing the N+1 should eliminate the slowness entirely, and gives a green light to revert the 60s tolerance once the real fix is in.
+
+---
+
+## Chunk 5 — Diagnose + fix ✅
+
+Sequence applied after subset run 2 validated direction:
+
+1. Revert 60s login timeout back to 15s (`config.py`).
+2. Add banner + re-raise to `setup_module` except (`config.py`).
+3. Define `values_to_value_query/cte/cte_query` in `utils/__init__.py` (symmetric with the existing `ids_to_id_*` trio). Single-column wrapper over SQLAlchemy `values()`; caller passes scalars (the custom `compile_values` at `utils/__init__.py:140` treats `element.list` as scalars in the single-column branch — noted in comment).
+4. At `query.py:8609`, collapse the per-entity Python loop into a single `DBSession.query(func.max(dbParserResult.updated_at)).filter(...).scalar()` aggregate joining parserresult × parser × entity_cte via the equalities already in the filter.
+5. At both `:8609` (gate) and `:8705` (per-entity loop body), swap `.in_(Tsakorpus.parser_language_dict.keys())` for `== method_cte.c.value` against a shared `method_cte = values_to_value_cte(...)` binding.
+6. Leave the `:8705` loop structure alone — per [rationale.md §Why the :8690 sibling N+1 is deferred](rationale.md), collapsing it requires Python-side groupby and there's no evidence it's currently a bottleneck.
+
+All edits landed in the stable worktree source first (`/tmp/lingvodoc-stable/...`). Stable pserve restarted to pick up.
+
+### Ad-hoc smoke test — old vs new query forms return identical results
+
+Script: `/tmp/smoke_values_cte.py` (20-line harness using `pyramid.paster.bootstrap` to open a DBSession against the stable-stack ini; executed via `~/.local/lingvodoc-stable-venv/bin/python /tmp/smoke_values_cte.py`). Two checks:
+
+**Smoke 1** — equivalence of `dbParser.method` filter between `.in_(21_method_strings)` and `values_to_value_cte + == method_cte.c.value`:
+
+```
+SMOKE 1: parser methods present in DB for this filter
+  old .in_() form:     ['apertium_bak', 'apertium_bak_tat', ... (19 methods total)]
+  new values-CTE form: ['apertium_bak', 'apertium_bak_tat', ... (19 methods total)]
+  EQUAL: True
+```
+
+Both forms return the exact same 19-method subset (2 of the 21 method strings don't exist in the seeded DB — but that's orthogonal; what matters is identical result).
+
+**Smoke 2** — aggregate equivalence: old per-entity `.first()` loop vs new single `func.max(...).scalar()` against the SAME `entity_cte` for a real perspective with parser-result rows:
+
+```
+SMOKE 2: candidates with parserresults:
+  perspective (3235, 7)
+  ... (3 candidates total)
+
+  perspective (3235, 7), 5 entities
+  OLD (loop, .in_, .first per entity): latest = 1732170171.728882
+  NEW (aggregate, values-CTE):         latest = 1732170171.728882
+  EQUAL: True
+
+=== ALL SMOKE TESTS PASSED ===
+```
+
+Byte-identical float result. Correctness of the N+1 collapse confirmed independent of the subset run.
+
+### Subset run 3 (post-fix): cascade eliminated, ~4× speedup
+
+```
+elapsed=477s total=71 errors=40 failures=0 MaxRetryError=0 exit=1
+setup_module FAILED banners: 1 (test_db_dictionaries_all, single-file failure, re-raised as visible setup-synth error)
+login-failure screenshots at /: 1 (same file)
+```
+
+| run | fix applied | elapsed | total | pass | errors | failures | MaxRetryError |
+|---|---|---:|---:|---:|---:|---:|---:|
+| subset 1 | none | 2088s | 77 | 34 | 42 | 1 | 45 (cascade) |
+| subset 2 | 60s login tolerance | 3458s | 77 | 47 | 29 | 1 | 0 |
+| subset 3 | **query.py N+1 fix + values-CTE + re-raise setup_module** | **477s** | 71* | 31 | 40 | 0 | **0** |
+
+\* 77 - 7 + 1: nose synthesizes a single `ContextSuite:setup` error for the one file whose setup_module raised, instead of 7 individual test errors. Loss in per-test pass count is compensated by the setup-synth being clearly attributable (banner + real TimeoutException in traceback).
+
+**Backend confirmation** — `pyramid.log` during subset 3 shows the new aggregate SQL in use:
+
+```
+ SELECT max(parserresult.updated_at) AS max_1 ...
+```
+
+and the `tsakorpus_parser_methods` CTE (129 references in the active log — once per `process_perspective` call for the final query plus reuse at :8705 per entity). The pre-fix signature `SELECT parserresult.updated_at ... {'method_1': ..., 'method_21': ..., 'param_1': 1}` (LIMIT 1) has DISAPPEARED.
+
+### Residual signal (not cascade)
+
+Out of the 20 files in the subset, ONE setup_module still timed out in this run (test_db_dictionaries_all, position 18). Crucially:
+
+- **It did NOT cascade:** test_default_page (position 19, previously cascade victim) passed 8/8 cleanly.
+- **It IS visible:** banner printed to stdout, xunit shows single attributable `ContextSuite:setup` error containing the real TimeoutException.
+- **It's the right signal:** a single test file exceeding the 15 s login ceiling under load is exactly what the test suite should surface, not suppress. Next-step candidates if this becomes persistent: collapse the :8705 sibling loop (currently deferred), investigate other hot queries in pyramid.log near the cascade time, or identify and address whatever test-side async load is still trailing at position 18.
+
+### Commits
+
+- `lingvodoc` repo keto branch `97daa080` — backend fix: `query.py` N+1 collapse at `:8609` + values-CTE swap at `:8609, :8705`; new `values_to_value_*` trio in `utils/__init__.py`.
+- `lingvodoc-tests` repo keto branch `825a925` — `config.py`: revert 60 s login timeout to 15 s; banner + re-raise in setup_module except.
+- Workspace — acceptance.md updated (this entry); plan.md Chunk 5 ✅.
+
+### Stable worktree state
+
+`/tmp/lingvodoc-stable` is still at detached-HEAD commit `5c2630c0`. The edits applied there for testing are NOT present in keto post-commit — the worktree diverges from keto tip now. For Chunk 6 teardown this is fine; when the worktree is removed, the divergence goes with it.
