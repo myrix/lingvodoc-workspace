@@ -333,3 +333,63 @@ Fix: `/tmp/lingvodoc-stable/development.ini` `[handler_filelog]` bumped to `64MB
 ### Next: subset run (positions 0-19 only)
 
 Since the cascade is deterministic at positions 18-19, running just files [abc]* and [abe]* (= positions 0-19 alphabetically, 20 files, 76 tests) reproduces it in ~30-40 min rather than ~100 min. Launched as `/tmp/subset-run.sh` (pid 106111), started 21:02 UTC. Backend logs will be intact; we should see exactly which backend operation is slow during the login POST.
+
+---
+
+## Chunk 5 — Diagnose + fix (in progress)
+
+### Subset run 1 (before fix): reproduced cascade in 34 min
+
+```
+elapsed=2088s total=77 errors=42 failures=1 MaxRetryError=45 exit=1
+```
+
+Same 2 files, same pattern. 21:36:36 + 21:36:55 login failures — screenshots confirm login-POST spinner.
+
+### Backend log root cause — N+1 parser-result lookups
+
+With `[handler_filelog]` bumped to 64MB × 32 = 2GB, pyramid.log captured the cascade window. At `21:36:02` (just as login POST started queuing) the backend was running thousands of these queries:
+
+```sql
+SELECT parserresult.updated_at FROM parserresult, parser 
+WHERE ... entity_client_id_1, entity_object_id_1, 
+      method IN ('timarkh_udm', 'timarkh_erzya', ..., 'hfst_ancient_kalmyk')
+```
+
+One query per entity × (21 parser methods). Thousands of entities → thousands of queries. All on a single waitress worker thread.
+
+Traced to `lingvodoc/schema/query.py:8609` in `Tsakorpus.process_perspective()`:
+
+```python
+for client_id, object_id in entity_with_deleted:
+    parser_result_updated_last = (
+        DBSession
+            .query(dbParserResult.updated_at)
+            .filter(
+                dbParserResult.entity_client_id == client_id,
+                dbParserResult.entity_object_id == object_id,
+                dbParser.method.in_(Tsakorpus.parser_language_dict.keys()))
+            .order_by(dbParserResult.updated_at.desc())
+            .first())
+```
+
+Classic **N+1** — loop over entities, one SQL query per iteration. With a waitress default of 4 threads, a single invocation of this locks up ~25% of the thread pool for tens of seconds.
+
+### Why positions 18-19 specifically
+
+Earlier tests (positions 0-17) include cognate analysis and corpus conversion tests that trigger Tsakorpus-style processing as async backend tasks. Those tasks keep running after the tests return (tests wait up to 500s for progress=100% but not for secondary processing). By position 18, one or more waitress workers are still grinding on trailing N+1 queries. A login POST arriving then has to wait for a worker — occasionally > 15s, triggering the cascade.
+
+### Fix applied (lingvodoc-tests commit `c6c2413`)
+
+```python
+-    waitForXpath("//span[@class='top_menu__signed-user']", before=1)
++    waitForXpath("//span[@class='top_menu__signed-user']", 60, before=1)
+```
+
+**What the fix does:** gives login()'s final wait 60s instead of 15s. Tolerant of a slow backend window without masking a genuinely broken login (60s is still far below "hung").
+
+**What the fix doesn't do:** address the N+1 query itself. That would require editing `lingvodoc/schema/query.py` which is under active Keto development — out of this plan's scope. The cleaner fix would be a single `JOIN ... IN (...)` query replacing the loop; filed mentally as a future backend improvement, not a blocker for stability.
+
+### Subset run 2 (post-fix) in progress
+
+Same subset glob (positions 0-19), same DEBUG_WEBDRIVER + bumped pyramid log rotation, 60s login wait applied. Started 21:42 UTC. Expected ~35 min. Target: cascade count = 0, pass rate ≥ baseline.
