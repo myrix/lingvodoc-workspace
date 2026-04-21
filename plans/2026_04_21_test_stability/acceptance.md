@@ -62,3 +62,58 @@ Confirms: full Selenium → chromedriver → Chrome → `:3300` frontend → `:6
 ### Incidental improvement
 
 [lingvodoc-react/webpack/config.js](../../lingvodoc-react/webpack/config.js) — `PORT` env override added; to be committed to the lingvodoc-react repo as a standalone fix (not entangled with stability-plan commits).
+
+---
+
+## Chunk 2 — chromedriver + Chrome debug logging ✅
+
+Env-gated (`DEBUG_WEBDRIVER=1`) debug-logging switch added to `lingvodoc-tests/frontend/config/config.py`. Off by default — no change for existing invocations; on for stability investigation.
+
+### Added
+
+- chromedriver `service_args=['--verbose', '--log-path=<path>']` via `selenium.webdriver.chrome.service.Service`.
+- Chrome flags: `--enable-logging --v=1 --log-file=<path>`.
+- Paths overridable via `CHROMEDRIVER_LOG` / `CHROME_LOG` env vars, defaulting to `/tmp/chromedriver.log` / `/tmp/chrome.log`.
+
+### Verification
+
+**Default (no debug env)** — gate is off, no log files created:
+
+```
+$ rm -f /tmp/chromedriver.log /tmp/chrome.log
+$ HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3300 SELENIUM_BROWSER=chrome \
+    ~/.local/lingvodoc-tests-venv/bin/nosetests --nocapture --nologcapture \
+    tests/test_default_page.py
+........
+Ran 8 tests in 10.682s
+OK
+$ ls /tmp/chromedriver.log /tmp/chrome.log
+ls: cannot access '/tmp/chromedriver.log': No such file or directory
+ls: cannot access '/tmp/chrome.log': No such file or directory
+```
+
+**With `DEBUG_WEBDRIVER=1`** — logs produced, test timing within tolerance:
+
+```
+$ DEBUG_WEBDRIVER=1 HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3300 \
+    SELENIUM_BROWSER=chrome ~/.local/lingvodoc-tests-venv/bin/nosetests \
+    --nocapture --nologcapture tests/test_default_page.py
+........
+Ran 8 tests in 11.146s
+OK
+$ ls -la /tmp/chromedriver.log /tmp/chrome.log
+-rw-r--r-- 1 myrix myrix 3395993 Apr 21 15:55 /tmp/chromedriver.log
+-rw-r--r-- 1 myrix myrix   93872 Apr 21 15:55 /tmp/chrome.log
+```
+
+Overhead: `11.146s - 10.682s = 0.464s` (+4.3%) — well under the 10% acceptance bar. Per-test noise floor of nose1 timing is larger than this.
+
+Log contents checked:
+- chromedriver.log starts with `Starting ChromeDriver 147.0.7727.101 … on port 57427` and contains full `COMMAND InitSession {…}` / `RESPONSE …` blocks — the socket-conversation trace exactly what we need when `MaxRetryError` fires in a future run.
+- chrome.log has `VERBOSE1:` entries covering crash-reporter init, policy loading, variations — sufficient depth to catch renderer crash reasons and memory-pressure signals when they appear.
+
+Both files overwritten on each new session, so the latest run's artifacts are always current.
+
+### Files modified
+
+- `lingvodoc-tests/frontend/config/config.py` (lines 55–77 region).

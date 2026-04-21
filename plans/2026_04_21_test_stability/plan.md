@@ -71,7 +71,7 @@ HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3300 SELENIUM_BROWSER=chrome \
 
 ---
 
-## Chunk 1: Stand up the parallel stack (draft)
+## Chunk 1: Stand up the parallel stack ✅
 
 **Goal:** working second backend on `:6643` + second frontend on `:3201`, both serving requests against the shared DB. No test-related work yet — pure provisioning.
 
@@ -93,7 +93,7 @@ HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3300 SELENIUM_BROWSER=chrome \
 
 ---
 
-## Chunk 2: Enable chromedriver + Chrome debug logging (draft)
+## Chunk 2: Enable chromedriver + Chrome debug logging ✅
 
 **Goal:** add diagnostic instrumentation to `lingvodoc-tests/frontend/config/config.py` so the next flake run leaves actionable artifacts behind. Keep the logging OFF by default (noisy + slow); gate on an env var so developers can `DEBUG_WEBDRIVER=1 nosetests …`.
 
