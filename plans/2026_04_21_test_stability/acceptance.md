@@ -259,3 +259,77 @@ Smoke-tested: 2-file nose run → 2 chromedriver logs + 2 chrome logs under `/tm
 ### Next: rung 2 run 2
 
 Loop script updated to use `WEBDRIVER_LOG_DIR=/tmp/stability-loop/full2/iter-<N>-logs/` per iteration. Launched after commit. Expected wall time: same ~2.5h for iter 1.
+
+---
+
+## Chunk 3 rung 2 — full-suite loop, run 2: cascade captured, root cause narrowed
+
+Second full-suite run with fixed per-session logging. 2026-04-21 19:11 → 20:51 UTC (~100min), early-exit on cascade.
+
+```
+START 2026-04-21T19:11:10Z
+iter=01  elapsed=6039s  total=397  errors=140  failures=22  exit=1 *** MaxRetryError x45 (logs kept, 959MB)
+CASCADE CAPTURED on iter-01 — stopping early.
+END 2026-04-21T20:51:49Z
+```
+
+### Same 2 files cascaded as in run 1 — deterministic pattern
+
+Both runs: **test_db_dictionaries_all** (position 18, 7/7 errored) + **test_default_page** (position 19, 8/8 errored), different chromedriver ports each run. 100% reproducibility across runs proves this is NOT a random flake — something deterministic about positions 18-19 in this alphabetical test order.
+
+### Actual root-cause layer identified
+
+The NEW setup_module-exception capture (commit `e48e439`) surfaced the real exception for both cascade files:
+
+```
+setup_module exception (module=config):
+Traceback (most recent call last):
+  File ".../config/config.py", line 109, in setup_module
+    login(init_login)
+  File ".../config/config.py", line 180, in login
+    waitForXpath("//span[@class='top_menu__signed-user']", before=1)
+  File ".../config/globconf.py", line 169, in waitForXpath
+    ...
+selenium.common.exceptions.TimeoutException: Message:
+```
+
+So login()'s final assertion — waiting 1+15s for the "signed-in user" indicator after clicking the login button — times out. Both cascade files hit this.
+
+### Screenshot confirms login POST in flight
+
+Reviewing `lingvodoc-tests/frontend/Screenshots/2026_04_21_19_46_11.953461_waitForXpath_chrome.png` (test_db_dictionaries_all's setup_module failure):
+
+- Sign-in dialog is displayed
+- Login field shows `julianor`, password field filled
+- **Submit button shows a loading spinner** — the login POST has been sent but hasn't returned in 16s
+
+The spinner is dispositive: login() correctly clicked the submit button; the backend just didn't respond in time for the UI to transition.
+
+### Per-session chromedriver log confirms clean driver
+
+For the cascade session (port 37735), chromedriver log shows:
+- Session started, navigated to `http://localhost:3300/`, waited for React root
+- ~19s of DevTools commands executing the login flow
+- Final command: `RESPONSE GetUrl` (the post-timeout `get_current_url()` inside the screenshot capture)
+- Clean `COMMAND Quit` / `RESPONSE Quit`
+- `Log type 'driver' lost 0 entries on destruction`
+
+**The chromedriver/Chrome process stack is healthy.** The failure is on the BACKEND side.
+
+### Root cause class: backend login POST is slow at position 18-19
+
+Hypothesis: by position 18-19, cumulative work on the stable backend (positions 1-17 include 30+ cognate analysis + corpus-conversion tests that trigger async operations) has left something slow. Candidates:
+- Waitress thread-pool exhaustion (4 threads default; some blocked on long-running requests)
+- Postgres session-store or user-auth table is being slow
+- Celery / Redis backlog causing bcrypt-auth to queue
+- Backend Python GC pause under memory pressure
+
+### Backend-log problem + fix
+
+The main diagnostic gap: `pyramid.log` rotation in the stable stack's `development.ini` was at the Pyramid default (`16MB × 8 = 144MB`), while a full 100-min baseline produces ~1.4GB of log. Backend logs from the cascade time (19:46) were rotated away by run end. Only the final 10 min (20:50–20:59) survived.
+
+Fix: `/tmp/lingvodoc-stable/development.ini` `[handler_filelog]` bumped to `64MB × 32 = 2GB`, covering a full run. Stable pserve restarted with new config (pid 106016). Note: this is ONLY in the stability stack's ini; the main stack's development.ini is untouched.
+
+### Next: subset run (positions 0-19 only)
+
+Since the cascade is deterministic at positions 18-19, running just files [abc]* and [abe]* (= positions 0-19 alphabetically, 20 files, 76 tests) reproduces it in ~30-40 min rather than ~100 min. Launched as `/tmp/subset-run.sh` (pid 106111), started 21:02 UTC. Backend logs will be intact; we should see exactly which backend operation is slow during the login POST.
