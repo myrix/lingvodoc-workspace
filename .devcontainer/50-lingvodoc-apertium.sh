@@ -20,7 +20,7 @@
 # See plans/2026_04_20_apertium_install/plan.md (Chunk 3) for the design;
 # rationale.md for the data-path / prefix / volume reasoning.
 
-RECIPE_VERSION=2  # bumped when patch set / recipe flow changes (see apply_local_patches)
+RECIPE_VERSION=3  # bumped when patch set / recipe flow changes (see apply_local_patches)
 APERTIUM_DIR=/opt/apertium
 INSTALL_SCRIPT=/home/myrix/claude-code/lingvodoc/workspace/lingvodoc/aux_scripts/apertium_install.sh
 HASH_FILE="$APERTIUM_DIR/.install_hash"
@@ -153,14 +153,29 @@ for i, line in enumerate(lines):
 sys.exit("anchor 'a_kaz_perspron' not found — upstream moved; patch needs update")
 PYEOF
 
-    # Rebuild kaz-rus with the patched source. Runs under sudo so it matches
-    # the ownership of the rest of /opt/apertium, and with HOME/PKG_CONFIG_PATH
-    # preserved so --prefix and bilingual-dep resolution work consistently.
-    echo "50-lingvodoc-apertium.sh: rebuilding apertium-kaz-rus post-patch..."
+    # Re-invoke apertium_install.sh for just this parser to redo the full
+    # canonical sequence (git pull → autogen → configure → make → make install)
+    # against the patched source. Single source of truth — no inline
+    # duplication of the per-parser build flow.
+    #
+    # Single-parser invocation makes the exit code meaningful: the script's
+    # for-loop iterates once, and bash's script exit = last-executed command
+    # exit. On success, popd runs last (exit 0). On failure, the && chain
+    # breaks at the failing step and propagates that step's non-zero exit.
+    # Multi-parser invocation has the opposite property (per-parser failures
+    # are silently swallowed when the LAST parser succeeds), which is exactly
+    # why we don't trust the outer install run's status to know per-parser
+    # state. Single-parser is reliable.
+    #
+    # Return-code check is therefore meaningful here. Surface failures loudly.
+    echo "50-lingvodoc-apertium.sh: rebuilding apertium-kaz-rus post-patch via install script..."
     sudo env HOME="$HOME" \
-        PKG_CONFIG_PATH="$HOME/.local/share/pkgconfig:$HOME/.local/lib/pkgconfig" \
-        bash -c "cd '$APERTIUM_DIR/apertium-kaz-rus' && make && make install" \
-        2>&1 | tail -3
+        "$INSTALL_SCRIPT" --prefix="$HOME/.local" "$APERTIUM_DIR" apertium-kaz-rus \
+        2>&1 | tail -5
+    local rebuild_status=${PIPESTATUS[0]}
+    if [ "$rebuild_status" != "0" ]; then
+        echo "50-lingvodoc-apertium.sh: WARNING — apertium-kaz-rus rebuild after patch failed (exit $rebuild_status). Common causes: (a) upstream churned the .t1x file and git-pull hit a merge conflict against the local patch — investigate; the bug may have been fixed upstream (re-evaluate this patch fn) or the file may have been refactored (patch fn anchor needs update). (b) New deps emerged that the install script's apt list doesn't cover. Inspect the run log." >&2
+    fi
 }
 
 apply_local_patches() {
