@@ -113,7 +113,7 @@ In `config.py`'s webdriver instantiation:
 
 ---
 
-## Chunk 3: Build a repro loop on a known-flaky file (draft)
+## Chunk 3: Build a repro loop on a known-flaky file ✅
 
 **Goal:** get a reasonably fast, reasonably reliable reproduction of the `MaxRetryError` cluster. Without a repro, the fix is a dart throw.
 
@@ -154,38 +154,40 @@ Delegated to a general-purpose research agent with the full symptom brief (stack
 
 ---
 
-## Chunk 5: Diagnose + fix (draft)
+## Chunk 5: Diagnose + fix (in progress)
 
-**Goal:** identify the dominant cause and apply a fix. Shape depends entirely on what Chunks 2+3 reveal; this chunk is deliberately shaped-by-findings, and its hypothesis ordering is informed by [research.md](research.md) (Chunk 4's prior-art synthesis).
+**Goal:** identify the dominant cause and apply a fix.
 
-### Candidate hypotheses (to be validated or ruled out)
+Chunks 2 + 3 combined with the backend pyramid.log dive gave us the definitive answer. The pre-research hypothesis list from [research.md](research.md) is preserved for provenance, but does NOT describe our actual problem — our cascade is a **purely backend-side** slowdown in login POST, visible to the outside world as a Selenium wait timeout. See [rationale.md §Why the research's top hypotheses don't fit our cascade](rationale.md) for why the ProcessSingleton / FD-leak / native-crash / urllib3 hypotheses were all eliminated by evidence.
 
-Primary ordering follows [research.md §1 Known-issue matches](research.md) — the post-research fit rankings supersede our original pre-research list below. Most-likely-fit first:
+### What we actually found
 
-- **ProcessSingleton / user-data-dir collision** (fit 3 known-issue + deep-cut #4): stale `SingletonLock` from a prior file's driver catches the next file's launch under Chrome 131+'s stricter validation. **Single most likely explanation for "cascades only in long runs, fresh driver recovers, 3-file loop doesn't repro"** — birthday-paradox surface scales with file count (88 files, not 3). Log signature: `Failed to create a ProcessSingleton` / `The profile appears to be in use`. Fix: unique `--user-data-dir=/tmp/chrome-<uuid>` per driver + `shutil.rmtree` in `teardown_module`.
-- **FD leak in CDP websockets** (deep-cut #1): `ls /proc/<cd-pid>/fd | wc -l` climbing monotonically during a run, eventually blowing our 1M ulimit. Fix: patch the leak or constrain session count via per-test driver.
-- **Ephemeral-port exhaustion / TIME_WAIT pressure** (fit 4 known-issue + deep-cut #2): `ss -tan state time-wait | wc -l` climbing into thousands. Fix: `net.ipv4.tcp_tw_reuse=1` + urllib3 pool audit.
-- **urllib3 2.x pool-poison regression** (deep-cut #6): one failed command poisons the pool → subsequent commands appear as Connection refused. Fix: pin `urllib3<2.0`.
-- **Legacy `--headless` quirks** (fit 4 known-issue): we pass bare `--headless`; explicit `--headless=new` is what stability work since 2024 targets. Fix: switch to `--headless=new`.
-- **Chrome native crash** (renderer OOM / `Check failed:`): visible as `Received signal` / minidump in `--crash-dumps-dir=/tmp/crashes`. Fix: depends on specific crash; escalate to CfT bug.
-- **Nothing systematic — genuine flake**: no signal across all the above. Fix: per-test driver as mitigation + accept residual as noise floor.
+At the cascade timestamp, backend pyramid.log shows a query storm inside `lingvodoc/schema/query.py:8609` (`Tsakorpus.process_perspective`): a Python loop iterating entities × running a SELECT parser_result.updated_at per-entity with `method.in_(21_parser_names)` — classic N+1. On a waitress-default 4-thread-pool this locks up a worker for tens of seconds, and the login POST arriving from Selenium queues behind it until `waitForXpath("//span[@class='top_menu__signed-user']")` hits its 15 s ceiling. setup_module's bare-except catches the TimeoutException, calls teardown_module → driver is dead, every subsequent test in the file fails in 0.001 s with MaxRetryError.
 
-Per-candidate validation steps and the deliberately-deprioritised pre-research list (X11 race, /dev/shm corner case, HTTP-listener wedge) are preserved in [research.md §2–§5](research.md).
+Full diagnosis walk-through: [acceptance.md §Chunk 3 rung 2 run 2 + §Chunk 5](acceptance.md).
 
-### Per-candidate validation
+### Fix components (applied together; all validated in one subset re-run)
 
-For each plausible hypothesis based on logs:
+1. **Revert the 60 s login wait** in `lingvodoc-tests/frontend/config/config.py::login()` back to the default 15 s. The 60 s was temporarily applied to confirm "slow, not hung"; validated (subset run 2: cascade=0 at 60 s). Keeping it long-term would mask future backend inefficiencies; the 15 s limit is the right sanity floor — see [rationale.md §Why not keep the 60s timeout](rationale.md).
+2. **Re-raise + banner in `setup_module` except** so setup failures propagate as first-class errors (nose marks each test with the real TimeoutException), rather than silent-dead-driver + MaxRetryError cascade downstream. Banner makes the failure scream in stdout instead of being a one-line traceback inside the test dot grid.
+3. **Collapse the N+1 at `query.py:8609`** — replace the per-entity loop with a single `func.max(dbParserResult.updated_at) … .scalar()` that joins parserresult × parser × entity_cte with the equalities already in the filter. Thousands of queries → one. Uses the established `func.max()` + `.scalar()` idiom (6+ call sites across the codebase, e.g. `scripts/migrate/__init__.py:783`).
+4. **Values-CTE for the 21-method list** at both `query.py:8609` and `:8705` (opportunistic, since we're in the same function). Define a new `values_to_value_query / _cte / _cte_query` trio in `lingvodoc/utils/__init__.py` symmetric with the existing `ids_to_id_*`. Replace `dbParser.method.in_(Tsakorpus.parser_language_dict.keys())` with `dbParser.method == method_cte.c.value` after a `method_cte = values_to_value_cte(...)` binding. Marginal gain per-query but future-proofs the method list and keeps the call site self-documenting. Call sites touched in the same commit to avoid re-touching later. The sibling N+1 at `:8690` is STRUCTURALLY different (fetches full parser_result rows per entity for downstream processing) and is left alone — see [rationale.md §Why the :8690 sibling N+1 is deferred](rationale.md).
+5. **No waitress thread bump, no switch to gunicorn.** A single-client test suite that overwhelms 4 threads is the exact signal we want; masking it would defeat the measuring-stick purpose. See [rationale.md §Why we're not bumping waitress threads](rationale.md).
 
-1. Apply targeted mitigation (specific flag or config change).
-2. Re-run Chunk 3's repro loop.
-3. Compare cascade rate; keep fix only if rate drops substantially.
-4. Document in acceptance.md with before/after numbers and the mechanism.
+### Validation procedure
+
+All edits land in the stable worktree source first (`/tmp/lingvodoc-stable/...`), NOT committed until verified. `setup.py develop` means stable pserve picks up the edits on restart.
+
+1. **Ad-hoc smoke test** of the values-CTE substitution on a known perspective. In-process (via pserve's pshell or equivalent): run the old `.in_()` form and the new `values_to_value_cte` form against the same entity set; assert row-set equality. Recorded in acceptance.md with exact commands + input + observed vs expected output.
+2. **Subset re-run** (positions 0-19 only, ~35 min) with DEBUG_WEBDRIVER=1. Target: cascade count = 0, setup_module exception count = 0, login latency < 1 s at positions 18-19 (verified via chromedriver per-session logs), pass count at or above pre-fix subset baseline.
+3. **If clean:** commit the query.py fix + utils/__init__.py helpers to `keto` on the main lingvodoc repo (not the worktree); commit the config.py changes to `keto` on lingvodoc-tests. Stable worktree then advanced to new keto tip so tests run against the committed code.
 
 ### Acceptance
 
-- A named, validated fix applied to `lingvodoc-tests/frontend/config/config.py` (or to `.devcontainer/` infrastructure).
-- Cascade rate on the repro loop drops to ≤ 10% of Chunk 3's baseline.
-- Full-suite run's `MaxRetryError` count drops to < 5 (vs 15-26 in Baselines 3-4).
+- Subset re-run: `MaxRetryError` count = 0, `setup_module exception` count = 0.
+- Smoke test documented in acceptance.md with row-set equality proof.
+- Cascade pattern at positions 18-19 doesn't reproduce.
+- Committed fix references this plan + the observed pyramid.log evidence.
 
 ---
 
