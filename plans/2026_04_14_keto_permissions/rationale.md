@@ -448,6 +448,37 @@ def add_user_to_group(user, group):
 - `schema/gql_organization.py:234`
 - `schema/gql_userrequest.py:260`
 
+**Revocation sites — `.users.remove()` / `.groups.remove()`** (inventoried 2026-04-21 during Chunk 8 prep, while pre-Keto baseline ran in background):
+
+| File | Line(s) | Shape |
+|---|---|---|
+| `utils/creation.py` | 933 | `group.users.remove(user)` |
+| `views/v2/dictionary.py` | 1008 | `group.users.remove(user)` |
+| `views/v2/merge.py` | 176, 189, 339, 352 | `group.users.remove(user)` (paired with the `.users.append` sites at 178, 191, 341, 354 — atomic move-user pattern) |
+| `views/v2/organization.py` | 172 | `organization.users.remove(user)` (org membership revoke) |
+| `views/v2/organization.py` | 177 | `group.users.remove(user)` |
+| `schema/gql_organization.py` | 247 | `dborganization.users.remove(user)` (org membership revoke) |
+| `schema/gql_organization.py` | 252 | `group.users.remove(user)` |
+
+Total: 10 sites across 4 files (creation, dictionary, merge, organization). Of these:
+- 2 are organization-membership revocations (need `remove_user_from_organization`)
+- 8 are group-permission revocations (need `revoke_user_permission`)
+
+**Group-deletion sites** (`DBSession.delete(group)`) — 3 sites in `views/v2/views.py` (lines 228, 246, 263). These are part of a Group-deduplication flow that consolidates duplicate Groups for the same `(basegroup, subject)` pair into a "winner" Group. Users migrate from deleted to winner via `.users.append` (already inventoried). **Net Keto effect: nil** — the same `(basegroup, subject_id, user)` triple still exists, just under a different Group.id (which Keto doesn't track). These sites do NOT need helper coverage.
+
+**Refreshed grant-site count (2026-04-21):**
+
+| Pattern | Production sites | Notes |
+|---|---:|---|
+| `add_user_to_group(user, group)` callers | 18 (across 13 files) | Single-helper change covers majority. Original rationale said 23/15; refreshed grep shows 18/13 (some files lost callers since rationale was authored). |
+| Direct `.users.append(user)` / `.groups.append(group)` | 17 | Plus 3 `winner.users.append` in `views.py` group-merge flow. |
+| Raw SQL bulk insert | 1 (`sync.py:276`) | Bulk path. |
+| Org membership append | 4 | Different table (org_user_association). |
+| **Grant total** | **~40** | |
+| `.users.remove(user)` / `.groups.remove(group)` | 10 | Inventoried this session. |
+
+**Net inventory:** ~50 sites total (40 grants + 10 revocations) across the same set of files.
+
 **Dead code to delete** (admin-only mutations / helpers with zero callers, and no Keto analog):
 - `schema/gql_basegroup.py:80 CreateBasegroup` — admin-only GraphQL mutation. Introduced in commit `b61e2cf6` together with `AddUserToBasegroup`; no substantive changes since. **No Keto analog** — basegroups are defined statically in `namespaces.ts` and loaded at Keto daemon startup. There's no runtime path to create a basegroup in the Keto model.
 - `views/v2/views.py:280 add_role()` — helper that creates BaseGroup + Group + user_to_group_association. Defined but never called anywhere in the codebase. Same "no Keto analog" issue as `CreateBasegroup`.
