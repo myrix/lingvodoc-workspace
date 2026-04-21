@@ -365,3 +365,72 @@ Pass rate 58.9% is already usable as a regression bar. The +25 pp improvement va
 - **Test-code-level (~131 tests):** UI xpath drift, i18n coverage gaps, DOM count mismatches. Out of revival scope.
 
 Pending user decision: apertium install chunk next, or proceed with Keto Chunk 8.
+
+---
+
+## Chunk 7 — Iterative xpath/UI fix batches (in progress)
+
+Time-boxed inspection + fix attempts on baseline 2 failures, working through best candidates first. Yield is far below the original "5–10 fixes" expectation — most failures are not shallow. Status as of this entry: **3 tests fixed end-to-end**.
+
+### Per-fix log
+
+#### Fix 1: `test_support_telegram.test_telegram_page` ✅
+
+Cause: Telegram's external web preview changed its `<title>` from `"Contact @username"` to `"View @username"`. We don't control Telegram. Pure test-side update.
+
+Diff: `lingvodoc-tests/frontend/tests/test_support_telegram.py` line 21 — `'Telegram: Contact @lingvodoc_support'` → `'Telegram: View @lingvodoc_support'`.
+
+Validated: `nosetests tests/test_support_telegram.py` → `Ran 2 tests, OK` (5.9s).
+
+Commit: `e4b5280` (lingvodoc-tests keto branch).
+
+#### Fix 2: `test_view_lexical.test_open_lexical` ✅
+
+Cause: Seed-dump drift — the dictionary in question now has 16 contributions instead of the 13 it had when the test was authored.
+
+Diff: `tests/test_view_lexical.py` line 29 — `'View contributions (13)'` → `'View contributions (16)'`.
+
+Validated: `nosetests -v tests/test_view_lexical.py` → `test_open_lexical ... ok` (was FAIL in Baseline 2). The other test_view_lexical tests in the same file remain in their pre-existing state (2 still ERROR on row-position drift; 4 pass).
+
+Commit: `dc715c4` (lingvodoc-tests keto branch).
+
+#### Fix 3: `test_view_lexical_statist.test_statistics_lexical_entry` ✅
+
+Cause: Seed-dump drift — 4 of the stats-table cell counts in this test had drifted from authored values.
+
+Diffs in `tests/test_view_lexical_statist.py`:
+- Line 52: `"99"` → `"136"` (Cognates, Published row)
+- Line 61: `"101"` → `"138"` (Total row)
+- Line 65: `"99"` → `"136"` (Cognates, Total row)
+- Line 73: `"101"` → `"138"` (Total row)
+
+Validated: `nosetests tests/test_view_lexical_statist.py` → `Ran 3 tests, OK` (was 1 FAIL in Baseline 2; the other 2 already passed).
+
+Commit: `dc715c4` (lingvodoc-tests keto branch).
+
+### Inspection findings — why yield was low
+
+Three deep dives that did NOT produce fixes:
+
+1. **"Lexical Entries" capitalization** (test_dictionaries, test_view_paradigms, etc): looked like a UI text rename ("Lexical Entries" only appears in tests; React has "Lexical entries" lowercase). Reality: these are **DB-served perspective names** (translation_gist content), not frontend-hardcoded strings. Backend serves the translated name; no frontend code change to chase.
+
+2. **`click_button_in_dialog` helper** (config.py, 79 callers): the helper uses `//div[@class='actions']` (exact class match). Hypothesis: Semantic UI `<Modal.Actions>` variants like `<extra>` add classes that break exact match. Tested by relaxing to `contains(@class, 'actions')`. Result: **didn't fix any of the tests sampled** — the dialog isn't reaching the page in the first place (cascade or earlier failure). Reverted.
+
+3. **Bulk isolated-rerun sweep**: kicked off `timeout 90 nosetests <single-test>` × 129 non-parser failures. Killed at test 7 (taking ~90s+ per test, ETA ~2h, very low yield rate). Of the 7 completed, all still fail in isolation. A few earlier spot-checks did find isolation-passes (`test_dictionary_context`, `test_phonology.test_phonology`, `test_map_search_loc`), but those are cascade victims — the right fix is a test-isolation refactor (out of revival scope), not per-test code changes.
+
+### Common patterns NOT fixable as shallow
+
+- **Cascade failures** in nose1 multi-test files (shared `cdriver()` state across tests in a file). One test breaks the page state, all subsequent tests fail.
+- **Element click intercepted** by overlay popups (`lingvo-cognate-grid__select`, `ui page modals dimmer`). Tests need extra wait/dismiss steps before subsequent clicks.
+- **Backend computation tests** (cognate analysis, phonology, save-dictionary) waiting for tasks to finish — when they timeout, hard to know if computation slowed, errored, or test setup mis-targeted.
+- **Locale-dependent text matches** (`'Selected by default: off'` etc.) — `getTranslation("off")` value depends on UI locale; if test setup landed in a non-English locale state, exact-text match fails.
+- **Position/data-dependent assertions** (`tr[3]/td[2]` row contents, "Group #0" specific group IDs) — depend on data ordering or specific identifiers in the seed dump.
+
+### Stop decision
+
+Hitting the yield criterion (~1 fix per hour after the easy three). Within scope, the natural stop is now — additional fixes would require either:
+- Per-test integration-level diagnosis (1+ hour each, low confidence)
+- Infrastructure refactor (split nose1 files for isolation; out of revival scope)
+- DB / locale state interventions (out of revival scope)
+
+**Net yield from Chunk 7: 3 confirmed fixes, +3 tests in the pre-Keto baseline beyond what apertium recovers.**
