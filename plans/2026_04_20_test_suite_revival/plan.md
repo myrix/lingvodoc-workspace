@@ -217,9 +217,7 @@ PORTAL_SERVER_URL=http://localhost:3200 SELENIUM_BROWSER=chrome \
 
 ---
 
----
-
-## Chunk 7: Iterative xpath/UI fix batches
+## Chunk 7: Iterative xpath/UI fix batches ✅
 
 **Goal:** targeted, obvious, shallow fixes to the ~82 non-parser `TimeoutException` failures from Baseline 2 (see [acceptance.md §Baseline 2 — Which tests pivoted to TimeoutException](acceptance.md)). We're sharpening the measuring instrument so Keto Chunk 11's shadow mode reads cleanly. Not a port-to-pytest. Not an exhaustive "make everything green."
 
