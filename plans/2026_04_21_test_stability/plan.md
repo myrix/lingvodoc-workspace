@@ -122,13 +122,17 @@ In `config.py`'s webdriver instantiation:
 - Pick a file that cascaded in Baseline 4 but not Baseline 3: `test_localization.py` is a candidate (it cascaded in B4, didn't in B3; large surface, long running time per test).
 - Loop: `for i in $(seq 1 20); do nosetests tests/test_localization.py --xunit-file=/tmp/loop-$i.xml; done`. Wall time ~40-80 min.
 - Categorise each run: (a) clean pass, (b) one-off assertion failures (content), (c) `MaxRetryError` cascade. The cascade rate IS the stability signal.
-- If the cascade rate on a single file is too low to repro in < 20 runs, try: alternating files; loading multiple files to exhaust /dev/shm or heap; running with reduced `shm_size` (temporarily) to force the corner case.
+- If the cascade rate on a single file is too low to repro in < 20 runs, escalate cumulative load:
+  1. **Small-cluster loop**: alternate 2-3 files back-to-back; loop that pairing.
+  2. **Full-suite loops**: `nosetests tests/` end-to-end, ~2–3h per run. Goes on the premise that the flake mechanism may require whatever cumulative state (chromedriver session history, Chrome renderer handle count, /dev/shm churn, OS-level resource state) the full preceding load produces — i.e., it's triggered BY the long tail, not by any one file on its own. In that case the only reliable repro is a real baseline.
+  3. **Adversarial load**: reduced `shm_size` (temporarily) to force the corner case, or manually spam heavy cognate / phonology tests back-to-back.
+- Stop at whichever escalation rung produces a usable repro.
 
 ### Acceptance
 
-- A command or short script that produces a `MaxRetryError` cascade with ≥ 30% reliability in ≤ 20 minutes wall time.
+- A command or short script that produces a `MaxRetryError` cascade with ≥ 30% reliability in ≤ 20 minutes wall time, OR a documented reproducer at a higher load tier (e.g. "1 of every N full-suite runs").
 - Diagnostic logs (Chunk 2) captured around at least 3 independent cascades for pattern matching.
-- If no repro found: document the search in acceptance.md, pivot to observational-only approach (Chunk 4 runs against the raw flake rate of full baselines).
+- If no repro found at any rung: document the search in acceptance.md, pivot to observational-only approach (Chunk 4 runs against the raw flake rate of full baselines; smaller sample size, longer feedback loop, still actionable).
 
 ---
 
