@@ -490,3 +490,26 @@ Out of the 20 files in the subset, ONE setup_module still timed out in this run 
 ### Stable worktree state
 
 `/tmp/lingvodoc-stable` is still at detached-HEAD commit `5c2630c0`. The edits applied there for testing are NOT present in keto post-commit — the worktree diverges from keto tip now. For Chunk 6 teardown this is fine; when the worktree is removed, the divergence goes with it.
+
+### Residual investigation — second N+1 on language-tree traversal
+
+Before Chunk 6, investigated why `test_db_dictionaries_all` still hit the 15 s login ceiling occasionally. `pyramid.log` from subset run 3 around the cascade window (22:57:14-22:57:18) shows:
+
+| second | `SELECT language` queries |
+|---|---:|
+| 22:57:14-15 | 1322 |
+| 22:57:16   |  915 |
+| 22:57:17   |  965 |
+| 22:57:18   |  743 |
+| 22:57:20-25 |    3 |
+| 22:57:30+  |    0 |
+
+**~3945 language-table SELECTs in a ~4-5 s burst, then nothing.** Login POST arrived at 22:57:18 — at the tail of this burst, when waitress worker(s) had been monopolized for ~4 s of serial language queries. Classic N+1 on language-tree traversal (parent_client_id/parent_object_id references climbing up hierarchy).
+
+Other query types in the same window: 17 `SELECT dictionaryperspective`, 13 `SELECT translationatom`, 12 `SELECT field`, 12 `SELECT dictionary`. Normal volume — only language is the N+1.
+
+**Classification:** same CLASS as the parserresult N+1 we just fixed (Python loop over tree nodes, one query per iteration, locks waitress worker), different code path. Finding and fixing requires tracing which frontend request sets off the language-tree walk, then collapsing to either a recursive CTE or a bulk prefetch.
+
+**Scope decision:** this is the stability-plan's natural stopping point. The cascade mechanism (our actual target) is eliminated; the tests now correctly surface single-file failures with actual-cause tracebacks instead of 15-test MaxRetryError cascades. The residual language-traversal bug is a separate backend inefficiency, same class but different path — exactly the sort of thing that belongs in [plans/2026_04_22_test_suite_iterative/](../2026_04_22_test_suite_iterative/) (to be created) rather than extending this plan. Deferred.
+
+Note for the iterative plan: the `values_to_value_cte` helper landed in `lingvodoc/utils/__init__.py` is available for use if the fix ends up involving another literal-list membership filter. Similarly, the `func.max()` + `.scalar()` idiom for "collapse per-entity aggregate to one query" is now established at a visible call site (`query.py:8609-8634`) and can be copied for the language case.
