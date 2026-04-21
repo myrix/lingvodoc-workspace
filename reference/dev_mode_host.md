@@ -68,6 +68,37 @@ PROD=http://localhost:6543 npm start
 
 Serves on `localhost:3200`. Visit there in a browser to use the app against the local backend.
 
+## Apertium parsers
+
+Backend parser-related functionality calls the Apertium morphological-analysis toolchain via `os.system('apertium -d /opt/apertium/apertium-<lang> ...')`. The `-d` flag points at per-parser data trees; the `apertium_path` setting in `lingvodoc/development.ini` defaults to `/opt/apertium`.
+
+Install via the helper script in the backend repo:
+
+```bash
+sudo /home/.../lingvodoc/aux_scripts/apertium_install.sh /opt/apertium
+```
+
+What it does:
+- `apt install` apertium toolchain base packages (lttoolbox, apertium-all-dev, hfst, cg3, etc.) if `apertium` isn't already on PATH; idempotently skips otherwise.
+- Clone (or `git pull`) all 16 default parser repos under `/opt/apertium/apertium-<lang>/`.
+- Build (`./autogen.sh && ./configure && make && make install`) each one.
+
+Timing: **30–60 min on first install** (mostly compile time per parser). Subsequent runs are fast no-ops on already-built parsers.
+
+Optional `--prefix <dir>` flag (must come before the install dir if used) controls where `make install` deposits its driver stubs and `.pc` files. Default `/usr/local`. Useful when you don't want to clutter system dirs:
+
+```bash
+./apertium_install.sh --prefix=$HOME/.local /opt/apertium
+```
+
+The container does this automatically via `--prefix=$HOME/.local` to keep `/usr/local/bin` clean. Note: the `--prefix` choice does NOT affect backend functionality — backend reads parser data directly from `/opt/apertium/apertium-<lang>/` build trees regardless of where `make install` deposited its vestigial driver stubs.
+
+Optional trailing positional args specify a parser name list to install only a subset (e.g., `apertium-kaz apertium-rus`). With no trailing args the script installs the full default 16-parser list (see the script source for the list).
+
+### Container side
+
+Auto-installed on first attach by `.devcontainer/50-lingvodoc-apertium.sh` (hash-gated; sub-second no-op on subsequent attaches). The recipe also applies a local patch to `apertium-kaz-rus` to work around an upstream bug; see [plans/2026_04_20_apertium_install/](../plans/2026_04_20_apertium_install/) for the full design + rationale.
+
 ## Test users — password reset
 
 To exercise authenticated flows, reset known users to a shared test password by running this against the `lingvodoc` DB (`psql -U postgres lingvodoc`):

@@ -134,7 +134,7 @@ Always `exit 0` (non-zero exit from init.d recipe blocks init-services.sh and co
 
 ---
 
-## Chunk 4: Host docs
+## Chunk 4: Host docs ✅
 
 **File:** `reference/dev_mode_host.md` — append a new "Apertium install (host)" subsection.
 
