@@ -836,8 +836,146 @@ Permissions live in Keto. SQL `user_to_group_association` and friends are not co
 
 ---
 
-## Remaining chunks to plan
+## Chunk 11: Shadow mode + reconciliation script (draft)
 
-**Chunk 11 — Shadow mode + reconciliation script.** `check_direct()` and `check_keto()` run in parallel on live traffic; mismatches logged. Catches refactor bugs (Chunk 8), missing Keto writes (Chunk 9), migration omissions (Chunk 6), and `check_keto()` implementation errors (Chunk 7). Plus: reconciliation script (`scripts/reconcile_keto.py`) walks Keto tuples per-namespace, drops orphans whose object/subject IDs don't exist in main DB. Removal-only (does not add missing tuples — hard divorce requirement). Used as ongoing hygiene (periodic run) and as a step in Chunk 12's restore procedure. Skips wildcard tuples (`__all__`).
+Two related responsibilities bundled because they share the same Keto-tuple-iteration plumbing and the same operational concern (Keto-vs-DB drift detection).
 
-**Chunk 12 — Backup setup (post-cutover).** Separate `pg_dump` of the keto database added to the daily cron, immediately following the main DB dump. Restore procedure documented: restore main DB, restore Keto, run `scripts/reconcile_keto.py` (from Chunk 11). Accepted asymmetries detailed in [rationale.md](rationale.md) "Backup strategy"; operator recovery paths enumerated. No SQL-permission fallback (hard divorce requirement).
+### Shadow mode — what + why
+
+Run `check_direct()` and `check_keto()` in parallel on every permission check; log mismatches without affecting behaviour (the production answer remains `check_keto()`'s post-cutover, but `check_direct()` runs alongside as a verifier). Catches:
+
+- **Chunk 8 refactor bugs** — a grant-helper that miswrites the SQL side relative to the prior direct ORM pattern.
+- **Chunk 9 write-through bugs** — a Keto write that's missing or has wrong tuple shape.
+- **Chunk 6 migration omissions** — basegroup/group rows that didn't get tuple-mirrored.
+- **Chunk 7 `check_keto()` implementation errors** — wildcard OR-pattern wrong, namespace encoding wrong, etc.
+
+### Where shadow hooks in
+
+Sequencing: shadow mode runs DURING the period between Chunk 9 (Keto write-through live) and Chunk 10 (cutover flips reads to Keto). At that point Keto is being written to but not read from. Shadow mode adds a low-cost read for verification.
+
+Mechanism: a wrapper `check_shadow(*args, **kwargs)` that:
+
+1. Calls `check_direct(*args, **kwargs)` → SQL answer.
+2. Calls `check_keto(*args, **kwargs)` → Keto answer.
+3. Compares; on mismatch, logs `[keto-shadow] mismatch: subject=X action=Y subject_id=Z user=U direct=true keto=false` (or vice versa) plus enough context to reproduce.
+4. Returns `check_direct()`'s answer (production answer is unchanged during this window).
+
+Toggle: a `[keto] shadow_mode = true|false` ini setting. Default `false` outside the Chunk 9–10 window. Settable per-deploy without code change.
+
+The 3 `check_direct()` call sites switch to `check_shadow()` for the shadow window, then to `check_keto()` at Chunk 10 cutover. The wrapper itself (a few dozen lines in `lingvodoc/acl.py`) stays in the codebase as a debugging tool — flip the ini setting at any future point to re-enable shadow comparison.
+
+### Reconciliation — what + why
+
+Keto tuples can drift from the main DB through several mechanisms:
+
+- **DB row deletion** (e.g., a perspective is hard-deleted) without a corresponding Keto tuple delete (Chunk 9 covers grants/revocations but not object lifecycle deletes).
+- **Backup/restore asymmetries** (covered in Chunk 12 — restoring main DB at T1 + Keto at T2 leaves Keto tuples for objects deleted between T1 and T2).
+- **Failed Keto writes** during Chunk 9's eager-synchronous flow (transaction rollback leaves SQL clean but may leave Keto tuples for the unrolled state — the rationale's "orphan accumulation" case).
+
+Reconciliation script `lingvodoc/scripts/reconcile_keto.py` walks Keto tuples per-namespace, identifies orphans (tuples whose subject_id refers to a non-existent main-DB row), and **drops only**. Does NOT insert missing tuples — this is the hard-divorce requirement: SQL is no longer the source-of-truth for permissions post-cutover, so we don't trust it to materialise Keto state.
+
+### Reconciliation algorithm
+
+For each namespace in [`namespaces.ts`]:
+
+1. Iterate all tuples via `RelationshipApi.get_relationships(namespace=ns)` (REST-paginated, batches of 1000).
+2. For each tuple:
+   - Skip if `object == "__all__"` (wildcard tuples have no concrete subject_id; they map 1:1 to existing basegroups, which are static).
+   - Parse object as `(client_id, object_id)` tuple from the encoded form (`"123_4"` → `(123, 4)`; see Chunk 1 encoding).
+   - Query main DB: does the corresponding row exist? (Per-namespace SQL: `SELECT 1 FROM <table> WHERE client_id = ? AND object_id = ? LIMIT 1`. The namespace-to-table mapping is hardcoded in the script — short list, ~15 entries.)
+   - If row missing → delete the tuple via `RelationshipApi.delete_relationships(namespace=ns, object=obj)`.
+3. Per-namespace summary: walked, kept, dropped counts.
+
+### Operational use of reconciliation
+
+- **Periodic hygiene cron** — daily, after the backup. Logs per-namespace drop counts; alert if drops > N% (suggests something upstream is leaking).
+- **As a step in Chunk 12's restore procedure** — after restoring main DB and Keto from backups, run reconcile to drop orphans introduced by the snapshot offset.
+- **As a debugging aid** — invoke ad-hoc when permission anomalies are reported, to see if Keto has stale state.
+
+### Files added by this chunk
+
+- `lingvodoc/lingvodoc/scripts/reconcile_keto.py` — the reconciliation script.
+
+### Files modified by this chunk
+
+- `lingvodoc/lingvodoc/acl.py` — add `check_shadow()` wrapper next to `check_direct` and `check_keto`.
+- `lingvodoc/lingvodoc/keto_client.py` — add `iter_relationships(namespace, page_size=1000)` paginator if not already present (the existing `_rel_api_read` may already cover this; verify at execution time).
+- `lingvodoc/development.ini` — add `[keto] shadow_mode = true` for the shadow window.
+- The 3 `check_direct()` call sites — temporarily call `check_shadow()` instead. Reverted to `check_keto()` at Chunk 10 cutover. (Acceptable to do all of this in a single commit and ship as a feature-flagged behaviour change; ini setting controls runtime activation.)
+
+### Acceptance
+
+- **Shadow mode passive correctness**: with shadow_mode on and Chunks 6/7/8/9 live, exercising a representative sample of permission flows (login, dictionary view, grant, revoke, org join) produces ZERO unexplained `[keto-shadow] mismatch` log lines. Any mismatches are root-caused before Chunk 10 cutover.
+- **Reconciliation correctness on synthetic case**: insert a Keto tuple for a non-existent object_id (e.g., via `keto relation-tuple create`), run reconcile, observe the tuple gets dropped and counted in the dropped-per-namespace summary. Insert a tuple for an existing object_id, observe it's preserved.
+- **Reconciliation idempotency**: running reconcile twice in a row → second run reports 0 dropped per namespace.
+- **Reconciliation skips wildcards**: tuples with `object == "__all__"` are never iterated by the orphan-check (they have no subject_id to verify against). Inspect the script's per-tuple loop logs to confirm.
+- **Performance bar**: full reconcile pass over the production tuple set (~440k user grants per the rationale's count snapshot) completes in <30 min wall. If it doesn't, the page size or namespace-batching needs tuning before cron deployment.
+
+### What this chunk does NOT do
+
+- Does not flip the production permission check to `check_keto()` (that's Chunk 10).
+- Does not remove `check_direct()` (kept as the comparator + emergency revert path).
+- Does not handle missing-tuple cases by *creating* tuples (hard-divorce requirement).
+- Does not address mid-restore staleness for very-recently-modified objects (Chunk 12 documents accepted asymmetries).
+
+---
+
+## Chunk 12: Backup setup (post-cutover) (draft)
+
+Operationalise the backup strategy locked in earlier (see "Locked-in decisions" → "Backup strategy"). Separate `pg_dump` of the Keto Postgres database added to the existing main-DB dump cron, restore procedure documented end-to-end with reconciliation as a step.
+
+### Cron addition
+
+Existing main-DB dump cron (production server-side, not in repo) already does:
+
+```bash
+pg_dump lingvodoc | xz -9 > /backup/lingvodoc-${TS}.sql.xz
+```
+
+Add immediately after, in the same script (a single dump-script change, no new cron entry):
+
+```bash
+pg_dump keto | xz -9 > /backup/keto-${TS}.sql.xz
+```
+
+Both dumps share the same timestamp suffix → restore procedure pairs them by timestamp. Storage cost: Keto's database is small (just `relation_tuples` table + Keto's own metadata) — expect ~1/10 the size of the main DB.
+
+### Restore procedure
+
+Documented in `reference/restore_from_backup.md` (new doc). Step sequence:
+
+1. Stop the lingvodoc backend (`pserve` / production app server) and Keto (`systemctl stop keto`).
+2. Restore main DB: `xzcat /backup/lingvodoc-${TS}.sql.xz | psql lingvodoc`.
+3. Restore Keto DB: `xzcat /backup/keto-${TS}.sql.xz | psql keto`.
+4. Start Keto: `systemctl start keto`. Wait for it to be ready (`curl localhost:4466/health/ready`).
+5. **Run reconciliation** (Chunk 11's script): `python -m lingvodoc.scripts.reconcile_keto`. Drops orphans introduced by the backup snapshot offset.
+6. Start the lingvodoc backend.
+7. Smoke: a couple of permission checks to confirm post-restore state is sane.
+
+### Accepted asymmetries (recap from rationale.md)
+
+- Objects deleted between T1 (main-DB dump) and T2 (Keto dump): the main DB is at T1, Keto at T2 → Keto has tuples for objects the restored DB doesn't know about. Reconcile drops them.
+- Objects created between T1 and T2: main DB doesn't know about them, Keto does. Reconcile drops their tuples (since the "objects" aren't in main DB) — net effect: those objects exist in main DB, but with no permission grants. Acceptable per rationale: rare, operator can re-grant; refusing-to-add (the hard-divorce stance) avoids a different class of bug.
+- Objects existed at T1, deleted between T1-T2 → restored: main DB has them, Keto has tuples for them. Tuples kept. ✓
+- Objects existed at T1, deleted between T1-T2 → restored, then T2's Keto restored: main DB has them, Keto's snapshot post-deletion doesn't. Tuples missing, no auto-add. Operator-driven re-grant per rationale's documented paths.
+
+### Files added by this chunk
+
+- `reference/restore_from_backup.md` — the operator runbook.
+- (No code; the cron-script change happens server-side, outside the repo. Documented in the runbook with the exact line to add.)
+
+### Files modified by this chunk
+
+- None in-repo. Server-side production cron script gets the one-line addition. (If the production cron eventually moves into the repo, that's a separate refactor.)
+
+### Acceptance
+
+- Restore runbook walks through dump → restore → reconcile → start, end-to-end, on a staging environment. Permission checks post-restore behave as expected.
+- Cron addition lands on prod, both dump files appear in `/backup/` after the next nightly run, both restore cleanly when re-applied.
+- Reconcile script (Chunk 11) integrates as the runbook's step 5 without surprises.
+
+### What this chunk does NOT do
+
+- No SQL-permission read fallback (hard-divorce requirement).
+- No automated post-restore reconciliation (operator-driven step in the runbook; could be cron'd later but adds complexity without clear win — manual step is short enough).
+- No storage rotation policy changes (the main-DB cron's existing rotation handles both files since they share the timestamp suffix).
