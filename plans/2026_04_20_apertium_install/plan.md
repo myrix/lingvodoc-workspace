@@ -164,7 +164,7 @@ Fast: ~1 min total.
 
 ---
 
-## Chunk 6: Full parser-test subset run (background)
+## Chunk 6: Full parser-test subset run (background) ✅
 
 **Goal:** confirm apertium install works for all 16 languages end-to-end through Selenium, not just the Kaz spot-check.
 

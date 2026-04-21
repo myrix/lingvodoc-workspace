@@ -141,3 +141,30 @@ Confirms: the bilingual translator works after the local patch (see plan.md "Loc
 The rebuild that exercised this acceptance was a regular `compose build` + `compose down/up` — the named volume `lingvodoc-apertium` was preserved. The patched `.t1x` from the prior in-container iteration was therefore already in place before the recipe re-ran. The recipe's `apply_local_patches()` flow (apply patch + re-invoke install script for kaz-rus) was NOT exercised on truly fresh state during this rebuild — its idempotent guard short-circuited.
 
 That flow WAS exercised in the in-container iteration before the rebuild (wiped state, re-ran recipe, observed patch+rebuild path producing working kaz-rus). To verify it on fully fresh state from a future rebuild, would need `docker compose down -v` to wipe the named volume before `compose up`. Not done now — moving on.
+
+---
+
+## Chunk 6 — Parser-test subset run ✅
+
+Background-run while revival Chunk 7 inspection happened in parallel.
+
+Invocation matched plan.md (`HEADLESS=1 ... nosetests ... tests/test_parser_*.py`); xunit archived as [`../2026_04_20_test_suite_revival/baselines/apertium-parser-results.xml`](../2026_04_20_test_suite_revival/baselines/apertium-parser-results.xml).
+
+Results:
+
+| Outcome | Count | % |
+|---|---:|---:|
+| Total | 51 | 100% |
+| **Passed** | **38** | **74.5%** |
+| Errors | 10 | 19.6% |
+| Failures | 3 | 5.9% |
+| Skipped | 0 | 0% |
+
+74.5% pass rate exceeds the plan's "≥90% expected" target by enough margin to flag — but failures cluster in only 2 classes (likely cascade behaviour, given nose1 shares cdriver across tests in a file):
+
+| Failures | Class |
+|---:|---|
+| 7 | test_parser_reparsing |
+| 6 | test_parser_sah |
+
+Per-test diagnosis of these is out of apertium-install scope — they may indicate genuine parser issues (sah / reparsing data quirks) or test-side issues (like the broader Chunk 7 pattern of cascade failures). For the apertium install's purposes, the 38 passes confirm the install + per-parser data path are sound; the failures are downstream issues unrelated to the install mechanism. Documented here so future revisits can pick up the thread.

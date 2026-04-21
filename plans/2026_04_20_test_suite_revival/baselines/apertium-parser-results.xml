@@ -1,0 +1,499 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="51" errors="10" failures="3" skip="0"><testcase classname="test_parser_bash1" name="test_create_dictionary" time="18.165"></testcase><testcase classname="test_parser_bash1" name="test_dictionary_open_created" time="22.505"></testcase><testcase classname="test_parser_bash1" name="test_text_markup_word_01" time="3.393"></testcase><testcase classname="test_parser_bash1" name="test_user_defined_variant_dialog" time="0.081"></testcase><testcase classname="test_parser_bash1" name="test_variant_edition" time="0.346"></testcase><testcase classname="test_parser_bash1" name="test_discard_markup" time="0.075"></testcase><testcase classname="test_parser_bash1" name="test_save_markup" time="2.231"></testcase><testcase classname="test_parser_bash1" name="test_delete_created_dictionary" time="10.798"></testcase><testcase classname="test_parser_bash2" name="test_create_dictionary" time="21.183"></testcase><testcase classname="test_parser_bash2" name="test_dictionary_open_created" time="18.414"></testcase><testcase classname="test_parser_bash2" name="test_text_markup_word_01" time="2.757"></testcase><testcase classname="test_parser_bash2" name="test_user_defined_variant_dialog" time="0.075"></testcase><testcase classname="test_parser_bash2" name="test_variant_edition" time="0.321"></testcase><testcase classname="test_parser_bash2" name="test_discard_markup" time="0.073"></testcase><testcase classname="test_parser_bash2" name="test_save_markup" time="1.012"></testcase><testcase classname="test_parser_bash2" name="test_delete_created_dictionary" time="10.820"></testcase><testcase classname="test_parser_kaz" name="test_create_dictionary" time="21.190"></testcase><testcase classname="test_parser_kaz" name="test_dictionary_open_created" time="19.394"></testcase><testcase classname="test_parser_kaz" name="test_text_markup_navigation" time="2.605"></testcase><testcase classname="test_parser_kaz" name="test_bottom_buttons" time="0.079"></testcase><testcase classname="test_parser_kaz" name="test_close_buttons" time="0.006"></testcase><testcase classname="test_parser_kaz" name="test_close_markup_dialog" time="0.072"></testcase><testcase classname="test_parser_kaz" name="test_delete_created_dictionary" time="11.061"></testcase><testcase classname="test_parser_pochelamut" name="test_create_dictionary" time="21.265"></testcase><testcase classname="test_parser_pochelamut" name="test_dictionary_open_created" time="59.514"></testcase><testcase classname="test_parser_pochelamut" name="test_text_markup_word_01" time="2.588"></testcase><testcase classname="test_parser_pochelamut" name="test_text_markup_word_02" time="0.467"></testcase><testcase classname="test_parser_pochelamut" name="test_close_markup_dialog" time="0.071"></testcase><testcase classname="test_parser_pochelamut" name="test_delete_created_dictionary" time="11.612"></testcase><testcase classname="test_parser_reparsing" name="test_open_komi_corpus" time="9.664"></testcase><testcase classname="test_parser_reparsing" name="test_remove_from_markup" time="16.436"><error type="selenium.common.exceptions.TimeoutException" message="Message: &#10;Stacktrace:&#10;#0 0x608065ec33ea &lt;unknown&gt;&#10;#1 0x6080658c2455 &lt;unknown&gt;&#10;#2 0x608065915146 &lt;unknown&gt;&#10;#3 0x608065915381 &lt;unknown&gt;&#10;#4 0x608065960884 &lt;unknown&gt;&#10;#5 0x60806595da1c &lt;unknown&gt;&#10;#6 0x60806590878f &lt;unknown&gt;&#10;#7 0x608065909551 &lt;unknown&gt;&#10;#8 0x608065e86efb &lt;unknown&gt;&#10;#9 0x608065e89e9d &lt;unknown&gt;&#10;#10 0x608065e73588 &lt;unknown&gt;&#10;#11 0x608065e8aa30 &lt;unknown&gt;&#10;#12 0x608065e5a000 &lt;unknown&gt;&#10;#13 0x608065eb04c8 &lt;unknown&gt;&#10;#14 0x608065eb0698 &lt;unknown&gt;&#10;#15 0x608065ec1e2e &lt;unknown&gt;&#10;#16 0x7de77ca4faa4 &lt;unknown&gt;&#10;#17 0x7de77cadca64 __clone&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_reparsing.py", line 43, in test_remove_from_markup
+    waitForXpath("//div[@id = 'markup-content']//p//span[@class = 'verified' and text() = '" + word_02 + "']")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x608065ec33ea <unknown>
+#1 0x6080658c2455 <unknown>
+#2 0x608065915146 <unknown>
+#3 0x608065915381 <unknown>
+#4 0x608065960884 <unknown>
+#5 0x60806595da1c <unknown>
+#6 0x60806590878f <unknown>
+#7 0x608065909551 <unknown>
+#8 0x608065e86efb <unknown>
+#9 0x608065e89e9d <unknown>
+#10 0x608065e73588 <unknown>
+#11 0x608065e8aa30 <unknown>
+#12 0x608065e5a000 <unknown>
+#13 0x608065eb04c8 <unknown>
+#14 0x608065eb0698 <unknown>
+#15 0x608065ec1e2e <unknown>
+#16 0x7de77ca4faa4 <unknown>
+#17 0x7de77cadca64 __clone
+
+]]></error><system-out><![CDATA[Screenshot is taken: ./Screenshots/2026_04_21_00_40_31.989084_waitForXpath_chrome.png
+Failed on URL http://localhost:3200/dictionary/3428/6/perspective/3428/9/edit
+Failed to find visible xpath: "//div[@id = 'markup-content']//p//span[@class = 'verified' and text() = 'корсьлы']"
+]]></system-out></testcase><testcase classname="test_parser_reparsing" name="test_redo_parser_execution" time="1.075"><error type="selenium.common.exceptions.ElementClickInterceptedException" message='Message: element click intercepted: Element &lt;i class="lingvo-icon lingvo-icon_refresh"&gt;&lt;/i&gt; is not clickable at point (676, 932). Other element would receive the click: &lt;div class="ui active transition visible dimmer" style="min-height: 600px; background: none; display: flex !important;"&gt;...&lt;/div&gt;&#10;  (Session info: chrome=147.0.7727.101)&#10;Stacktrace:&#10;#0 0x608065ec33ea &lt;unknown&gt;&#10;#1 0x6080658c2455 &lt;unknown&gt;&#10;#2 0x60806591c3fb &lt;unknown&gt;&#10;#3 0x60806591a032 &lt;unknown&gt;&#10;#4 0x608065917579 &lt;unknown&gt;&#10;#5 0x608065916677 &lt;unknown&gt;&#10;#6 0x60806590a682 &lt;unknown&gt;&#10;#7 0x608065909fc7 &lt;unknown&gt;&#10;#8 0x60806595da1c &lt;unknown&gt;&#10;#9 0x60806590878f &lt;unknown&gt;&#10;#10 0x608065909551 &lt;unknown&gt;&#10;#11 0x608065e86efb &lt;unknown&gt;&#10;#12 0x608065e89e9d &lt;unknown&gt;&#10;#13 0x608065e73588 &lt;unknown&gt;&#10;#14 0x608065e8aa30 &lt;unknown&gt;&#10;#15 0x608065e5a000 &lt;unknown&gt;&#10;#16 0x608065eb04c8 &lt;unknown&gt;&#10;#17 0x608065eb0698 &lt;unknown&gt;&#10;#18 0x608065ec1e2e &lt;unknown&gt;&#10;#19 0x7de77ca4faa4 &lt;unknown&gt;&#10;#20 0x7de77cadca64 __clone&#10;'><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_reparsing.py", line 66, in test_redo_parser_execution
+    waitForXpath("//li//a[contains(@href, '" + href_01 + "')]/../../ul//button[text() = '" + parser_name + "']/..//button//i[contains(@class, 'lingvo-icon_refresh')]").click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <i class="lingvo-icon lingvo-icon_refresh"></i> is not clickable at point (676, 932). Other element would receive the click: <div class="ui active transition visible dimmer" style="min-height: 600px; background: none; display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x608065ec33ea <unknown>
+#1 0x6080658c2455 <unknown>
+#2 0x60806591c3fb <unknown>
+#3 0x60806591a032 <unknown>
+#4 0x608065917579 <unknown>
+#5 0x608065916677 <unknown>
+#6 0x60806590a682 <unknown>
+#7 0x608065909fc7 <unknown>
+#8 0x60806595da1c <unknown>
+#9 0x60806590878f <unknown>
+#10 0x608065909551 <unknown>
+#11 0x608065e86efb <unknown>
+#12 0x608065e89e9d <unknown>
+#13 0x608065e73588 <unknown>
+#14 0x608065e8aa30 <unknown>
+#15 0x608065e5a000 <unknown>
+#16 0x608065eb04c8 <unknown>
+#17 0x608065eb0698 <unknown>
+#18 0x608065ec1e2e <unknown>
+#19 0x7de77ca4faa4 <unknown>
+#20 0x7de77cadca64 __clone
+
+]]></error></testcase><testcase classname="test_parser_reparsing" name="test_delete_tasks" time="1.058"><error type="selenium.common.exceptions.ElementClickInterceptedException" message='Message: element click intercepted: Element &lt;i class="lingvo-icon lingvo-icon_refresh"&gt;&lt;/i&gt; is not clickable at point (676, 932). Other element would receive the click: &lt;div class="ui active transition visible dimmer" style="min-height: 600px; background: none; display: flex !important;"&gt;...&lt;/div&gt;&#10;  (Session info: chrome=147.0.7727.101)&#10;Stacktrace:&#10;#0 0x608065ec33ea &lt;unknown&gt;&#10;#1 0x6080658c2455 &lt;unknown&gt;&#10;#2 0x60806591c3fb &lt;unknown&gt;&#10;#3 0x60806591a032 &lt;unknown&gt;&#10;#4 0x608065917579 &lt;unknown&gt;&#10;#5 0x608065916677 &lt;unknown&gt;&#10;#6 0x60806590a682 &lt;unknown&gt;&#10;#7 0x608065909fc7 &lt;unknown&gt;&#10;#8 0x60806595da1c &lt;unknown&gt;&#10;#9 0x60806590878f &lt;unknown&gt;&#10;#10 0x608065909551 &lt;unknown&gt;&#10;#11 0x608065e86efb &lt;unknown&gt;&#10;#12 0x608065e89e9d &lt;unknown&gt;&#10;#13 0x608065e73588 &lt;unknown&gt;&#10;#14 0x608065e8aa30 &lt;unknown&gt;&#10;#15 0x608065e5a000 &lt;unknown&gt;&#10;#16 0x608065eb04c8 &lt;unknown&gt;&#10;#17 0x608065eb0698 &lt;unknown&gt;&#10;#18 0x608065ec1e2e &lt;unknown&gt;&#10;#19 0x7de77ca4faa4 &lt;unknown&gt;&#10;#20 0x7de77cadca64 __clone&#10;'><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_reparsing.py", line 77, in test_delete_tasks
+    waitForXpath("//li//a[contains(@href, '" + href_01 + "')]/../../ul//button[text() = '" + parser_name + "']/..//button//i[contains(@class, 'lingvo-icon_refresh')]").click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <i class="lingvo-icon lingvo-icon_refresh"></i> is not clickable at point (676, 932). Other element would receive the click: <div class="ui active transition visible dimmer" style="min-height: 600px; background: none; display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x608065ec33ea <unknown>
+#1 0x6080658c2455 <unknown>
+#2 0x60806591c3fb <unknown>
+#3 0x60806591a032 <unknown>
+#4 0x608065917579 <unknown>
+#5 0x608065916677 <unknown>
+#6 0x60806590a682 <unknown>
+#7 0x608065909fc7 <unknown>
+#8 0x60806595da1c <unknown>
+#9 0x60806590878f <unknown>
+#10 0x608065909551 <unknown>
+#11 0x608065e86efb <unknown>
+#12 0x608065e89e9d <unknown>
+#13 0x608065e73588 <unknown>
+#14 0x608065e8aa30 <unknown>
+#15 0x608065e5a000 <unknown>
+#16 0x608065eb04c8 <unknown>
+#17 0x608065eb0698 <unknown>
+#18 0x608065ec1e2e <unknown>
+#19 0x7de77ca4faa4 <unknown>
+#20 0x7de77cadca64 __clone
+
+]]></error></testcase><testcase classname="test_parser_reparsing" name="test_verify_redo" time="1.055"><error type="selenium.common.exceptions.ElementClickInterceptedException" message='Message: element click intercepted: Element &lt;i class="lingvo-icon lingvo-icon_table2"&gt;&lt;/i&gt; is not clickable at point (638, 932). Other element would receive the click: &lt;div class="ui active transition visible dimmer" style="min-height: 600px; background: none; display: flex !important;"&gt;...&lt;/div&gt;&#10;  (Session info: chrome=147.0.7727.101)&#10;Stacktrace:&#10;#0 0x608065ec33ea &lt;unknown&gt;&#10;#1 0x6080658c2455 &lt;unknown&gt;&#10;#2 0x60806591c3fb &lt;unknown&gt;&#10;#3 0x60806591a032 &lt;unknown&gt;&#10;#4 0x608065917579 &lt;unknown&gt;&#10;#5 0x608065916677 &lt;unknown&gt;&#10;#6 0x60806590a682 &lt;unknown&gt;&#10;#7 0x608065909fc7 &lt;unknown&gt;&#10;#8 0x60806595da1c &lt;unknown&gt;&#10;#9 0x60806590878f &lt;unknown&gt;&#10;#10 0x608065909551 &lt;unknown&gt;&#10;#11 0x608065e86efb &lt;unknown&gt;&#10;#12 0x608065e89e9d &lt;unknown&gt;&#10;#13 0x608065e73588 &lt;unknown&gt;&#10;#14 0x608065e8aa30 &lt;unknown&gt;&#10;#15 0x608065e5a000 &lt;unknown&gt;&#10;#16 0x608065eb04c8 &lt;unknown&gt;&#10;#17 0x608065eb0698 &lt;unknown&gt;&#10;#18 0x608065ec1e2e &lt;unknown&gt;&#10;#19 0x7de77ca4faa4 &lt;unknown&gt;&#10;#20 0x7de77cadca64 __clone&#10;'><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_reparsing.py", line 85, in test_verify_redo
+    waitForXpath("//li//a[contains(@href, '" + href_01 + "')]/../../ul//button[text() = '" + parser_name + "']/..//button//i[contains(@class, 'lingvo-icon_table2')]").click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <i class="lingvo-icon lingvo-icon_table2"></i> is not clickable at point (638, 932). Other element would receive the click: <div class="ui active transition visible dimmer" style="min-height: 600px; background: none; display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x608065ec33ea <unknown>
+#1 0x6080658c2455 <unknown>
+#2 0x60806591c3fb <unknown>
+#3 0x60806591a032 <unknown>
+#4 0x608065917579 <unknown>
+#5 0x608065916677 <unknown>
+#6 0x60806590a682 <unknown>
+#7 0x608065909fc7 <unknown>
+#8 0x60806595da1c <unknown>
+#9 0x60806590878f <unknown>
+#10 0x608065909551 <unknown>
+#11 0x608065e86efb <unknown>
+#12 0x608065e89e9d <unknown>
+#13 0x608065e73588 <unknown>
+#14 0x608065e8aa30 <unknown>
+#15 0x608065e5a000 <unknown>
+#16 0x608065eb04c8 <unknown>
+#17 0x608065eb0698 <unknown>
+#18 0x608065ec1e2e <unknown>
+#19 0x7de77ca4faa4 <unknown>
+#20 0x7de77cadca64 __clone
+
+]]></error></testcase><testcase classname="test_parser_reparsing" name="test_upload_and_apply_parser_yakut" time="32.670"><error type="selenium.common.exceptions.TimeoutException" message="Message: &#10;Stacktrace:&#10;#0 0x608065ec33ea &lt;unknown&gt;&#10;#1 0x6080658c2455 &lt;unknown&gt;&#10;#2 0x608065915146 &lt;unknown&gt;&#10;#3 0x608065915381 &lt;unknown&gt;&#10;#4 0x608065960884 &lt;unknown&gt;&#10;#5 0x60806595da1c &lt;unknown&gt;&#10;#6 0x60806590878f &lt;unknown&gt;&#10;#7 0x608065909551 &lt;unknown&gt;&#10;#8 0x608065e86efb &lt;unknown&gt;&#10;#9 0x608065e89e9d &lt;unknown&gt;&#10;#10 0x608065e73588 &lt;unknown&gt;&#10;#11 0x608065e8aa30 &lt;unknown&gt;&#10;#12 0x608065e5a000 &lt;unknown&gt;&#10;#13 0x608065eb04c8 &lt;unknown&gt;&#10;#14 0x608065eb0698 &lt;unknown&gt;&#10;#15 0x608065ec1e2e &lt;unknown&gt;&#10;#16 0x7de77ca4faa4 &lt;unknown&gt;&#10;#17 0x7de77cadca64 __clone&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_reparsing.py", line 93, in test_upload_and_apply_parser_yakut
+    upload_and_apply_parser(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 666, in upload_and_apply_parser
+    waitForXpath(f"{cell}//button/i[contains(@class, 'lingvo-icon_power')]", before=1).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x608065ec33ea <unknown>
+#1 0x6080658c2455 <unknown>
+#2 0x608065915146 <unknown>
+#3 0x608065915381 <unknown>
+#4 0x608065960884 <unknown>
+#5 0x60806595da1c <unknown>
+#6 0x60806590878f <unknown>
+#7 0x608065909551 <unknown>
+#8 0x608065e86efb <unknown>
+#9 0x608065e89e9d <unknown>
+#10 0x608065e73588 <unknown>
+#11 0x608065e8aa30 <unknown>
+#12 0x608065e5a000 <unknown>
+#13 0x608065eb04c8 <unknown>
+#14 0x608065eb0698 <unknown>
+#15 0x608065ec1e2e <unknown>
+#16 0x7de77ca4faa4 <unknown>
+#17 0x7de77cadca64 __clone
+
+]]></error><system-out><![CDATA[Screenshot is taken: ./Screenshots/2026_04_21_00_41_07.881976_waitForXpath_chrome.png
+Failed on URL http://localhost:3200/dictionary/4416/4/perspective/4416/8/edit
+Failed to find visible xpath: "//table[contains(@class, 'lingvo-perspective-table')]/tbody/tr[1]/td[3]//button/i[contains(@class, 'lingvo-icon_power')]"
+]]></system-out></testcase><testcase classname="test_parser_reparsing" name="test_upload_and_apply_parser_komi" time="16.133"><error type="selenium.common.exceptions.TimeoutException" message="Message: &#10;Stacktrace:&#10;#0 0x608065ec33ea &lt;unknown&gt;&#10;#1 0x6080658c2455 &lt;unknown&gt;&#10;#2 0x608065915146 &lt;unknown&gt;&#10;#3 0x608065915381 &lt;unknown&gt;&#10;#4 0x608065960884 &lt;unknown&gt;&#10;#5 0x60806595da1c &lt;unknown&gt;&#10;#6 0x60806590878f &lt;unknown&gt;&#10;#7 0x608065909551 &lt;unknown&gt;&#10;#8 0x608065e86efb &lt;unknown&gt;&#10;#9 0x608065e89e9d &lt;unknown&gt;&#10;#10 0x608065e73588 &lt;unknown&gt;&#10;#11 0x608065e8aa30 &lt;unknown&gt;&#10;#12 0x608065e5a000 &lt;unknown&gt;&#10;#13 0x608065eb04c8 &lt;unknown&gt;&#10;#14 0x608065eb0698 &lt;unknown&gt;&#10;#15 0x608065ec1e2e &lt;unknown&gt;&#10;#16 0x7de77ca4faa4 &lt;unknown&gt;&#10;#17 0x7de77cadca64 __clone&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_reparsing.py", line 102, in test_upload_and_apply_parser_komi
+    upload_and_apply_parser(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 666, in upload_and_apply_parser
+    waitForXpath(f"{cell}//button/i[contains(@class, 'lingvo-icon_power')]", before=1).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x608065ec33ea <unknown>
+#1 0x6080658c2455 <unknown>
+#2 0x608065915146 <unknown>
+#3 0x608065915381 <unknown>
+#4 0x608065960884 <unknown>
+#5 0x60806595da1c <unknown>
+#6 0x60806590878f <unknown>
+#7 0x608065909551 <unknown>
+#8 0x608065e86efb <unknown>
+#9 0x608065e89e9d <unknown>
+#10 0x608065e73588 <unknown>
+#11 0x608065e8aa30 <unknown>
+#12 0x608065e5a000 <unknown>
+#13 0x608065eb04c8 <unknown>
+#14 0x608065eb0698 <unknown>
+#15 0x608065ec1e2e <unknown>
+#16 0x7de77ca4faa4 <unknown>
+#17 0x7de77cadca64 __clone
+
+]]></error><system-out><![CDATA[Screenshot is taken: ./Screenshots/2026_04_21_00_41_23.993956_waitForXpath_chrome.png
+Failed on URL http://localhost:3200/dictionary/3428/6/perspective/3428/9/edit
+Failed to find visible xpath: "//table[contains(@class, 'lingvo-perspective-table')]/tbody/tr[1]/td[3]//button/i[contains(@class, 'lingvo-icon_power')]"
+]]></system-out></testcase><testcase classname="test_parser_reparsing" name="test_update_valency_data" time="28.761"><error type="selenium.common.exceptions.TimeoutException" message="Message: &#10;Stacktrace:&#10;#0 0x608065ec33ea &lt;unknown&gt;&#10;#1 0x6080658c2455 &lt;unknown&gt;&#10;#2 0x608065915146 &lt;unknown&gt;&#10;#3 0x608065915381 &lt;unknown&gt;&#10;#4 0x608065960884 &lt;unknown&gt;&#10;#5 0x60806595da1c &lt;unknown&gt;&#10;#6 0x60806590878f &lt;unknown&gt;&#10;#7 0x608065909551 &lt;unknown&gt;&#10;#8 0x608065e86efb &lt;unknown&gt;&#10;#9 0x608065e89e9d &lt;unknown&gt;&#10;#10 0x608065e73588 &lt;unknown&gt;&#10;#11 0x608065e8aa30 &lt;unknown&gt;&#10;#12 0x608065e5a000 &lt;unknown&gt;&#10;#13 0x608065eb04c8 &lt;unknown&gt;&#10;#14 0x608065eb0698 &lt;unknown&gt;&#10;#15 0x608065ec1e2e &lt;unknown&gt;&#10;#16 0x7de77ca4faa4 &lt;unknown&gt;&#10;#17 0x7de77cadca64 __clone&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_reparsing.py", line 118, in test_update_valency_data
+    waitForXpath(persp_block + input_field, 20, before=2).send_keys(input_text, Keys.ENTER)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x608065ec33ea <unknown>
+#1 0x6080658c2455 <unknown>
+#2 0x608065915146 <unknown>
+#3 0x608065915381 <unknown>
+#4 0x608065960884 <unknown>
+#5 0x60806595da1c <unknown>
+#6 0x60806590878f <unknown>
+#7 0x608065909551 <unknown>
+#8 0x608065e86efb <unknown>
+#9 0x608065e89e9d <unknown>
+#10 0x608065e73588 <unknown>
+#11 0x608065e8aa30 <unknown>
+#12 0x608065e5a000 <unknown>
+#13 0x608065eb04c8 <unknown>
+#14 0x608065eb0698 <unknown>
+#15 0x608065ec1e2e <unknown>
+#16 0x7de77ca4faa4 <unknown>
+#17 0x7de77cadca64 __clone
+
+]]></error><system-out><![CDATA[Screenshot is taken: ./Screenshots/2026_04_21_00_41_52.753918_waitForXpath_chrome.png
+Failed on URL http://localhost:3200/valency
+Failed to find visible xpath: "//div[text() = 'Perspective']/../div[@role = 'combobox']/input[@class = 'search']"
+]]></system-out></testcase><testcase classname="test_parser_sah" name="test_create_dictionary" time="26.704"></testcase><testcase classname="test_parser_sah" name="test_dictionary_open_created" time="13.300"></testcase><testcase classname="test_parser_sah" name="test_open_text_markup" time="2.281"></testcase><testcase classname="test_parser_sah" name="test_text_markup_word_01" time="0.225"><failure type="builtins.AssertionError" message="'N,nom,cop,aor,p3,sg' not found in 'gr: N,nom'"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 121, in test_text_markup_word_01
+    assert_in('N,nom,cop,aor,p3,sg', waitForXpath("//span[text() = 'gr: ']/..").text)
+  File "/usr/lib/python3.10/unittest/case.py", line 1112, in assertIn
+    self.fail(self._formatMessage(msg, standardMsg))
+  File "/usr/lib/python3.10/unittest/case.py", line 675, in fail
+    raise self.failureException(msg)
+AssertionError: 'N,nom,cop,aor,p3,sg' not found in 'gr: N,nom'
+]]></failure></testcase><testcase classname="test_parser_sah" name="test_user_defined_variant_dialog" time="0.161"><failure type="builtins.AssertionError" message="'N,nom,cop,aor,p3,sg' != 'N,nom'&#10;- N,nom,cop,aor,p3,sg&#10;+ N,nom&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 135, in test_user_defined_variant_dialog
+    assert_equal(gr_variant_01, value)
+  File "/usr/lib/python3.10/unittest/case.py", line 845, in assertEqual
+    assertion_func(first, second, msg=msg)
+  File "/usr/lib/python3.10/unittest/case.py", line 1226, in assertMultiLineEqual
+    self.fail(self._formatMessage(msg, standardMsg))
+  File "/usr/lib/python3.10/unittest/case.py", line 675, in fail
+    raise self.failureException(msg)
+AssertionError: 'N,nom,cop,aor,p3,sg' != 'N,nom'
+- N,nom,cop,aor,p3,sg
++ N,nom
+
+]]></failure></testcase><testcase classname="test_parser_sah" name="test_variant_edition" time="0.013"><failure type="builtins.AssertionError" message="'N,nom,cop,aor,p3,sg' != 'N,nom'&#10;- N,nom,cop,aor,p3,sg&#10;+ N,nom&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 140, in test_variant_edition
+    assert_equal(gr_variant_01, value)
+  File "/usr/lib/python3.10/unittest/case.py", line 845, in assertEqual
+    assertion_func(first, second, msg=msg)
+  File "/usr/lib/python3.10/unittest/case.py", line 1226, in assertMultiLineEqual
+    self.fail(self._formatMessage(msg, standardMsg))
+  File "/usr/lib/python3.10/unittest/case.py", line 675, in fail
+    raise self.failureException(msg)
+AssertionError: 'N,nom,cop,aor,p3,sg' != 'N,nom'
+- N,nom,cop,aor,p3,sg
++ N,nom
+
+]]></failure></testcase><testcase classname="test_parser_sah" name="test_discard_markup" time="1.050"><error type="selenium.common.exceptions.ElementClickInterceptedException" message='Message: element click intercepted: Element &lt;button class="ui button lingvo-button-basic-black"&gt;...&lt;/button&gt; is not clickable at point (1813, 853). Other element would receive the click: &lt;div class="ui page modals dimmer transition visible active" style="display: flex !important;"&gt;...&lt;/div&gt;&#10;  (Session info: chrome=147.0.7727.101)&#10;Stacktrace:&#10;#0 0x590a54c9e3ea &lt;unknown&gt;&#10;#1 0x590a5469d455 &lt;unknown&gt;&#10;#2 0x590a546f73fb &lt;unknown&gt;&#10;#3 0x590a546f5032 &lt;unknown&gt;&#10;#4 0x590a546f2579 &lt;unknown&gt;&#10;#5 0x590a546f1677 &lt;unknown&gt;&#10;#6 0x590a546e5682 &lt;unknown&gt;&#10;#7 0x590a546e4fc7 &lt;unknown&gt;&#10;#8 0x590a54738a1c &lt;unknown&gt;&#10;#9 0x590a546e378f &lt;unknown&gt;&#10;#10 0x590a546e4551 &lt;unknown&gt;&#10;#11 0x590a54c61efb &lt;unknown&gt;&#10;#12 0x590a54c64e9d &lt;unknown&gt;&#10;#13 0x590a54c4e588 &lt;unknown&gt;&#10;#14 0x590a54c65a30 &lt;unknown&gt;&#10;#15 0x590a54c35000 &lt;unknown&gt;&#10;#16 0x590a54c8b4c8 &lt;unknown&gt;&#10;#17 0x590a54c8b698 &lt;unknown&gt;&#10;#18 0x590a54c9ce2e &lt;unknown&gt;&#10;#19 0x750b40753aa4 &lt;unknown&gt;&#10;#20 0x750b407e0a64 __clone&#10;'><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 161, in test_discard_markup
+    click_button_in_dialog("Close")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 247, in click_button_in_dialog
+    wait_visible_click(xpath)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 126, in f_click
+    element.click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <button class="ui button lingvo-button-basic-black">...</button> is not clickable at point (1813, 853). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x590a54c9e3ea <unknown>
+#1 0x590a5469d455 <unknown>
+#2 0x590a546f73fb <unknown>
+#3 0x590a546f5032 <unknown>
+#4 0x590a546f2579 <unknown>
+#5 0x590a546f1677 <unknown>
+#6 0x590a546e5682 <unknown>
+#7 0x590a546e4fc7 <unknown>
+#8 0x590a54738a1c <unknown>
+#9 0x590a546e378f <unknown>
+#10 0x590a546e4551 <unknown>
+#11 0x590a54c61efb <unknown>
+#12 0x590a54c64e9d <unknown>
+#13 0x590a54c4e588 <unknown>
+#14 0x590a54c65a30 <unknown>
+#15 0x590a54c35000 <unknown>
+#16 0x590a54c8b4c8 <unknown>
+#17 0x590a54c8b698 <unknown>
+#18 0x590a54c9ce2e <unknown>
+#19 0x750b40753aa4 <unknown>
+#20 0x750b407e0a64 __clone
+
+]]></error></testcase><testcase classname="test_parser_sah" name="test_save_markup" time="1.086"><error type="selenium.common.exceptions.ElementClickInterceptedException" message='Message: element click intercepted: Element &lt;i class="lingvo-icon lingvo-icon_table2"&gt;&lt;/i&gt; is not clickable at point (597, 657). Other element would receive the click: &lt;div class="ui page modals dimmer transition visible active" style="display: flex !important;"&gt;...&lt;/div&gt;&#10;  (Session info: chrome=147.0.7727.101)&#10;Stacktrace:&#10;#0 0x590a54c9e3ea &lt;unknown&gt;&#10;#1 0x590a5469d455 &lt;unknown&gt;&#10;#2 0x590a546f73fb &lt;unknown&gt;&#10;#3 0x590a546f5032 &lt;unknown&gt;&#10;#4 0x590a546f2579 &lt;unknown&gt;&#10;#5 0x590a546f1677 &lt;unknown&gt;&#10;#6 0x590a546e5682 &lt;unknown&gt;&#10;#7 0x590a546e4fc7 &lt;unknown&gt;&#10;#8 0x590a54738a1c &lt;unknown&gt;&#10;#9 0x590a546e378f &lt;unknown&gt;&#10;#10 0x590a546e4551 &lt;unknown&gt;&#10;#11 0x590a54c61efb &lt;unknown&gt;&#10;#12 0x590a54c64e9d &lt;unknown&gt;&#10;#13 0x590a54c4e588 &lt;unknown&gt;&#10;#14 0x590a54c65a30 &lt;unknown&gt;&#10;#15 0x590a54c35000 &lt;unknown&gt;&#10;#16 0x590a54c8b4c8 &lt;unknown&gt;&#10;#17 0x590a54c8b698 &lt;unknown&gt;&#10;#18 0x590a54c9ce2e &lt;unknown&gt;&#10;#19 0x750b40753aa4 &lt;unknown&gt;&#10;#20 0x750b407e0a64 __clone&#10;'><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 167, in test_save_markup
+    waitForXpath("//button[text() = '" + parser_name + "']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]").click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <i class="lingvo-icon lingvo-icon_table2"></i> is not clickable at point (597, 657). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x590a54c9e3ea <unknown>
+#1 0x590a5469d455 <unknown>
+#2 0x590a546f73fb <unknown>
+#3 0x590a546f5032 <unknown>
+#4 0x590a546f2579 <unknown>
+#5 0x590a546f1677 <unknown>
+#6 0x590a546e5682 <unknown>
+#7 0x590a546e4fc7 <unknown>
+#8 0x590a54738a1c <unknown>
+#9 0x590a546e378f <unknown>
+#10 0x590a546e4551 <unknown>
+#11 0x590a54c61efb <unknown>
+#12 0x590a54c64e9d <unknown>
+#13 0x590a54c4e588 <unknown>
+#14 0x590a54c65a30 <unknown>
+#15 0x590a54c35000 <unknown>
+#16 0x590a54c8b4c8 <unknown>
+#17 0x590a54c8b698 <unknown>
+#18 0x590a54c9ce2e <unknown>
+#19 0x750b40753aa4 <unknown>
+#20 0x750b407e0a64 __clone
+
+]]></error></testcase><testcase classname="test_parser_sah" name="test_delete_created_dictionary" time="1.116"><error type="selenium.common.exceptions.ElementClickInterceptedException" message='Message: element click intercepted: Element &lt;span class="lingvodoc-logo"&gt;...&lt;/span&gt; is not clickable at point (452, 30). Other element would receive the click: &lt;div class="ui page modals dimmer transition visible active" style="display: flex !important;"&gt;...&lt;/div&gt;&#10;  (Session info: chrome=147.0.7727.101)&#10;Stacktrace:&#10;#0 0x590a54c9e3ea &lt;unknown&gt;&#10;#1 0x590a5469d455 &lt;unknown&gt;&#10;#2 0x590a546f73fb &lt;unknown&gt;&#10;#3 0x590a546f5032 &lt;unknown&gt;&#10;#4 0x590a546f2579 &lt;unknown&gt;&#10;#5 0x590a546f1677 &lt;unknown&gt;&#10;#6 0x590a546e5682 &lt;unknown&gt;&#10;#7 0x590a546e4fc7 &lt;unknown&gt;&#10;#8 0x590a54738a1c &lt;unknown&gt;&#10;#9 0x590a546e378f &lt;unknown&gt;&#10;#10 0x590a546e4551 &lt;unknown&gt;&#10;#11 0x590a54c61efb &lt;unknown&gt;&#10;#12 0x590a54c64e9d &lt;unknown&gt;&#10;#13 0x590a54c4e588 &lt;unknown&gt;&#10;#14 0x590a54c65a30 &lt;unknown&gt;&#10;#15 0x590a54c35000 &lt;unknown&gt;&#10;#16 0x590a54c8b4c8 &lt;unknown&gt;&#10;#17 0x590a54c8b698 &lt;unknown&gt;&#10;#18 0x590a54c9ce2e &lt;unknown&gt;&#10;#19 0x750b40753aa4 &lt;unknown&gt;&#10;#20 0x750b407e0a64 __clone&#10;'><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 192, in test_delete_created_dictionary
+    delete_dictionary(dictionary_name)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 271, in delete_dictionary
+    open_initial_page()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 218, in open_initial_page
+    waitForXpath("//span[text() = 'Lingvodoc 3.0']", 10).click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <span class="lingvodoc-logo">...</span> is not clickable at point (452, 30). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x590a54c9e3ea <unknown>
+#1 0x590a5469d455 <unknown>
+#2 0x590a546f73fb <unknown>
+#3 0x590a546f5032 <unknown>
+#4 0x590a546f2579 <unknown>
+#5 0x590a546f1677 <unknown>
+#6 0x590a546e5682 <unknown>
+#7 0x590a546e4fc7 <unknown>
+#8 0x590a54738a1c <unknown>
+#9 0x590a546e378f <unknown>
+#10 0x590a546e4551 <unknown>
+#11 0x590a54c61efb <unknown>
+#12 0x590a54c64e9d <unknown>
+#13 0x590a54c4e588 <unknown>
+#14 0x590a54c65a30 <unknown>
+#15 0x590a54c35000 <unknown>
+#16 0x590a54c8b4c8 <unknown>
+#17 0x590a54c8b698 <unknown>
+#18 0x590a54c9ce2e <unknown>
+#19 0x750b40753aa4 <unknown>
+#20 0x750b407e0a64 __clone
+
+]]></error></testcase><testcase classname="test_parser_tat" name="test_create_dictionary" time="19.184"></testcase><testcase classname="test_parser_tat" name="test_dictionary_open_created" time="21.352"></testcase><testcase classname="test_parser_tat" name="test_text_markup_navigation" time="8.069"></testcase><testcase classname="test_parser_tat" name="test_close_markup_dialog" time="0.087"></testcase><testcase classname="test_parser_tat" name="test_delete_created_dictionary" time="11.783"></testcase></testsuite>
