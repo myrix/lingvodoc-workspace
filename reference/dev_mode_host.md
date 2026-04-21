@@ -55,6 +55,14 @@ pserve development.ini
 
 Serves on `localhost:6543`.
 
+**Don't capture pserve stdout/stderr to a file.** For interactive use let it go to the terminal; for background/daemon use redirect to `/dev/null`:
+
+```bash
+pserve development.ini > /dev/null 2>&1 &
+```
+
+Backend log output is already captured by Pyramid's `[handler_filelog]` in `development.ini` — a `RotatingFileHandler` writing `pyramid.log` (`.1`, `.2`, …) capped at 16 MB × 8 = ~144 MB. That's the authoritative source for backend logs. Capturing pserve's stdout/stderr to a file additionally just accumulates a duplicate stream without rotation, which grows to multi-GB in long-running sessions (hit empirically: 4.1 GB during one Selenium baseline — see [plans/2026_04_20_test_suite_revival/acceptance.md §Baseline 4](../plans/2026_04_20_test_suite_revival/acceptance.md)). Stdout/stderr are for terminals, not persistent storage.
+
 ## Frontend — Node.js 14 + npm
 
 Pin Node.js to **14**. On host, `nvm use 14` (install nvm via the upstream install script if missing). In the container, the same (nvm script in `~/`, `nvm install 14 && nvm use 14`) — `~/.nvm/` lives on the home filesystem so it persists.

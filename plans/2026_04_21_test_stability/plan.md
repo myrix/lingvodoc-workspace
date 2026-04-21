@@ -1,0 +1,199 @@
+# Lingvodoc test-suite stability investigation
+
+**Concise, actionable plan. For tradeoffs and decision rationale, see [rationale.md](rationale.md). Verification records as chunks are exercised: `acceptance.md` (to be added when first chunk lands).**
+
+**Chunk status convention** (three states):
+
+- `(draft)` suffix → chunk is under discussion; design may still change.
+- no marker → finalized in plan, not yet executed AND verified.
+- `✅` suffix → executed AND its acceptance bar exercised; verification recorded in acceptance.md.
+
+## Context
+
+The test-suite revival effort ([plans/2026_04_20_test_suite_revival/](../2026_04_20_test_suite_revival/)) landed a usable regression bar for Keto Chunk 11's shadow-mode comparison, but surfaced a residual chromedriver flakiness problem that the revival plan explicitly punted on:
+
+- **Baseline 3 → Baseline 4** (no meaningful code change): pass count dropped 241 → 222.
+- `MaxRetryError` cascades: 15 tests in B3 (2 files hit), 26 tests in B4 (3 different files hit) — i.e., chromedriver dies mid-run, different files affected each run, ~±20 run-to-run variance.
+- `init: true` (tini as PID 1, workspace `e684fda`) **fixed zombie accumulation** (2200+ → 5 post-run) but was **necessary-not-sufficient** — Chrome itself still crashes sporadically during multi-hour runs.
+
+See [../2026_04_20_test_suite_revival/acceptance.md §Baseline 4](../2026_04_20_test_suite_revival/acceptance.md) for the full observed pattern. The revival plan closed this out as "Optional future work (NOT blocking Keto)" because the noise floor (±25 tests) is documented and the Keto signal threshold (40+ tests) sits outside it.
+
+This plan picks that thread up as a **separate, parallel workstream**. It is explicitly NOT on the Keto critical path.
+
+## Goal
+
+Reduce chromedriver flakiness to a small single-digit noise floor so future regression work (Keto Chunk 11 and beyond) doesn't spend cycles distinguishing real regressions from Chrome/chromedriver hiccups. Concretely:
+
+- Characterise the failure mode — is it Chrome renderer OOM, chromedriver socket timeout, /dev/shm exhaustion under an unmeasured corner case, host X11 server hiccup, something else?
+- Apply a targeted fix or mitigations (per-test driver, resource tuning, config flag).
+- Re-baseline and show the `MaxRetryError` cluster reduced (target: < 5 per full run).
+
+## Scope
+
+- **In:** Diagnostic instrumentation (chromedriver + Chrome debug logs); isolated parallel backend/frontend to avoid blocking the main Keto workstream; targeted repro loop on a single flaky file; fix candidate A/B testing; updated config.py (Selenium service_args, Chrome flags) once a fix is validated.
+- **Out:** Port to pytest. Test-content fixes (those were the revival plan's scope). Running multi-hour baselines just to confirm noise variance — that's already documented. Changes to the shared DB, seed dump, or Pyramid backend code (see "Isolation strategy" below).
+
+## Connection to the Keto migration and revival plans
+
+- The **revival plan** ([plans/2026_04_20_test_suite_revival/](../2026_04_20_test_suite_revival/)) is complete (all 8 chunks ✅). This plan picks up its deferred "Optional future work" section from Baseline 3 §Regressions and Baseline 4 §Optional future work. Do not duplicate the fixes it already landed (shm_size 4GB, init: true, nose1 shim, setup.py develop, etc.) — those remain in place. Reference, don't re-plan.
+- The **Keto plan** ([plans/2026_04_14_keto_permissions/plan.md](../2026_04_14_keto_permissions/plan.md)) owns Chunks 8+. This stability work MUST NOT touch the backend source tree that Keto Chunk 8 edits, because `python setup.py develop` makes any backend edit visible to the running pserve mid-run. That's the entire reason for the isolation strategy below.
+
+## Isolation strategy
+
+Run a **second, parallel backend + frontend stack** dedicated to chromedriver investigation, alongside the main (Keto-development-hosting) stack. The second stack is what exercises the flakiness; the main stack keeps serving Keto Chunk 8 work unchanged.
+
+### Backend — separate source tree via git worktree
+
+- `git worktree add /tmp/lingvodoc-stable <pre-keto-ref>` from the lingvodoc repo.
+- Fresh venv at `~/.local/lingvodoc-stable-venv/` (independent from the main `~/.local/lingvodoc-venv/`).
+- `cd /tmp/lingvodoc-stable && ~/.local/lingvodoc-stable-venv/bin/python setup.py develop`.
+- Modify `development.ini` in that tree to listen on `:6643` (not `:6543`).
+- Launch: `~/.local/lingvodoc-stable-venv/bin/pserve development.ini > /dev/null 2>&1 &` (per the stdout/stderr discipline in [reference/dev_mode_host.md](../../reference/dev_mode_host.md) §Launch backend).
+
+**DB is shared** with the main stack — `lingvodoc` database in the single Postgres instance. The test suite's operations are read-mostly on seeded data; the small subset that writes (task creation, dictionary creation) is safe to interleave across two backends since each row gets an independent ID. If contention shows up, fall back to a second DB (`lingvodoc_stable`) seeded from the same dump — more work, deferred until needed.
+
+### Frontend — second instance on same source
+
+- `cd lingvodoc-react && PROD=http://localhost:6643 PORT=3300 npm start` — second Node dev server on `:3300` pointing at the second backend.
+- No separate clone of `lingvodoc-react` needed: Keto work doesn't touch the frontend source, so both stacks can share one working tree.
+- **Why 3300 (not 3201):** `lingvodoc-react/webpack/server.js` listens on `port+1` when `HTTPS_CRT` is set (HTTPS twin of the HTTP port). With the main stack on `PORT=3200`, port 3201 is the reserved HTTPS slot. We don't activate HTTPS in dev mode, so 3201 would work today, but using 3300 dodges the latent conflict and mirrors the backend's `6543 → 6643` (+100) convention.
+
+### Test invocation targeted at the stability stack
+
+```bash
+cd lingvodoc-tests/frontend
+HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3300 SELENIUM_BROWSER=chrome \
+  /home/myrix/.local/lingvodoc-tests-venv/bin/nosetests \
+  --nocapture --nologcapture tests/<target>.py
+```
+
+(Test venv is unchanged — shared with the main stack. Only backend + frontend are duplicated.)
+
+---
+
+## Chunk 1: Stand up the parallel stack (draft)
+
+**Goal:** working second backend on `:6643` + second frontend on `:3201`, both serving requests against the shared DB. No test-related work yet — pure provisioning.
+
+### Steps
+
+1. Create worktree: `git -C /home/myrix/claude-code/lingvodoc/workspace/lingvodoc worktree add /tmp/lingvodoc-stable <pre-keto-ref>`. Pre-Keto ref is the lingvodoc commit that was Baseline 3's state (`288d838f` per revival acceptance.md §Baseline 1+2+3) — picks up no Keto-branch changes.
+2. Fresh venv: `python3.10 -m venv ~/.local/lingvodoc-stable-venv`.
+3. Install deps + develop into it: `pip install -r /tmp/lingvodoc-stable/server-requirements-1.txt && pip install -r /tmp/lingvodoc-stable/server-requirements-final.txt && cd /tmp/lingvodoc-stable && ~/.local/lingvodoc-stable-venv/bin/python setup.py develop`.
+4. Copy `/tmp/lingvodoc-stable/development.ini`'s `[server:main]` port 6543 → 6643. Leave everything else (DB URL, Redis, logging paths) identical — the logs will mix with the main stack's `pyramid.log`, which is fine for this purpose (not investigating backend-side state).
+5. Launch: `cd /tmp/lingvodoc-stable && ~/.local/lingvodoc-stable-venv/bin/pserve development.ini > /dev/null 2>&1 &`.
+6. Frontend: `cd lingvodoc-react && PROD=http://localhost:6643 PORT=3300 npm start > /dev/null 2>&1 &`.
+
+### Acceptance
+
+- `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:6643/` → 200.
+- `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3300/` → 200.
+- Main stack (`:6543` + `:3200`) continues to respond (not inadvertently broken).
+- Test invocation against `:3300` runs `test_default_page.py` through to `OK` — proves the end-to-end path is wired.
+
+---
+
+## Chunk 2: Enable chromedriver + Chrome debug logging (draft)
+
+**Goal:** add diagnostic instrumentation to `lingvodoc-tests/frontend/config/config.py` so the next flake run leaves actionable artifacts behind. Keep the logging OFF by default (noisy + slow); gate on an env var so developers can `DEBUG_WEBDRIVER=1 nosetests …`.
+
+### Approach
+
+In `config.py`'s webdriver instantiation:
+
+- **chromedriver service args**: `--log-path=/tmp/chromedriver.log --log-level=DEBUG --verbose`. Captures chromedriver's side of the socket conversation with Chrome — invaluable when a session dies with `MaxRetryError`.
+- **Chrome flags**: `--enable-logging --v=1 --log-file=/tmp/chrome.log`. Captures Chrome's internal process logs (renderer crash details, OOM notifications, /dev/shm saturation).
+- **Post-test dump**: on test failure, copy both log tails (last 500 lines) into the xunit report's stderr stream so acceptance.md entries can reference the crash context directly.
+
+### Acceptance
+
+- A deliberate crash repro (e.g., kill Chrome mid-test via `pkill chrome`) produces useful entries in both log files.
+- Full-suite run with `DEBUG_WEBDRIVER=1` completes without meaningful slowdown (< 10% overhead).
+- Config change is env-gated — non-debug runs behave exactly as before.
+
+---
+
+## Chunk 3: Build a repro loop on a known-flaky file (draft)
+
+**Goal:** get a reasonably fast, reasonably reliable reproduction of the `MaxRetryError` cluster. Without a repro, the fix is a dart throw.
+
+### Approach
+
+- Pick a file that cascaded in Baseline 4 but not Baseline 3: `test_localization.py` is a candidate (it cascaded in B4, didn't in B3; large surface, long running time per test).
+- Loop: `for i in $(seq 1 20); do nosetests tests/test_localization.py --xunit-file=/tmp/loop-$i.xml; done`. Wall time ~40-80 min.
+- Categorise each run: (a) clean pass, (b) one-off assertion failures (content), (c) `MaxRetryError` cascade. The cascade rate IS the stability signal.
+- If the cascade rate on a single file is too low to repro in < 20 runs, try: alternating files; loading multiple files to exhaust /dev/shm or heap; running with reduced `shm_size` (temporarily) to force the corner case.
+
+### Acceptance
+
+- A command or short script that produces a `MaxRetryError` cascade with ≥ 30% reliability in ≤ 20 minutes wall time.
+- Diagnostic logs (Chunk 2) captured around at least 3 independent cascades for pattern matching.
+- If no repro found: document the search in acceptance.md, pivot to observational-only approach (Chunk 4 runs against the raw flake rate of full baselines).
+
+---
+
+## Chunk 4: Diagnose + fix (draft)
+
+**Goal:** identify the dominant cause and apply a fix. Shape depends entirely on what Chunks 2+3 reveal; this chunk is deliberately shaped-by-findings.
+
+### Candidate hypotheses (to be validated or ruled out)
+
+1. **Chrome renderer OOM**: Chrome process (not chromedriver) dies from memory pressure. Symptom: `dmesg | grep -i killed` shows Chrome in OOM log; Chrome log shows `renderer process crashed` before chromedriver sees the session close. Fix: per-test driver (teardown/rebuild around cascade-prone files) OR memory-limit Chrome via container-level cgroup.
+2. **Chromedriver HTTP socket timeout under load**: chromedriver's internal HTTP listener gets wedged during long blocking operations (heavy DOM interactions). Symptom: chromedriver log shows a slow `GET /session/.../element` return followed by abrupt closure. Fix: bump chromedriver's request timeout via `service_args` (e.g., `--readable-timeout`) or move to per-test sessions.
+3. **/dev/shm ceiling corner case**: 4 GB shm is usually plenty, but certain tests push it. Symptom: `/dev/shm` hits > 3.5 GB in a failing test. Fix: per-test driver OR `--disable-dev-shm-usage` Chrome flag (uses /tmp instead — slower but unbounded).
+4. **X11 forwarding race**: headless runs shouldn't hit X11 at all, but the code path around `DISPLAY=:1` might still try. Symptom: host X11 log shows connection errors around crash times. Fix: unset `DISPLAY` when `HEADLESS=1`.
+5. **Nothing systematic — genuine random hardware/kernel flake**: no signal in logs. Fix: per-test driver (cascade radius 1) + accept the residual as noise floor.
+
+### Per-candidate validation
+
+For each plausible hypothesis based on logs:
+
+1. Apply targeted mitigation (specific flag or config change).
+2. Re-run Chunk 3's repro loop.
+3. Compare cascade rate; keep fix only if rate drops substantially.
+4. Document in acceptance.md with before/after numbers and the mechanism.
+
+### Acceptance
+
+- A named, validated fix applied to `lingvodoc-tests/frontend/config/config.py` (or to `.devcontainer/` infrastructure).
+- Cascade rate on the repro loop drops to ≤ 10% of Chunk 3's baseline.
+- Full-suite run's `MaxRetryError` count drops to < 5 (vs 15-26 in Baselines 3-4).
+
+---
+
+## Chunk 5: Teardown + integration (draft)
+
+**Goal:** land the fix permanently; tear down the parallel stack; update the revival plan's Baseline 4 entry to note the resolution.
+
+### Steps
+
+1. Merge validated `config.py` changes into the test repo's main working tree.
+2. Run ONE full baseline against the main stack (`:6543` + `:3200`) for confirmation: numbers in the stable 220-245 band, `MaxRetryError` count < 5.
+3. `git worktree remove /tmp/lingvodoc-stable`; kill the stable-venv pserve and port 3300 frontend.
+4. Optionally delete `~/.local/lingvodoc-stable-venv/` if it's no longer useful. Keep if a second stack is still handy for other purposes.
+5. Update [../2026_04_20_test_suite_revival/acceptance.md](../2026_04_20_test_suite_revival/acceptance.md) §Baseline 4 §Optional future work with a note pointing here: "resolved; see plans/2026_04_21_test_stability/".
+6. Archive the confirmation run as `baselines/post-stability-fix-results.xml` under the revival plan dir (that's where all baselines live).
+
+### Acceptance
+
+- `lingvodoc-tests/frontend/config/config.py` in main branch has the fix.
+- Confirmation baseline XML archived; numbers documented in this plan's acceptance.md and cross-referenced from revival acceptance.md.
+- Parallel stack torn down; no stale processes on `:6643` or `:3300`.
+
+---
+
+## Files added by this plan
+
+- `plans/2026_04_21_test_stability/{plan.md, rationale.md, acceptance.md}` — this plan.
+
+## Files modified by this plan
+
+In **lingvodoc-tests** repo:
+- `frontend/config/config.py` — env-gated debug logging (Chunk 2), validated flake fix (Chunk 4).
+
+In the **workspace** repo (possibly):
+- `.devcontainer/docker-compose.yml` or a new init.d recipe — IF Chunk 4 lands a container-level fix (e.g., cgroup memory cap, additional tmpfs). Not guaranteed.
+
+In the **revival plan**:
+- `plans/2026_04_20_test_suite_revival/acceptance.md` §Baseline 4 — cross-reference note on resolution.
+- `plans/2026_04_20_test_suite_revival/baselines/post-stability-fix-results.xml` — confirmation baseline.
