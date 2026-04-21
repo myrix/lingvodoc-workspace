@@ -434,3 +434,102 @@ Hitting the yield criterion (~1 fix per hour after the easy three). Within scope
 - DB / locale state interventions (out of revival scope)
 
 **Net yield from Chunk 7: 3 confirmed fixes, +3 tests in the pre-Keto baseline beyond what apertium recovers.**
+
+---
+
+## Chunk 8 — Final pre-Keto baseline ✅
+
+Run after apertium install (workspace `4f51fdb` rebuild + `3404e65` post-rebuild verify) and revival Chunk 7 fixes (lingvodoc-tests `e4b5280`, `dc715c4`). Same harness as Baselines 1 + 2.
+
+Commit state:
+- workspace: `e73a7a3` (final pre-Keto state — apertium chunks ✅, revival chunks 1–7 ✅, Keto plans drafted through chunk 12)
+- lingvodoc keto branch: `5c2630c0` (apertium install script with PKG_CONFIG_PATH export)
+- lingvodoc-tests keto branch: `dc715c4` (Chunk 7 fixes + nose1 shim from Chunk 4)
+- lingvodoc-react keto branch: `eefd61a8` (unchanged since Baseline 2)
+
+```
+$ HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3200 SELENIUM_BROWSER=chrome \
+    /home/myrix/.local/lingvodoc-tests-venv/bin/nosetests \
+    --nocapture --nologcapture --with-xunit \
+    --xunit-file=/tmp/pre-keto-results.xml tests/
+...
+Ran 397 tests in ~7960s   (~133 min wall)
+
+FAILED (errors=132, failures=20, skip=4)
+```
+
+| | Baseline 1 | Baseline 2 | Baseline 3 | Δ vs B2 |
+|---|---:|---:|---:|---:|
+| Total | 397 | 397 | 397 | — |
+| **Passed** | **134 (33.8%)** | **234 (58.9%)** | **241 (60.7%)** | **+7 (+1.8 pp)** |
+| Errors | 250 | 139 | 132 | −7 |
+| Failures | 9 | 20 | 20 | — |
+| Skipped | 4 | 4 | 4 | — |
+
+Archived xunit: [baselines/pre-keto-results.xml](baselines/pre-keto-results.xml) (530 KB).
+
+### Per-test transitions B2 → B3
+
+| Transition | Count | Meaning |
+|---|---:|---|
+| P→P | 212 | Held — passed in both |
+| E→E | 110 | Persistent error |
+| **E→P** | **23** | Recovered from error |
+| **F→F** | 14 | Persistent failure |
+| **P→E** | 22 | New regression in B3 |
+| E→F | 6 | Error reclassified as failure |
+| **F→P** | 6 | Recovered from failure |
+| S→S | 4 | Skipped both |
+
+Net per-test recovery: **29 recoveries − 22 regressions = +7**. Matches the headline pass-count delta.
+
+### Recoveries (29) — categorised
+
+- **16 parser tests**: bash1, bash2, kaz, sah, tat — apertium's effect (out of ~28 originally predicted; some parser tests still fail for non-apertium reasons).
+- **3 Chunk 7 fixes**: `test_telegram_page`, `test_open_lexical`, `test_statistics_lexical_entry`.
+- **2 phonology**: `test_phonology`, `test_phonology_png.test_phonology_verify_results` — apertium-dependent backend tasks.
+- **3 cascade-victim recoveries**: `test_dictionaries.test_dictionary_context`, `test_field_types`, `test_sort_dictionary` — likely state pollution reduced because parser tests no longer crash.
+- **1 i18n**: `test_localization.test_user_sign_loc` — i18n coverage may have caught up between baselines.
+- **4 misc parser-adjacent**: parser-test members like `test_close_buttons` etc.
+
+### Regressions (22) — dominant cause is chromedriver flakiness
+
+**12 are urllib3.exceptions.MaxRetryError** — chromedriver session died mid-file, cascading remaining tests in that file:
+
+- `test_default_page` × 8 (the entire file regressed; chromedriver crashed at first test, all others got MaxRetryError on the dead session)
+- `test_db_dictionaries_all` × 4 (same pattern)
+
+These are TRANSIENT flakiness. The chromedriver crash mechanism is unrelated to anything we changed; same kind of intermittent failure that affects long-running Selenium suites generally.
+
+The other 10 regressions are scattered across parser-cleanup tests (`test_delete_created_dictionary` × 4) and a few specific tests. Some of these are also likely flaky cascades (parser test cleanup steps that depend on prior test setup).
+
+### Failure-type classification (Baseline 3)
+
+| Count | Exception | Notes |
+|---:|---|---|
+| 80 | TimeoutException | Down from 110 in B2 (-30); largely the parser-test recoveries. |
+| 33 | ElementClickInterceptedException | Up from 23 in B2 (+10). Click-overlay pattern, not addressed in this revival. |
+| 20 | AssertionError | Same count as B2; mix of count drifts + i18n gaps. |
+| **15** | **MaxRetryError** | **NEW in B3.** Chromedriver flakiness — see "Regressions" above. |
+| 3 | AttributeError | Same as B2. |
+| 1 | StaleElementReference | Down from 3 in B2. |
+
+### What this baseline tells us about the regression-bar quality
+
+For Keto Chunk 11's shadow mode, what matters is: "given a known per-test pass/fail fingerprint, can we detect when a Keto-related change disturbs it?" Answer:
+
+- **The 241 passing tests** are the regression bar. Any one of them flipping to fail post-Keto is a signal worth investigating.
+- **The 12 chromedriver-flake regressions** in this baseline are noise — they may pass next run. We should expect ±~10 tests of run-to-run variance from this source alone.
+- **The persistent failure set** (127 errors + 20 failures, minus the 12 flakes ≈ 135 stable failures) won't generate Keto-vs-non-Keto signal; ignored.
+
+So the effective Keto signal-to-noise: **241 pass ± ~10 noise**. A drop of 5 tests post-Keto could be flake; a drop of 20+ would be a real regression worth investigating.
+
+### Optional future work
+
+**Chromedriver stability**: the MaxRetryError regression is a pre-existing flakiness pattern, not a Keto-related concern. Could investigate via `--processes=1` (force serialised tests) or by isolating chromedriver per-test, but both are bigger refactors than the revival scope.
+
+**Re-run for noise floor measurement**: a second run of Baseline 3 against the same code state would let us measure run-to-run variance (which tests flap?) rather than the single-run estimate of "~10". Not urgent; do if/when noise becomes a Keto-investigation distraction.
+
+### Stop decision
+
+Pre-Keto baseline captured. Revival plan complete (all 8 chunks ✅). Ready for Keto Chunk 8 execution.

@@ -259,7 +259,7 @@ Each stop decision is documented in `acceptance.md`.
 
 ---
 
-## Chunk 8: Final pre-Keto baseline
+## Chunk 8: Final pre-Keto baseline ✅
 
 **Goal:** the definitive measuring-stick baseline for Keto Chunk 11's shadow-mode comparison.
 
