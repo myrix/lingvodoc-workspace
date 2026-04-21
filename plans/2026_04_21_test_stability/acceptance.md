@@ -117,3 +117,68 @@ Both files overwritten on each new session, so the latest run's artifacts are al
 ### Files modified
 
 - `lingvodoc-tests/frontend/config/config.py` (lines 55–77 region).
+
+---
+
+## Chunk 3 — Build flaky-file repro loop (rung 1: no repro)
+
+Isolated-loop approach (the weakest-load rung on the escalation ladder in [plan.md §Chunk 3](plan.md)) did not reproduce the `MaxRetryError` cascade. Results motivate escalating to rung 2 (full-suite loops).
+
+### Setup
+
+Loop script: `/tmp/stability-loop.sh`. Targets three files that cascaded in Baselines 3 and/or 4:
+
+- `test_localization.py` (11 tests, ~2.5 min; cascaded in B4)
+- `test_db_dictionaries_all.py` (7 tests, ~38s; cascaded in B3 + B4)
+- `test_default_page.py` (8 tests, ~11s; cascaded in B3 + B4)
+
+20 iterations against the stable stack (`:3300` → `:6643` → shared DB), `DEBUG_WEBDRIVER=1`, per-iter xunit + stdout saved, debug logs kept only if a `MaxRetryError` appeared. Wall time: **~70 min** (`2026-04-21 16:09 → 17:20 UTC`; ~209s per iter).
+
+### Result: zero cascades
+
+```
+$ cat /tmp/stability-loop/summary.txt
+START 2026-04-21T16:09:39Z
+iter=01 elapsed=202s total=26 errors=4 failures=5 exit=1
+iter=02 elapsed=200s total=26 errors=4 failures=5 exit=1
+...
+iter=20 elapsed=214s total=26 errors=4 failures=5 exit=1
+END 2026-04-21T17:20:14Z
+
+$ ls /tmp/stability-loop/*chromedriver.log 2>&1
+no matches found
+```
+
+**0/20 iterations hit MaxRetryError.** All debug-log snapshots were discarded per the loop's cleanup rule — nothing to diagnose.
+
+### Per-test outcome stability across 20 iterations
+
+| Class | Count | Notes |
+|---|---:|---|
+| Always-pass | 17 | Deterministic success |
+| Always-bad (same error each run) | 7 | Pure content-level issues: TimeoutException (4: `test_languages_list`, `test_navigation_to_dictionary`, `test_localization_lag`, partial `test_merge_suggestions_loc`), AssertionError (3: `test_create_corpus_loc`, `test_view_dict_loc`, `test_cognate_loc`). i18n coverage + data-drift — not stability signal. |
+| Flaky (mixed P/F/E) | 2 | `test_map_search_loc` (17F/3P), `test_user_sign_loc` (12F/8P). Both i18n tests — likely frontend i18n-timing, not chromedriver. |
+
+The "flakiness" we see here is test-content-level; no chromedriver-level flake appeared. Out of 9 Error/Failure slots per iter, all are deterministic or i18n-timing-flaky, zero are `MaxRetryError`.
+
+### Interpretation
+
+The cascade mechanism **does not trigger** under 20 × (26 tests = ~3.7 min of chromedriver lifetime). In Baseline 3 it hit after ~30+ min of elapsed time; in Baseline 4 after different amounts of elapsed time in different files. So the flake appears to require cumulative state the isolated loop doesn't build up — matching the user's 2026-04-21 observation:
+
+> "if won't be able to catch MaxRetryError with isolated loop, next natural thing could be to run the whole test suite, cause perhaps the bad whatever that is causing the errors on some tests is due to the preceeding tests or preceeding circumstances"
+
+Candidate cumulative factors:
+- chromedriver session count over time (each file creates + tears down one session → leaks in teardown accumulate?)
+- Chrome renderer-process handle count (Chrome maintains a process pool; headless mode may not clean up the way attended mode does)
+- OS-level state: file descriptors, ports in TIME_WAIT, tmpfs fragmentation
+- Cumulative /dev/shm churn (even though /dev/shm usage is low in steady state, allocation patterns over 3h may find a corner case)
+
+None of these can be exercised with a short loop — they need a full baseline's worth of preceding state.
+
+### Decision: escalate to rung 2
+
+Per [plan.md §Chunk 3 Approach bullet 4](plan.md) — drop rung 1, start full-suite loop (`nosetests tests/` end-to-end with DEBUG_WEBDRIVER on). Expected ~2.5–3h per iteration; target 1–3 iterations depending on when (if) a cascade lands.
+
+### Cleanup
+
+20 xunit + stdout files retained in `/tmp/stability-loop/` (1.5 MB total). Cascade-log snapshots: none produced, nothing to archive.
