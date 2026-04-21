@@ -58,6 +58,20 @@ Chunk 4 considers it as a candidate mitigation alongside narrower fixes.
 
 Revival's Baselines 1-4 accumulated significant institutional knowledge (shm_size 4GB fix, init: true fix, nose1 shim, setup.py develop gotcha, ±20 variance observation). Restating it here would duplicate and risk drifting out of sync. Readers of this plan should read the revival acceptance.md first to understand what's already been tried.
 
+## Why prior-art research before diagnosis (Chunk 4)
+
+Chromedriver flakiness in multi-hour CI suites is a category that many teams have hit, debugged, and written up publicly. Before sinking hours into log-reading from our own experiments (Chunks 3+5), it's worth an hour of focused research to benefit from that prior art.
+
+Concretely, the payoffs we expected (and got):
+
+1. **Hypothesis pruning.** Our original Chunk 5 list had five roughly-equal candidates. The research collapsed the hypothesis space: `ProcessSingleton` / user-data-dir collision moved to the front because it specifically matches "cascades emerge only in long runs, fresh driver recovers, short loop doesn't repro" (birthday-paradox surface over 88 files ≫ 3 files × 20). X11 race dropped to near-zero applicability under `HEADLESS=1`. `--single-process` moved to an explicit anti-pattern list.
+2. **Log-signature vocabulary.** Chunk 2 captures verbose chromedriver + Chrome logs, but without knowing what strings diagnose what, grep is a fishing expedition. The research delivered a prioritised signature list (`Failed to create a ProcessSingleton`, `Cannot assign requested address`, `Received signal`, `Check failed:`, `[sessionId]` line absence patterns) that turns Chunk 5's log-dive from open-ended to targeted.
+3. **Anti-pattern awareness.** We came in planning to consider `--disable-dev-shm-usage` and `--single-process`. Research flagged both as cargo-cult/anti-pattern for our specific pattern. Without this pass we might have spent a day A/B-testing either and reached "no improvement, maybe slightly worse."
+
+Cost of the research: one research-agent pass (~3 minutes of wall time, no interactive involvement) while Chunk 3's full-suite loop was burning its own ~2.5h per iteration. Essentially free. Expected value of eliminating even one wrong-direction hypothesis is several hours saved in Chunk 5. Ratio-of-return is excessive enough that this should arguably be default practice for ambiguous systems-debugging plans, not a novel move.
+
+**Kept separate from rationale because findings age differently.** research.md is a 2026-04-21 snapshot of the external knowledge state; plan.md and rationale.md evolve with the work and reflect decisions we actually make. Mixing them would entangle things that should age independently — and a future re-read of the plan shouldn't have to wade through 2000 words of external-world context to follow our decisions.
+
 ## Stop criterion
 
 Pursue this plan to Chunk 4's acceptance bar (cascade rate ≤ 10% of Chunk 3 baseline, full-suite `MaxRetryError` < 5). If after landing a plausible fix the cascade rate is only marginally reduced (e.g., 50% → 40%) and no further hypothesis is well-supported by the Chunk 2 logs, **stop and document the residual as "best-effort; noise floor is what it is"**. The revival plan's ±25 tolerance on Keto Chunk 11 already handles that case; we don't need chromedriver perfection, just a demonstrable improvement.

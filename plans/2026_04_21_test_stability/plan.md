@@ -132,21 +132,45 @@ In `config.py`'s webdriver instantiation:
 
 - A command or short script that produces a `MaxRetryError` cascade with ≥ 30% reliability in ≤ 20 minutes wall time, OR a documented reproducer at a higher load tier (e.g. "1 of every N full-suite runs").
 - Diagnostic logs (Chunk 2) captured around at least 3 independent cascades for pattern matching.
-- If no repro found at any rung: document the search in acceptance.md, pivot to observational-only approach (Chunk 4 runs against the raw flake rate of full baselines; smaller sample size, longer feedback loop, still actionable).
+- If no repro found at any rung: document the search in acceptance.md, pivot to observational-only approach (Chunk 5 runs against the raw flake rate of full baselines; smaller sample size, longer feedback loop, still actionable).
 
 ---
 
-## Chunk 4: Diagnose + fix (draft)
+## Chunk 4: Prior-art web research ✅
 
-**Goal:** identify the dominant cause and apply a fix. Shape depends entirely on what Chunks 2+3 reveal; this chunk is deliberately shaped-by-findings.
+**Goal:** broad, thorough web research pass on chromedriver flakiness in long Selenium runs, done IN PARALLEL with Chunk 3's long-running repro loops. Objective: narrow Chunk 5's hypothesis space before sinking hours into log-reading.
+
+**Why this earns its own chunk:** chromedriver + Chrome flakiness in multi-hour CI suites is one of the most well-trodden paths in Selenium operations, and GitHub issues / Chromium bug tracker / Chrome for Testing changelogs / long-form blog posts from teams with the same problem are mature prior art. An hour of focused research can eliminate whole hypothesis branches that would otherwise consume a day of empirical log-reading. The cost is low (one agent pass); the expected return is disproportionately high. Done as a parallel chunk, not a sequential one — it runs while Chunk 3's full-suite loop burns wall time.
+
+### Approach
+
+Delegated to a general-purpose research agent with the full symptom brief (stack versions, flag set, ruled-out causes, reproduction attempts so far, asked questions). The agent browses GitHub issues (selenium, chromium, puppeteer, seleniumbase), Chromium bug tracker, Chrome for Testing release notes, chromedriver changelogs, Stack Overflow, and long-form blog posts. Output structured as: known-issue matches ranked by fit, fixes-that-worked with applicability, log signatures to grep for, anti-patterns to avoid, deep-cut ideas.
+
+### Acceptance
+
+- Findings written up in [research.md](research.md) (separate file — dense synthesis, point-in-time snapshot; kept distinct from plan/rationale which evolve with the work).
+- [rationale.md §Why prior-art research before diagnosis](rationale.md) explains the expected-return argument.
+- Chunk 5's hypothesis ordering is informed by the research's ranked log signatures.
+
+---
+
+## Chunk 5: Diagnose + fix (draft)
+
+**Goal:** identify the dominant cause and apply a fix. Shape depends entirely on what Chunks 2+3 reveal; this chunk is deliberately shaped-by-findings, and its hypothesis ordering is informed by [research.md](research.md) (Chunk 4's prior-art synthesis).
 
 ### Candidate hypotheses (to be validated or ruled out)
 
-1. **Chrome renderer OOM**: Chrome process (not chromedriver) dies from memory pressure. Symptom: `dmesg | grep -i killed` shows Chrome in OOM log; Chrome log shows `renderer process crashed` before chromedriver sees the session close. Fix: per-test driver (teardown/rebuild around cascade-prone files) OR memory-limit Chrome via container-level cgroup.
-2. **Chromedriver HTTP socket timeout under load**: chromedriver's internal HTTP listener gets wedged during long blocking operations (heavy DOM interactions). Symptom: chromedriver log shows a slow `GET /session/.../element` return followed by abrupt closure. Fix: bump chromedriver's request timeout via `service_args` (e.g., `--readable-timeout`) or move to per-test sessions.
-3. **/dev/shm ceiling corner case**: 4 GB shm is usually plenty, but certain tests push it. Symptom: `/dev/shm` hits > 3.5 GB in a failing test. Fix: per-test driver OR `--disable-dev-shm-usage` Chrome flag (uses /tmp instead — slower but unbounded).
-4. **X11 forwarding race**: headless runs shouldn't hit X11 at all, but the code path around `DISPLAY=:1` might still try. Symptom: host X11 log shows connection errors around crash times. Fix: unset `DISPLAY` when `HEADLESS=1`.
-5. **Nothing systematic — genuine random hardware/kernel flake**: no signal in logs. Fix: per-test driver (cascade radius 1) + accept the residual as noise floor.
+Primary ordering follows [research.md §1 Known-issue matches](research.md) — the post-research fit rankings supersede our original pre-research list below. Most-likely-fit first:
+
+- **ProcessSingleton / user-data-dir collision** (fit 3 known-issue + deep-cut #4): stale `SingletonLock` from a prior file's driver catches the next file's launch under Chrome 131+'s stricter validation. **Single most likely explanation for "cascades only in long runs, fresh driver recovers, 3-file loop doesn't repro"** — birthday-paradox surface scales with file count (88 files, not 3). Log signature: `Failed to create a ProcessSingleton` / `The profile appears to be in use`. Fix: unique `--user-data-dir=/tmp/chrome-<uuid>` per driver + `shutil.rmtree` in `teardown_module`.
+- **FD leak in CDP websockets** (deep-cut #1): `ls /proc/<cd-pid>/fd | wc -l` climbing monotonically during a run, eventually blowing our 1M ulimit. Fix: patch the leak or constrain session count via per-test driver.
+- **Ephemeral-port exhaustion / TIME_WAIT pressure** (fit 4 known-issue + deep-cut #2): `ss -tan state time-wait | wc -l` climbing into thousands. Fix: `net.ipv4.tcp_tw_reuse=1` + urllib3 pool audit.
+- **urllib3 2.x pool-poison regression** (deep-cut #6): one failed command poisons the pool → subsequent commands appear as Connection refused. Fix: pin `urllib3<2.0`.
+- **Legacy `--headless` quirks** (fit 4 known-issue): we pass bare `--headless`; explicit `--headless=new` is what stability work since 2024 targets. Fix: switch to `--headless=new`.
+- **Chrome native crash** (renderer OOM / `Check failed:`): visible as `Received signal` / minidump in `--crash-dumps-dir=/tmp/crashes`. Fix: depends on specific crash; escalate to CfT bug.
+- **Nothing systematic — genuine flake**: no signal across all the above. Fix: per-test driver as mitigation + accept residual as noise floor.
+
+Per-candidate validation steps and the deliberately-deprioritised pre-research list (X11 race, /dev/shm corner case, HTTP-listener wedge) are preserved in [research.md §2–§5](research.md).
 
 ### Per-candidate validation
 
@@ -165,7 +189,7 @@ For each plausible hypothesis based on logs:
 
 ---
 
-## Chunk 5: Teardown + integration (draft)
+## Chunk 6: Teardown + integration (draft)
 
 **Goal:** land the fix permanently; tear down the parallel stack; update the revival plan's Baseline 4 entry to note the resolution.
 
@@ -188,7 +212,7 @@ For each plausible hypothesis based on logs:
 
 ## Files added by this plan
 
-- `plans/2026_04_21_test_stability/{plan.md, rationale.md, acceptance.md}` — this plan.
+- `plans/2026_04_21_test_stability/{plan.md, rationale.md, acceptance.md, research.md}` — this plan.
 
 ## Files modified by this plan
 

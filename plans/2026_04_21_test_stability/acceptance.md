@@ -182,3 +182,33 @@ Per [plan.md §Chunk 3 Approach bullet 4](plan.md) — drop rung 1, start full-s
 ### Cleanup
 
 20 xunit + stdout files retained in `/tmp/stability-loop/` (1.5 MB total). Cascade-log snapshots: none produced, nothing to archive.
+
+---
+
+## Chunk 4 — Prior-art web research ✅
+
+Conducted in parallel with Chunk 3's full-suite loop (which is still burning wall time as of this entry). Full findings in [research.md](research.md).
+
+### What was done
+
+- Delegated to a general-purpose research agent with our full symptom brief: stack versions (Selenium 4.15.2 / chromedriver 147 / Chrome 147), flag set, nose1 per-file driver pattern, ruled-out causes (shm/RAM/zombies/OOM), Chunk 3 rung 1 negative result.
+- Agent surveyed GitHub issues (selenium, chromium, puppeteer, seleniumbase, undetected-chromedriver), Chromium issue tracker, Chrome for Testing changelogs, Stack Overflow, long-form CI-stability blog posts; produced a prioritized synthesis.
+
+### Top signal — hypothesis refactor
+
+Research flipped our top-ranked hypothesis. Pre-research, our Chunk 5 list had "Chrome renderer OOM" and "HTTP socket wedge" tied for first. Post-research, the winner is:
+
+**ProcessSingleton / `--user-data-dir` collision** (research.md §1-D, §5 deep-cut #4). Chrome 131+ tightened `SingletonLock` validation. Stale locks from prior drivers catch subsequent launches; chromedriver exits; next Selenium call sees Connection refused. **Matches all three of our constraints**:
+- cascades emerge only in long runs (profile collision probability is a function of file count),
+- fresh driver recovers (new uuid'd profile is clean),
+- 3-file loop doesn't repro (3 files × 20 = 60 driver lifetimes, vs 88 files × N runs = far more birthday-paradox surface).
+
+### Other payoffs
+
+- **Anti-patterns caught**: `--single-process` and `--disable-dev-shm-usage` (in our /dev/shm-rich environment) would have been tempting additions; research flagged both as cargo-cult for our pattern. Saved a day of A/B futility.
+- **Log vocabulary**: Chunk 5's cascade-log grep now has a prioritized signature list (see research.md §3): `Failed to create a ProcessSingleton`, `Cannot assign requested address`, `Received signal`, `Check failed:`, and the "[sessionId] line sudden absence" pattern for chromedriver self-exit.
+- **Deep-cut tools**: FD-count sidecar (`ls /proc/<cd-pid>/fd | wc -l` every 30s), socket-state sampling (`ss -tan state time-wait/close-wait`), `strace -f -e process` attached to chromedriver — all catalogued for Chunk 5 if grep doesn't yield a clear root cause.
+
+### Cost / return
+
+~3 min of agent wall time. Eliminated ≥ 2 anti-pattern hypotheses and reordered the remaining 5 by specific fit to our symptom. Expected saving in Chunk 5: several hours of directed log-reading vs. open-ended fishing.
