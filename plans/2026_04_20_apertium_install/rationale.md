@@ -71,6 +71,34 @@ apertium-jpn_yypy22
 
 Kept identical for host/container consistency. Subset selection (e.g. "only install kaz/tat for speed") would diverge container from host and break the "drop-in" invariant of the install script. The user's explicit direction was "full parser list, all 16 of them currently."
 
+## Local patches to upstream parsers
+
+Some upstream parser repos at HEAD have known build bugs that we have to work around to get a complete install. As of 2026-04-20, exactly one such patch is carried: a missing `<def-attr>` declaration in `apertium-kaz-rus.kaz-rus.t1x`. Detail in `.devcontainer/50-lingvodoc-apertium.sh` `apply_kaz_rus_patch()` — the function's docstring is the source of truth for what / why / paths-forward.
+
+### Why patches live in the init recipe, not in `apertium_install.sh`
+
+Separation of concerns. `apertium_install.sh` (in the lingvodoc backend repo, `lingvodoc/aux_scripts/`) is conceptually a generic "fetch + configure + build + install N apertium parsers from upstream" tool. It has no project-specific knowledge and is intended to work the same way on host or in container, in any project that uses apertium parsers. Adding per-parser workarounds for buggy upstream commits to that script would couple it to lingvodoc-specific decisions.
+
+The init recipe `.devcontainer/50-lingvodoc-apertium.sh` is exactly the lingvodoc-project-level wrapper around `apertium_install.sh`. It's the right home for project-specific fixups. If lingvodoc someday switches off apertium, the recipe goes; the install script stays usable elsewhere.
+
+### Why patches are inline in the recipe (not in a separate `patches/` dir)
+
+The current patch is small (4 lines of XML + ~5 lines of insertion-point logic) and self-contained. Inlining it in the recipe keeps the patch CONTEXT (what / why / paths-forward block) physically adjacent to the patch CODE — future maintainers reading the recipe see both at once, no extra files to find.
+
+If the patch set grows beyond ~3 patches or any single patch becomes substantial, lift to a `patches/` dir with one `.patch` file per upstream issue + a small loop in the recipe that applies all of them. Until then, inline is simpler.
+
+### Why we don't submit upstream PRs (yet)
+
+The fix is mechanically obvious (mirror the sister file's `<def-attr>` declaration), but greenlighting an upstream PR would require enough apertium parser-development context to be confident the chosen `<attr-item tags="...">` set is semantically correct for the kaz→rus transfer rules' use of the attribute. We currently don't have that context. Submitting a PR without that confidence would risk introducing a subtler bug than the one being fixed.
+
+Path forward (deferred): once anyone on the project gains apertium parser-dev experience, the local patch is the perfect starting point for an upstream PR. Until then, the patch lives here.
+
+### Conceptually temporary, may linger indefinitely
+
+Per the recipe's own comment block: each patch entry is conceptually temporary, but may stay in the codebase for a long time. The discipline that makes "lingering temporary" tolerable: every patch function MUST carry a complete what / why / paths-forward / when-to-revisit comment block, so that a future maintainer can make an informed decision about removing or replacing it without rediscovering the upstream bug context from scratch. Skipping that documentation discipline is the failure mode that turns lingering patches into mystery code.
+
+---
+
 ## Chunk 6 (parser subset) vs final full baseline
 
 The full pre-Keto baseline is in test-suite revival Chunk 8 — roughly 3h wall-clock. Parser subset alone is ~30 min.

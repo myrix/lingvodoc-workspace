@@ -20,10 +20,156 @@
 # See plans/2026_04_20_apertium_install/plan.md (Chunk 3) for the design;
 # rationale.md for the data-path / prefix / volume reasoning.
 
-RECIPE_VERSION=1
+RECIPE_VERSION=2  # bumped when patch set / recipe flow changes (see apply_local_patches)
 APERTIUM_DIR=/opt/apertium
 INSTALL_SCRIPT=/home/myrix/claude-code/lingvodoc/workspace/lingvodoc/aux_scripts/apertium_install.sh
 HASH_FILE="$APERTIUM_DIR/.install_hash"
+
+# -----------------------------------------------------------------------------
+# Local patches to upstream parsers
+# -----------------------------------------------------------------------------
+#
+# Rationale for putting patches HERE (this recipe) rather than in the generic
+# apertium_install.sh: apertium_install.sh's conceptual role is "clone +
+# configure + build + install parsers from upstream, unchanged." Project-
+# specific workarounds for buggy upstream commits belong in the lingvodoc-
+# level wrapper, which is this recipe. See
+# plans/2026_04_20_apertium_install/rationale.md §Local patches for the full
+# framing.
+#
+# Each patch is idempotent (skip if already applied) and re-runs the parser's
+# make+make install after patching. The install script's prior pass will have
+# partially built the parser (up to the failing step); the patch-and-rebuild
+# just completes it.
+#
+# Every patch entry here is CONCEPTUALLY TEMPORARY but may LINGER INDEFINITELY.
+# Future maintainers deciding whether to remove a patch need to know:
+#   (a) what it does
+#   (b) why it exists (the upstream bug)
+#   (c) paths forward (upstream PR, fork, accept-as-permanent)
+#   (d) enough detail that the decision can be made without rediscovering the
+#       context from scratch.
+# The comment block above each patch function MUST carry all of that. Keep it.
+
+apply_kaz_rus_patch() {
+    # -------------------------------------------------------------------------
+    # apertium-kaz-rus: missing <def-attr n="a_kaz_verb"> in kaz-rus.t1x
+    # -------------------------------------------------------------------------
+    #
+    # WHAT: insert a <def-attr n="a_kaz_verb"> declaration into
+    # apertium-kaz-rus.kaz-rus.t1x (the kaz→rus transfer rules). The attribute
+    # is REFERENCED at line 2733 of that file (via <clip part="a_kaz_verb"/>)
+    # but never DEFINED there. Upstream's apertium-preprocess-transfer refuses
+    # to compile the file, breaking the entire kaz-rus parser build chain:
+    #
+    #   Error at line 2749, column 1: Undefined attr-item a_kaz_verb.
+    #   make: *** [Makefile:850: kaz-rus.t1x.bin] Error 1
+    #
+    # WHY IT EXISTS (upstream context, 2026-04):
+    # Commit apertium/apertium-kaz-rus@5c15160 ("Aliya rule change and add")
+    # added the reference to a_kaz_verb in kaz-rus.t1x without adding the
+    # matching <def-attr>. The same attribute IS correctly defined in the
+    # sister file apertium-kaz-rus.rus-kaz.t1x (line 668). The fix here mirrors
+    # that sister-file definition verbatim.
+    #
+    #   <def-attr n="a_kaz_verb">
+    #     <attr-item tags="v.tv"/>
+    #     <attr-item tags="v.iv"/>
+    #   </def-attr>
+    #
+    # Insertion point: inside <section-def-attrs>, after the a_kaz_perspron
+    # block (to mirror rus-kaz.t1x's section ordering).
+    #
+    # Upstream repo: https://github.com/apertium/apertium-kaz-rus
+    # Current HEAD as of 2026-04-20: 36ce921 "Aliya add words and rules 1710"
+    # (the breaking commit 5c15160 is older but not reverted).
+    #
+    # PATHS FORWARD (decision deferred — see plans/2026_04_20_apertium_install/
+    # rationale.md §Local patches for the full discussion):
+    #
+    # 1. Submit upstream PR at apertium/apertium-kaz-rus. Right thing long-
+    #    term, but we currently lack the parser-development context to
+    #    authoritatively greenlight the fix. The code change IS trivial and
+    #    matches the sister file, but we'd be guessing about semantic
+    #    correctness (v.tv + v.iv may or may not be the complete set for this
+    #    attribute's role in the kaz→rus transfer rules).
+    #
+    # 2. Fork apertium-kaz-rus, carry the fix on a lingvodoc branch, point
+    #    apertium_install.sh's clone URL at the fork. Lowest-complexity "we
+    #    don't lose the fix" option, but introduces a fork to maintain.
+    #
+    # 3. Local patch in this recipe (current choice). Zero fork overhead.
+    #    Cost: every time apertium_install.sh's default parser list adds a
+    #    new parser, or kaz-rus gets a new upstream fix, we manually verify
+    #    this patch still applies cleanly.
+    #
+    # 4. Accept indefinitely. Treat this function as permanent project state.
+    #    If upstream eventually fixes it, the idempotent check (look for
+    #    the def-attr already present) silently no-ops and we can GC the
+    #    function at our leisure.
+    #
+    # WHEN TO REVISIT:
+    # - Anyone on the project gains apertium parser-development experience
+    #   and wants to own the upstream PR → go with (1).
+    # - The patch fails to apply cleanly on a fresh clone (upstream moved
+    #   the insertion anchor) → forced decision point.
+    # - Discovery that our fix is semantically wrong (translations misbehave
+    #   in a way traceable back to this attr's definition) → revisit the
+    #   tags="v.tv" / tags="v.iv" choice.
+    # - /opt/apertium/apertium-kaz-rus git log shows upstream added matching
+    #   def-attr or reverted the breaking commit → patch becomes a no-op via
+    #   idempotent check; safe to remove at any time after that.
+    # -------------------------------------------------------------------------
+    local t1x="$APERTIUM_DIR/apertium-kaz-rus/apertium-kaz-rus.kaz-rus.t1x"
+    [ -f "$t1x" ] || return 0
+
+    # Idempotent: skip if patch already applied (either by our prior run or
+    # by upstream fixing the bug and our `git pull` picking up the fix).
+    if sudo grep -q '<def-attr n="a_kaz_verb"' "$t1x"; then
+        return 0
+    fi
+
+    echo "50-lingvodoc-apertium.sh: patching apertium-kaz-rus.kaz-rus.t1x (missing a_kaz_verb def)..."
+    sudo python3 <<'PYEOF'
+import re, sys
+path = "/opt/apertium/apertium-kaz-rus/apertium-kaz-rus.kaz-rus.t1x"
+new_def = (
+    '    <def-attr n="a_kaz_verb">\n'
+    '      <attr-item tags="v.tv"/>\n'
+    '      <attr-item tags="v.iv"/>\n'
+    '    </def-attr>\n'
+)
+with open(path) as f:
+    lines = f.readlines()
+# Anchor: insert after the </def-attr> that closes a_kaz_perspron.
+for i, line in enumerate(lines):
+    if 'a_kaz_perspron' in line:
+        for j in range(i, min(i + 15, len(lines))):
+            if '</def-attr>' in lines[j]:
+                lines.insert(j + 1, new_def)
+                with open(path, 'w') as f:
+                    f.writelines(lines)
+                sys.exit(0)
+sys.exit("anchor 'a_kaz_perspron' not found — upstream moved; patch needs update")
+PYEOF
+
+    # Rebuild kaz-rus with the patched source. Runs under sudo so it matches
+    # the ownership of the rest of /opt/apertium, and with HOME/PKG_CONFIG_PATH
+    # preserved so --prefix and bilingual-dep resolution work consistently.
+    echo "50-lingvodoc-apertium.sh: rebuilding apertium-kaz-rus post-patch..."
+    sudo env HOME="$HOME" \
+        PKG_CONFIG_PATH="$HOME/.local/share/pkgconfig:$HOME/.local/lib/pkgconfig" \
+        bash -c "cd '$APERTIUM_DIR/apertium-kaz-rus' && make && make install" \
+        2>&1 | tail -3
+}
+
+apply_local_patches() {
+    # Central dispatch point for per-parser patches. Kept as a loop so adding
+    # a new patch is a matter of appending a `apply_XYZ_patch` call below +
+    # writing the function above with the required context block.
+    apply_kaz_rus_patch
+}
+# -----------------------------------------------------------------------------
 
 [ -f "$INSTALL_SCRIPT" ] || {
     echo "50-lingvodoc-apertium.sh: install script not found at $INSTALL_SCRIPT, skipping" >&2
@@ -65,6 +211,10 @@ echo "50-lingvodoc-apertium.sh: installing / updating Apertium parsers at $APERT
 status=$?
 
 if [ "$status" = "0" ]; then
+    # Apply project-specific patches to upstream parser sources (only after a
+    # clean install-script pass; if install itself failed, don't compound
+    # errors). Each patch fn is idempotent and rebuilds its parser.
+    apply_local_patches
     echo "$NEW_HASH" > "$HASH_FILE"
     echo "50-lingvodoc-apertium.sh: parsers ready."
 else
