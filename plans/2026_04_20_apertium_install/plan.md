@@ -81,7 +81,7 @@ done
 
 ---
 
-## Chunk 2: Dockerfile apt-level base deps
+## Chunk 2: Dockerfile apt-level base deps ✅
 
 **File:** `.devcontainer/Dockerfile`.
 
@@ -101,7 +101,7 @@ These packages change rarely — cheap to bake in; saves ~2 min on every fresh a
 
 ---
 
-## Chunk 3: Init recipe + compose volume
+## Chunk 3: Init recipe + compose volume ✅
 
 **New file:** `.devcontainer/50-lingvodoc-apertium.sh`.
 
@@ -146,7 +146,7 @@ Always `exit 0` (non-zero exit from init.d recipe blocks init-services.sh and co
 
 ---
 
-## Chunk 5: Container smoke
+## Chunk 5: Container smoke ✅
 
 **Goal:** catch catastrophic install issues before committing ~20–30 min to Chunk 6.
 
