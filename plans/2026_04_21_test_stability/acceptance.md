@@ -212,3 +212,50 @@ Research flipped our top-ranked hypothesis. Pre-research, our Chunk 5 list had "
 ### Cost / return
 
 ~3 min of agent wall time. Eliminated ≥ 2 anti-pattern hypotheses and reordered the remaining 5 by specific fit to our symptom. Expected saving in Chunk 5: several hours of directed log-reading vs. open-ended fishing.
+
+---
+
+## Chunk 3 rung 2 — full-suite loop, run 1: cascade captured but logs lost
+
+Full-suite nose run against the stable stack (`:3300`), DEBUG_WEBDRIVER=1, early-exit on first cascade. Ran 2026-04-21 17:22–19:02 UTC (~99 min), started via `/tmp/full-suite-loop.sh` (pid 56036).
+
+```
+$ cat /tmp/stability-loop/full/summary.txt
+START 2026-04-21T17:22:44Z
+iter=01  elapsed=5957s  total=397  errors=134  failures=23  exit=1 *** MaxRetryError x45 (logs kept)
+CASCADE CAPTURED on iter-01 — stopping early.
+END 2026-04-21T19:02:01Z
+```
+
+Iter 1 result: 397 tests, **240 pass / 134 error / 23 fail / 0 skip**. Consistent with Baseline 3-4 band (222-241 passing).
+
+### Cascade pattern — two adjacent files, 15 victims
+
+```
+[18] pos  62- 68  ( 7 tests)  test_db_dictionaries_all  <-- CASCADE (7/7 errored)
+[19] pos  69- 76  ( 8 tests)  test_default_page         <-- CASCADE (8/8 errored)
+```
+
+All 15 victims errored in 0.001s with urllib3 `ConnectionRefusedError` against chromedriver's HTTP port — classic "driver handle alive in Python, chromedriver process dead" cascade. Two DIFFERENT chromedriver ports cited in the errors (60237 and 35345), so this is NOT one driver killing the next file's launch — it's two independent drivers that both died.
+
+### Likely mechanism (from symptom, pre-log-analysis)
+
+Each test file's `setup_module()` in config.py does `driver.get(server_url)` + `waitForXpath("//div[@id='root']", 10)` + `login(init_login)`. All inside a try/bare-except; on failure `teardown_module()` is called, which runs `driver.quit()`. The quit'd driver object remains bound to `config.driver`. Every subsequent test runs `driver.some_method()` → MaxRetryError.
+
+So the "cascade" is really: **setup_module exception → silent driver.quit() → 0.001s MaxRetryError on every remaining test in that file**. For the two adjacent files to both hit this, the root cause is likely a slow-backend window during positions 17-19 of the run (page_load_timeout=16s, waitForXpath=10s — tight budget if backend hiccups).
+
+### Infrastructure problem: debug logs lost
+
+The DEBUG_WEBDRIVER config (Chunk 2) used fixed `--log-path` / `--log-file`. Chromedriver and Chrome both **truncate** the file on each fresh process start, so with 88 files/drivers, only the last session's log survives. For iter-01 the log shows a clean `RESPONSE Quit` — the final file's normal teardown. The cascading session logs are gone.
+
+### Fix applied (lingvodoc-tests commit `e48e439`)
+
+1. **Per-session log paths**: `config.py` now writes to `/tmp/webdriver-logs/chromedriver-<ms>.log`, `chrome-<ms>.log`, `crashes-<ms>/` where `<ms>` is a millisecond timestamp at each `setup_module` call. Path overridable via `WEBDRIVER_LOG_DIR` env.
+2. **Crash dumps**: Chrome `--crash-dumps-dir` added so native renderer crashes leave a minidump (`.dmp`) for post-mortem, per [research.md](research.md) §5 deep-cut #7.
+3. **Setup-exception logging**: the bare-except in `setup_module` now writes the traceback to stderr before calling teardown, so we can correlate "file X's tests all errored as MaxRetryError" with the actual exception that started it.
+
+Smoke-tested: 2-file nose run → 2 chromedriver logs + 2 chrome logs under `/tmp/webdriver-logs/`. Timestamps unique (ms-resolution), 4.7 MB for 2 files → ~200 MB projected for 88 files (cleaned up per-iter unless cascade hit).
+
+### Next: rung 2 run 2
+
+Loop script updated to use `WEBDRIVER_LOG_DIR=/tmp/stability-loop/full2/iter-<N>-logs/` per iteration. Launched after commit. Expected wall time: same ~2.5h for iter 1.
