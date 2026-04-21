@@ -20,6 +20,17 @@ services:
       # security analysis of unconditional X11 forwarding + mitigation options.
       - DISPLAY=${DISPLAY:-}
     command: sleep infinity
+    # Run a real init (Docker's built-in tini) as PID 1 instead of letting
+    # `sleep infinity` be PID 1. `sleep infinity` doesn't reap zombie
+    # children, so any process whose parent dies before it does (sudo
+    # invocations, chromedriver's chrome subprocesses, etc.) becomes a
+    # permanent zombie inheriting from PID 1. Empirically: a multi-hour
+    # Selenium baseline run accumulated 2200+ zombies (1100+ [chrome],
+    # 670 [cat], 334 [chrome_crashpad], plus chromedriver / sudo / bash)
+    # — see plans/2026_04_20_test_suite_revival/acceptance.md "Baseline 3"
+    # discussion of chromedriver flakiness. tini auto-reaps all of these
+    # the instant they exit. Standard solution; no downsides.
+    init: true
     # /dev/shm (container's shared-memory tmpfs) — Docker's hardcoded default
     # is 64 MB which is too tight for containerized Chrome under load. Tabs
     # crash mid-session when shm usage peaks, cascading test failures via
