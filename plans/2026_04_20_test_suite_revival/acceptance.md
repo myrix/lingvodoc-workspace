@@ -533,3 +533,62 @@ So the effective Keto signal-to-noise: **241 pass ± ~10 noise**. A drop of 5 te
 ### Stop decision
 
 Pre-Keto baseline captured. Revival plan complete (all 8 chunks ✅). Ready for Keto Chunk 8 execution.
+
+---
+
+## Baseline 4 — post init: true (2026-04-21)
+
+Additional baseline captured after the infra-level `init: true` fix (commit `e684fda` and equivalents across infra repos) to check whether chromedriver flakiness is cured by proper zombie reaping.
+
+Commit state: same as Baseline 3 plus:
+- lingvodoc-tests `76cd595` (user's perspective_properties fix) + `0677a9c` (disabled-button defensive selectors)
+- workspace `e684fda` (docker-compose init: true), container restarted to apply
+
+```
+$ HEADLESS=1 PORTAL_SERVER_URL=http://localhost:3200 SELENIUM_BROWSER=chrome \
+    /home/myrix/.local/lingvodoc-tests-venv/bin/nosetests \
+    --nocapture --nologcapture --with-xunit \
+    --xunit-file=/tmp/pre-keto-init-fix-results.xml tests/
+...
+FAILED (errors=160, failures=11, skip=4)
+```
+
+| | B3 | B4 | Δ |
+|---:|---:|---:|---:|
+| Passed | 241 (60.7%) | **222 (55.9%)** | **−19** |
+| Errors | 132 | 160 | +28 |
+| Failures | 20 | 11 | −9 |
+| Skipped | 4 | 4 | — |
+
+Archived: [baselines/pre-keto-b4-init-fix-results.xml](baselines/pre-keto-b4-init-fix-results.xml).
+
+### Finding: init: true helped zombie accumulation but chromedriver still crashes randomly
+
+Pre-run zombies: 3. Post-run zombies: **5** (vs 2200+ before `init: true`). Zombie reaping via docker-init (tini) is working cleanly. But the chromedriver-flake cluster still happens — just in a DIFFERENT set of files this run:
+
+| Run | Files with `MaxRetryError` | Count |
+|---|---|---:|
+| B3 | test_default_page + test_db_dictionaries_all | 15 |
+| **B4** | **test_localization + test_default_page + test_db_dictionaries_all** | **26** |
+
+So `init: true` was necessary (zombie accumulation is real and ugly in long runs) but **not sufficient** — Chrome itself still dies sporadically during multi-hour test runs, and the tests in whichever file is mid-run at that moment cascade-fail with `MaxRetryError`.
+
+Side observation: `/tmp/pserve.log` reached 4.1 GB during this baseline (backend logging heavily). Not directly implicated in chromedriver crashes but worth noting as another long-run accumulation.
+
+### Implication for the Keto regression bar
+
+The chromedriver flakes add run-to-run variance of roughly ±20 tests. Based on B3 (241) vs B4 (222) with no code change worth that delta:
+
+- **Realistic stable pass band: ~220–245.**
+- **Keto noise floor for Chunk 11 shadow-mode comparison: ±~25 tests.** Anything within that band post-Keto is noise, not signal.
+- **Keto real-signal threshold: a drop of 40+ tests from either baseline.**
+
+### Optional future work (NOT blocking Keto)
+
+Only pursue if chromedriver flakiness specifically becomes a Keto-debugging distraction:
+
+1. **Investigate Chrome crash cause** — a specific test or sequence might be triggering it. Per-test diagnosis via `dmesg` + `/var/log` + Chrome's own logs. Possibly hours of work.
+2. **Per-test driver isolation** — fresh chromedriver per test instead of per file. Cuts cascade radius to 1 test, but adds ~5-10 min per baseline.
+3. **pserve log rotation** — 4.1 GB/session is a lot; mount-time logrotate or `pserve --logfile=/dev/null` if logs aren't needed during test runs.
+
+None of these are required for Keto Chunk 11's shadow mode to be useful. The noise floor is documented; signal threshold is clear.
