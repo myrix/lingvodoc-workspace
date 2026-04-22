@@ -491,7 +491,79 @@ Out of the 20 files in the subset, ONE setup_module still timed out in this run 
 
 `/tmp/lingvodoc-stable` is still at detached-HEAD commit `5c2630c0`. The edits applied there for testing are NOT present in keto post-commit — the worktree diverges from keto tip now. For Chunk 6 teardown this is fine; when the worktree is removed, the divergence goes with it.
 
-### Residual investigation — second N+1 on language-tree traversal
+---
+
+## Chunk 6 — Language-tree N+1 collapse ✅
+
+Implementation per [plan.md §Chunk 6](plan.md) + design decisions per [rationale.md §Chunk 6 design decisions](rationale.md). Applied to stable worktree first; validated; committed to keto in `598df61f`.
+
+### Helper shape
+
+Three new functions in `lingvodoc/schema/gql_language.py`:
+- `_ast_requests_tree_for_field(info, field_name)` — inspects `info.field_asts` for a `tree` subfield under the named field.
+- `_preload_language_ancestors_core(parent_lang_ids)` — actual fix: one recursive CTE collecting all ancestor (client_id, object_id) pairs, one IN-query hydrating them as dbLanguage instances into the SQLAlchemy identity map. Uses `ids_to_id_cte_query` for both IN filters (consistency with the >16-threshold idiom from Chunk 5).
+- Two AST-gated wrappers:
+  - `preload_language_ancestors_for_dictionaries(info, dbdicts)` — gates on `dictionaries { tree }`.
+  - `preload_language_ancestors_for_perspectives(info, dbperspectives)` — gates on `perspectives { tree }`; has one extra step (IN-load of parent Dictionaries) before collecting their parent Language IDs.
+
+### Call sites
+
+- `lingvodoc/schema/query.py::Query.resolve_dictionaries` (top-level `dictionaries` query)
+- `lingvodoc/schema/query.py::Query.resolve_perspectives` (top-level `perspectives` query)
+- `lingvodoc/schema/gql_language.py::Language.resolve_dictionaries` (per-language dictionaries)
+- `lingvodoc/schema/gql_dictionary.py::Dictionary.resolve_perspectives` (per-dictionary perspectives; uses localized import to avoid circular)
+
+### Smoke test
+
+`/tmp/smoke_dictionaries_tree_preload.py` (preserved at `/tmp/stability-loop/smoke_chunk6.out`) asserts:
+
+1. **AST gate TEST 1**: helper with `dictionaries { id, translation }` selection (no `tree`) issues ZERO `SELECT language` queries. PASS.
+2. **CTE shape TEST 2**: helper with `dictionaries { id, translation, tree }` issues exactly 2 DB statements: one `WITH RECURSIVE anon_2 AS (SELECT ids.client_id AS client_id, ids.object_id AS object_id FROM (VALUES (...)...) ...` (ancestor-id CTE) + one `WITH anon_1 AS (SELECT ids.client_id... )` (IN-load of full dbLanguage rows).
+
+Identity-map-persistence TEST 3/4 was removed because standalone `pyramid.paster.bootstrap` scripts have different transaction semantics than real HTTP requests (zope.sqlalchemy aborts the transaction between queries, clearing the identity map in a way a per-request session does not). End-to-end identity-map behavior verified instead via subset run below.
+
+### Subset run 4 — end-to-end validation
+
+```
+elapsed=470s total=64 errors=41 failures=0 MaxRetryError=0 exit=1
+```
+
+Compare to pre-Chunk-6 (subset run 3 with only Chunk 5 applied):
+
+| Metric | Subset run 3 (Chunk 5 only) | Subset run 4 (Chunk 5 + 6) | Delta |
+|---|---:|---:|---|
+| Elapsed | 477s | 470s | ~tied |
+| Total tests | 71 | 64 | −7 (more setup-synth consolidation) |
+| Pass | 31 | ~22 (64 − 41 − 0 synth) | -9 (see residual below) |
+| Errors | 40 | 41 | +1 |
+| Failures | 0 | 0 | — |
+| MaxRetryError | 0 | 0 | — |
+| setup_module FAILED banners | 1 | 2 | +1 (residual; see below) |
+| `SELECT ... FROM language` queries | 174 | **0** | **−174 (eliminated)** |
+| `WITH RECURSIVE anon` CTE statements (our new preload) | 0 | 8 | +8 (preload firing as designed) |
+| `max(parserresult)` aggregates (Chunk 5 fix, unchanged) | — | 18 | unchanged |
+
+**Primary target hit**: language-traversal N+1 eliminated — 0 single-row `SELECT language WHERE client_id AND object_id` queries across 470s of test traffic, down from the ~3945-query, 4-5s burst observed pre-fix.
+
+### Residual (out of Chunk 6 scope)
+
+Two setup_module timeouts this run vs one in subset run 3:
+- test_db_dictionaries_all + test_default_page both hit login-waitForXpath timeout
+- Cross-file cascade did NOT happen — both files independently errored with visible banner + real TimeoutException in xunit
+
+Investigation: pyramid.log at 01:03:45-01:04:14 window shows **16 `WITH tsakorpus_parser_methods` queries in ~20s** (Chunk 5's aggregate firing from trailing async Tsakorpus work started by position-11 test_corpus_convertion). Each query is now efficient individually (the N+1 is collapsed), but 16 of them in 20s on a 4-thread waitress still occupies workers enough to stretch some later login POSTs past the 15s ceiling.
+
+This is a DIFFERENT hot path (Tsakorpus task orchestration, not the language-ancestor traversal Chunk 6 addresses). Per [rationale.md §Hard scope boundary after Chunk 6](rationale.md), this belongs in the iterative-improvement plan ([plans/2026_04_22_test_suite_iterative/](../2026_04_22_test_suite_iterative/) to be created), not a Chunk 6a expansion. The visible-failure + no-cascade behavior means the test suite still correctly serves as a regression bar.
+
+### Commit
+
+- `lingvodoc` keto branch `598df61f` — Chunk 6 backend fix across three schema files.
+
+Approach on cherry-pick: the stable worktree has local-only `development.ini` changes (Redis db, storage path, prefix, log rotation) plus mixed-state Chunk 5 + Chunk 6 uncommitted edits, which made a clean `commit-in-worktree → cherry-pick-onto-keto` flow more involved than the payoff justified. Instead, files were copied from the worktree to the main keto checkout and committed there — same effective outcome but single commit. The cherry-pick pattern from `~/.claude/memory/feedback_git_cherry_pick.md` remains the right flow when worktree state is cleaner.
+
+---
+
+## Residual investigation — second N+1 on language-tree traversal
 
 Before Chunk 6, investigated why `test_db_dictionaries_all` still hit the 15 s login ceiling occasionally. `pyramid.log` from subset run 3 around the cascade window (22:57:14-22:57:18) shows:
 

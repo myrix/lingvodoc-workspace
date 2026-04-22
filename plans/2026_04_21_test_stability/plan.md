@@ -191,7 +191,7 @@ All edits land in the stable worktree source first (`/tmp/lingvodoc-stable/...`)
 
 ---
 
-## Chunk 6: Language-tree N+1 collapse (draft)
+## Chunk 6: Language-tree N+1 collapse ✅
 
 **Goal:** eliminate the ~4000-query language-traversal burst identified in Chunk 5's residual investigation — the second of two cascade-class N+1 bugs surfaced by the stability work. See [acceptance.md §Residual investigation](acceptance.md) for the pyramid.log evidence and [rationale.md §Hard scope boundary after Chunk 6](rationale.md) for why this is the last in-scope fix and what we're NOT doing.
 
