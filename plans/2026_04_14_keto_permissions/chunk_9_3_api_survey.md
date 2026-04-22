@@ -41,6 +41,30 @@
 
 `src/components/RolesModal/component.js` — the dictionary/perspective roles editor modal. This is the SOLE consumer of the role-id wire format.
 
+## Backend hardcoded-literal audit (2026-04-24, refined)
+
+Survey patterns run over `lingvodoc/` (excluding `scripts/migrate/`, `scripts/restore_entities_fields/`, `scripts/migrate_to_keto.py`, `**/alembic/**`):
+
+| Pattern | Hits |
+|---|---:|
+| `role_ids? = <int>` / `roles_ids? = <int>` (assignment) | 0 |
+| `basegroup_id = <int>` / `basegroup.id = <int>` | 0 |
+| `(BaseGroup\|Group\|dbBaseGroup\|dbGroup).id == <int>` | 0 |
+| `query(...).filter_by(id=<int>)` on BaseGroup/Group queries | 0 |
+| `role_ids = [<digits>...]` list literal | 0 |
+| Inline GraphQL `roles_ids: [<digits>]` in backend code | 0 |
+| `role == <int>` / `basegroup == <int>` nearby | 0 |
+| Comments referencing numeric role IDs | 0 |
+| `base_id = <int>` | **1** — `views/v2/views.py:248` inside `fix_groups()` |
+| `role_id = <int>` (keyword arg) | 0 |
+| `edit_role(..., <int>, ...)` positional | 0 |
+| `BaseGroup(id=<int>)` / `Group(base_group_id=<int>)` constructor | 0 |
+| `base_group_id = <int>` | 0 |
+
+**One match found** — `views/v2/views.py:248 base_id = 26` is inside the `fix_groups()` REST handler, which is already slated for **D3 resolution** (convert to Keto-equivalent no-op; see plan.md Chunk 9.3). That body gets replaced during Chunk 9.3 execution; the literal disappears as a side effect.
+
+**Conclusion**: post-Chunk-9.3 the backend has ZERO hardcoded basegroup integer literals. Every reference uses dynamic `(subject, action)` lookup. Approach A has no hidden internal-consumer obstacles regardless of transition-release vs cleanup-release timing.
+
 ### Usage patterns within `RolesModal/component.js`
 
 #### Pattern 1 — opaque key for matching (line 198)
@@ -108,7 +132,7 @@ There are **zero** semantic checks (`if id == 5 then owner` or similar). The fro
 Original recommendation was Approach B (catalog shim, preserve wire format, backend-only deploy). Superseded after user input:
 - Coordinated frontend+backend deploys are routine in lingvodoc (see project memory "Coordinated FE+BE deploys are routine"). A's primary con evaporates.
 - Single frontend installation confirmed — no other basegroup_id consumers.
-- Internal-scripts survey (2026-04-24) found ZERO hardcoded basegroup integer IDs in backend code — every call uses `(subject, action)` lookup. A has no hidden internal-consumer obstacles.
+- Internal-scripts survey (2026-04-24, refined 2026-04-24 with broader patterns) found ONE hardcoded basegroup integer literal: `views/v2/views.py:248 base_id = 26` inside `fix_groups()`. This endpoint is already slated for D3 no-op conversion (Chunk 9.3 execution removes the body). Post-migration, zero hardcoded basegroup integer literals remain. Every other basegroup reference uses dynamic `(subject, action)` lookup.
 - Migration goal (drop legacy permission things as completely as possible) argues for A — B leaves behind a shim that would become a detour-then-cleanup sequence.
 - Sequential B-then-A is wasted work when A is affordable up front.
 
