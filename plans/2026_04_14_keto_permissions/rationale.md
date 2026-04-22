@@ -1013,3 +1013,78 @@ Chunk 12 (alembic drop + init-db)    : depends on 11 clean + "no-legacy-access" 
 - **Cutover (Chunk 10) depends on both** 7.5 passing AND 9.5 clean. Neither alone is sufficient: 7.5 verifies Keto data parity; 9.5 verifies no remaining legacy reads in code.
 - **Chunk 12 depends on 11's shadow being clean** (real-traffic verification) AND on the "no-legacy-access" criterion (7.9 + 9.5 together). If any post-cutover code path still reads legacy, dropping the tables breaks it.
 
+
+## Chunk 9.3 — basegroup_id wire format: Approach A (adjusted) vs Approach B
+
+**Context**: Chunk 9.3 rewrites the `resolve_roles` family and the `add/delete_{dictionary,perspective}_roles` mutations to read from and write to Keto. The Keto side uses relation NAMES (strings like `"owner"`, `"can_edit"`), not integer ids. The existing GraphQL/REST wire format uses `basegroup_id` INTEGERS (e.g., `roles_ids: [Int]!`). Closing the gap requires a choice about wire format.
+
+### D1 API survey (2026-04-24)
+
+Frontend inspection of `lingvodoc-react`:
+- ONLY ONE file in the entire frontend uses `basegroup_id`: `src/components/RolesModal/component.js`.
+- All usages are **opaque-handle** (category (i) per D1 framing): integer match for set membership (`role.roles_ids.indexOf(group.id) >= 0`), integer passthrough in mutation inputs, React render key.
+- ZERO semantic integer checks (no `if id == 5 then owner` patterns).
+
+Internal backend scripts audit:
+- ZERO hardcoded numeric basegroup IDs in backend code. Every site looks up basegroups dynamically by `(subject, action)`.
+- Confirms no hidden consumers; the wire-format boundary is the ONLY place integers are exposed.
+
+External consumers:
+- No mobile apps, no documented third-party REST API consumers. Single frontend installation confirmed.
+
+### Approach A (adjusted, selected) — dual-format transitional release
+
+Emit and accept BOTH `roles_names: [String]!` (new canonical) AND `roles_ids: [Int]!` (deprecated, legacy-compat) during a transition release. `ROLE_CATALOG` in `permissions.py` handles `name ↔ id` translation for the legacy branch only. Frontend updated to use `roles_names`. Legacy path removed in a later cleanup PR (any release).
+
+**Pros:**
+- Cleaner final state; no permanent translation shim.
+- Wire format self-documenting (`"can_edit"` vs opaque `5`).
+- Smaller backend code surface long-term.
+- No theoretical drift risk if basegroups ever changed (they don't).
+- Frontend code more readable to new contributors.
+- Aligns with the migration's stated goal (drop legacy permission things as completely as possible). `roles_ids` IS a legacy permission artifact.
+- Doing A inline avoids doing B then A sequentially — less total work over time.
+
+**Cons:**
+- Requires coordinated frontend+backend deploy (but see "Coordinated FE+BE deploys are routine" in `~/.claude/memory/project_coordinated_deploys.md` — in lingvodoc this is routine, not a cost center).
+- Dual-format during transition = slightly larger code surface for one release (small: one extra field + one extra mutation param + ROLE_CATALOG constants).
+- Deploy gap between backend and frontend needs handling — compensating strategy is the dual-format window (backend accepts both formats, frontend can deploy independently within that window).
+- Tests need updates (but legacy `roles_ids` coverage remains valid during the dual-format release; test updates can be deferred).
+
+### Approach B (considered, rejected) — catalog shim, preserve wire format
+
+Bidirectional `ROLE_CATALOG` in `permissions.py` as a PERMANENT translation layer. Backend resolvers convert relation names from Keto → integer ids via the catalog; mutations accept ints → look up relation names. Wire format unchanged; frontend untouched.
+
+**Pros:**
+- Backend-only deploy; zero frontend coordination.
+- Migration risk minimized (one repo to change, one rollback path).
+- Catalog is small (33 entries; basegroup frozen) and centralized.
+
+**Cons:**
+- Persistent translation layer; one more thing to maintain (marginal cost).
+- Wire format remains opaque-int-coded; leaves legacy baggage visible in the GraphQL schema.
+- Does NOT fully complete the "drop legacy permission things" migration goal — it preserves a legacy-shaped API.
+- Creates a detour: B now + A later is MORE total work than just A now. A follow-up cleanup PR would likely happen anyway once the team realizes the wire format is the last legacy artifact.
+
+### Decision: Approach A (adjusted)
+
+Selected 2026-04-24 after user input clarified that:
+1. Coordinated FE+BE deploy is routine in lingvodoc (not a cost center).
+2. Single frontend consumer (one file) — coordination surface is minimal.
+3. Migration goal argues for A: B would preserve a legacy-shaped API.
+4. Sequential B-then-A is wasted work; A-now saves the detour.
+
+Adjusted shape:
+- Transition release: dual-format (`roles_names` added; `roles_ids` kept deprecated). Both paths work. Deploy backend + frontend together.
+- Cleanup release: remove `roles_ids`, `rolesIds` params, and `ROLE_CATALOG`. Quiet removal; any future release.
+
+Full file-by-file impact + the dual-format handshake documented in `chunk_9_3_api_survey.md` (survey doc, v2 rewrite of the original Approach-B recommendation).
+
+### Tipping factors that would flip the decision back to B
+
+- Multiple frontend installations / mobile apps / third-party API consumers with hardcoded `basegroup_id` integer assumptions — would multiply A's coordination cost. Currently zero such consumers exist; revisit if any appear.
+- Coordinated deploy becoming operationally expensive — currently routine.
+- Basegroup table becoming dynamic (new entries at runtime) — would make catalog drift a real risk; currently frozen.
+- Migration timeline pressure requiring minimum-surface-change shipping — B is faster-to-ship but leaves the detour debt.
+
+None of these apply as of 2026-04-24.
