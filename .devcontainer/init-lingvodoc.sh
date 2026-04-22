@@ -1,5 +1,6 @@
 #!/bin/bash
-# Lingvodoc DB seed (one-time) + alembic upgrade (every start, post-seed).
+# Lingvodoc DB seed (one-time) + lingvodoc_template snapshot (one-time,
+# pre-alembic) + alembic upgrade (every start, post-seed).
 # Called at the end of init-services.sh (appended during image build) so
 # PostgreSQL is guaranteed to be running by the time this executes.
 #
@@ -15,6 +16,15 @@
 #     actually abort the seed (default psql behavior is log-and-continue,
 #     exit 0 — which used to leave the sentinel touched on a partial/empty
 #     DB).
+#
+# Template snapshot (lingvodoc_template):
+#   - Created once, immediately after a successful seed, before alembic.
+#   - Deliberately captures PRE-alembic dump state. Per-stack reset then
+#     uses `CREATE DATABASE lingvodoc_<stack> TEMPLATE lingvodoc_template`
+#     followed by that stack's own `alembic upgrade head` — so each stack
+#     lands at the alembic head matching its own backend source tip.
+#   - Frozen at dump state; refreshed only when the dump is updated (via
+#     sentinel re-trigger). Deliberate choice over every-start regeneration.
 #
 # Alembic:
 #   - Runs every start, BUT only if the seed sentinel exists. Hard
@@ -53,6 +63,26 @@ if [ ! -f "$SENTINEL" ]; then
         if ( set -o pipefail; xzcat "$latest" | psql -U postgres -v ON_ERROR_STOP=1 lingvodoc ); then
             sudo touch "$SENTINEL"
             echo "Seeding complete."
+
+            # --- Template snapshot (one-time, pre-alembic) ---
+            # Clone the fresh-seeded lingvodoc into lingvodoc_template before
+            # alembic runs on lingvodoc itself. Template captures dump state
+            # so each stack's own alembic run (against its own cloned copy)
+            # lands at the alembic head of that stack's backend tip.
+            # If template already exists (shouldn't on first seed, but defensive),
+            # drop and recreate so template matches this fresh seed.
+            if sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='lingvodoc_template'" | grep -q 1; then
+                echo "lingvodoc_template already exists; recreating to match fresh seed..."
+                sudo -u postgres psql -c "UPDATE pg_database SET datistemplate=false, datallowconn=true WHERE datname='lingvodoc_template';"
+                sudo -u postgres psql -c "DROP DATABASE lingvodoc_template;"
+            fi
+            echo "Creating lingvodoc_template from fresh-seeded lingvodoc..."
+            if sudo -u postgres psql -c "CREATE DATABASE lingvodoc_template TEMPLATE lingvodoc;"; then
+                sudo -u postgres psql -c "UPDATE pg_database SET datistemplate=true, datallowconn=false WHERE datname='lingvodoc_template';"
+                echo "lingvodoc_template created."
+            else
+                echo "WARNING: lingvodoc_template creation failed; stack isolation won't work until fixed." >&2
+            fi
         else
             echo "WARNING: seeding failed (sentinel NOT touched, will retry next attach)." >&2
         fi
