@@ -1,138 +1,245 @@
 # Chunk 7.9 catalog — legacy permission symbol references
 
 **Generated:** 2026-04-24 by Chunk 7.9a static site enumeration sweep.
-**Revision:** v2 (substantial expansion over v1; v1 archived as `catalog_raw_v1.txt`).
+**Revision:** v3 (recursive closure via transitive propagation).
 
-## Status of Phases
+## Status of phases
 
 | Phase | Status | Output |
 |---|---|---|
-| 7.9a Python-level static discovery | ✅ comprehensive (v2) | This file + `catalog_raw_v2.txt` |
-| 7.9b DB-level table-rename + ORM smoke | ⏳ deferred | Lower priority — see "Limitations" |
-| 7.9c Merge | implicit (v2 is the merge) | This file |
+| 7.9a Python-level static discovery | ✅ comprehensive (v3) | This file + `catalog_raw_v2.txt` (raw grep), per-round inventory below |
+| 7.9b DB-level table-rename + ORM smoke | ⏳ deferred | See "Limitations" — only 1 known raw SQL site, no reflection-based Table loaders |
+| 7.9c Merge | implicit (this is the merge) | This file |
 
-## Method note
+## Method
 
-**Original plan called for `ruff --select=F821` as the primary static tool.** First-cut sweep (v1) discovered ruff is insufficient: `from lingvodoc.models import BaseGroup` SATISFIES ruff's name resolution regardless of whether `BaseGroup` actually exists in `models.py`. Ruff caught only 10 references inside `models.py` itself; the other ~200 references across 24+ files were invisible.
+**v3 = recursive closure of permission-symbol references.** Generalizes v2's "instrumented attributes" into the algorithm:
 
-**Pivoted to grep as the genuine static tool.** Plan amended in commit `5e08205`.
+```
+frontier  = { initial: BaseGroup, Group, user_to_group_association, organization_to_group_association }
+explored  = {}
+catalog   = []
 
-**v2 expansion driven by user feedback** — pointed out that the SQLAlchemy `relationship(...)` line at `models.py:2062-2064` instruments multiple attribute names that grep needs to chase by NAME (not by class):
+while frontier:
+    sym = frontier.pop()
+    explored.add(sym)
+    for each grep hit on sym:
+        catalog.append((file, line, sym))
+        if defines_propagative_symbol(hit):       # function, attribute, alias, decorator
+            new_sym = extract_defined_symbol(hit)
+            if new_sym not in explored:
+                frontier.add(new_sym)
+```
+
+**"Propagative"** = at runtime, accessing/calling this symbol reaches a permission entity. Per-site judgment recorded inline. False positives are cheap (catalog noise); missed sites are expensive (rewrite blind spots). Bias toward inclusion when uncertain.
+
+**Convergence**: Round 3 in this codebase. Round 4 callers exist (e.g., 48 GraphQL resolvers using `acl_check_by_id`) but they're leaf-level API endpoints — propagative call sites, not new propagative symbols. Catalog stops adding new search symbols at Round 3.
+
+## Source-repo branch
+
+Throwaway branch `keto-7-9-throwaway` (forked off `keto` 3c088167); model deletions in `models.py`. Not merged. Reverted.
+
+## Script exclusion filter
+
+Per plan.md "Script scope": `lingvodoc/scripts/migrate/`, `lingvodoc/scripts/restore_entities_fields/`, `lingvodoc/scripts/migrate_to_keto.py`, `**/alembic/**`.
+
+---
+
+## Round 0 — initial symbols (4)
+
+The original permission entities defined in `models.py`.
+
+| Symbol | Refs | Location |
+|---|---:|---|
+| `BaseGroup` | 221 (whole-word) | `models.py:2046` (deleted in throwaway) |
+| `Group` | 249 (~244 after noise filter) | `models.py:2055` |
+| `user_to_group_association` | 60 | `models.py:2011` |
+| `organization_to_group_association` | 16 | `models.py:2016` |
+
+Aliases (same objects, different import-time names):
+| Alias | Refs | Source |
+|---|---:|---|
+| `dbBaseGroup` | 67 | `BaseGroup as dbBaseGroup` |
+| `dbGroup` | 73 | `Group as dbGroup` |
+
+---
+
+## Round 1 — instrumented attributes (10 derived symbols)
+
+From the SQLAlchemy `relationship(...)` declarations in `models.py`:
 
 ```python
 # Group ↔ User    via user_to_group_association
-Group.users          # forward access
-User.groups          # backref (created by backref="groups")
+Group.users          # forward
+User.groups          # backref
 
 # Group ↔ Organization    via organization_to_group_association
 Group.organizations  # forward
 Organization.groups  # backref
 
 # BaseGroup ↔ Group    direct
-BaseGroup.groups     # forward (BaseGroup ← Group via base_group_id FK)
-Group.BaseGroup      # backref (CamelCase!)
+BaseGroup.groups     # forward
+Group.BaseGroup      # backref (CamelCase)
 
-# Group.parent ↔ BaseGroup.group    secondary relationship
-Group.parent         # forward
-BaseGroup.group      # backref
+# Group.parent ↔ BaseGroup.group    secondary
+Group.parent
+BaseGroup.group
 ```
 
-v1 only searched class names (`BaseGroup`, `Group`) and a few specific patterns (`for X in group.users`, `.users.append(`); v2 sweeps the full attribute graph plus constructor calls plus class-level access plus loader strings.
+Plus accessing the FK columns and other state attributes:
+- `group.base_group_id`, `group.subject_client_id`, `group.subject_object_id`, `group.subject_override`
 
-## Source-repo branch
+| Pattern | Sites | Propagative judgment |
+|---|---:|---|
+| `group\.users` (loose: `*_group.users`) | 83 | Y — every access materially reaches `user_to_group_association` |
+| `group\.organizations` | 17 | Y — same, via `organization_to_group_association` |
+| `group\.BaseGroup` | 2 | Y — backref to BaseGroup row |
+| `group\.parent` | 10 | Y — via Group.parent relationship |
+| `group\.base_group_id` | 3 | Y — FK column = legacy schema |
+| `group\.subject_client_id` | 11 | Y — column on legacy table |
+| `group\.subject_object_id` | 11 | Y |
+| `group\.subject_override` | 15 | Y — wildcard flag, schema-coupled |
+| `\buser\.groups\b` | 4 | Y — backref to Group |
+| `\borg\.groups\b` | 1 | Y — same |
+| `\borganization\.groups\b` | 0 | (no var-name match; covered by org.groups) |
 
-Produced on throwaway branch `keto-7-9-throwaway` (forked off `keto` tip `3c088167`). Branch deletes `BaseGroup`, `Group`, `user_to_group_association`, `organization_to_group_association` from `lingvodoc/models.py`. Branch is ephemeral. Reverted; not merged.
+ORM loader strings (only one match):
+| Pattern | Sites | Propagative |
+|---|---:|---|
+| `joinedload('BaseGroup')` | 1 (`acl.py:89`) | Y |
+| All other `joinedload`/`selectinload` permission relations | 0 | — |
 
-## Script exclusion filter (path-based)
+---
 
-Per plan.md "Script scope":
-- `lingvodoc/scripts/migrate/` — excluded
-- `lingvodoc/scripts/restore_entities_fields/` — excluded
-- `lingvodoc/scripts/migrate_to_keto.py` — excluded
-- Alembic migrations (`**/alembic/**`) — excluded
+## Round 2 — helper functions / wrappers / GraphQL types (28 derived symbols)
 
-## Summary — pattern counts (v2)
+Functions whose body materially propagates to Round 0 or Round 1 entities. Each is a named symbol; deleting the entity definition would force rewriting these.
 
-### Whole-symbol references
+### In `lingvodoc/acl.py`
 
-| Pattern | Count | Notes |
+| Symbol | Sig / Line | Refs | Propagative judgment |
+|---|---|---:|---|
+| `groupfinder` | `(client_id, request, factory, subject)` `:47` | 4 | Y — used by Pyramid auth callback |
+| `check` | `(client_id, request, action, subject, subject_id)` `:150` | (skipped — name too generic to grep usefully; counted via callers of dispatcher) | Y — the legacy umbrella |
+| `check_direct` | `(...)` `:192` | 5 | Y — the legacy direct-DB check |
+| `check_keto` | `(...)` `:410` | 4 | Y — the new Keto check (in scope as part of migration) |
+| `get_effective_client_id` | `:36` | (~10 sites; some non-permission-related uses) | Mostly N — handles delegated auth, only borderline propagative |
+
+### In `lingvodoc/models.py` (module-level helpers below the class definitions)
+
+| Symbol | Line | Refs | Propagative |
+|---|---|---:|---|
+| `acl_by_groups` | `:2389` | 7 | Y |
+| `acl_by_groups_single_id` | `:2414` | 4 | Y |
+| `acl_by_subject_override` | `:2433` | 2 | Y |
+
+### In `lingvodoc/utils/creation.py`
+
+| Symbol | Line | Refs | Propagative |
+|---|---|---:|---|
+| `add_user_to_group` | `:74` | 41 (in 14 files) | Y — primary grant helper |
+| `edit_role` | `:873` | 16 (in 5 files) | Y — secondary grant/revoke helper |
+
+### In `lingvodoc/schema/query.py`
+
+| Symbol | Line | Refs | Propagative |
+|---|---|---:|---|
+| `Context.acl_check_if` | `:9366` | 11 (across 7 files) | Y — cache wrapper for check_direct, the actual hot path |
+| `Context.acl_check` | `:9405` | 37 (37 `.acl_check` matches) | Y — non-cached variant |
+| `Context.acl_check_with_id_if` | `:9428` | 1 | Y |
+| `resolve_get_user_groups` | `:1647` | 1 (resolver) | Y — enumeration read |
+| `resolve_basegroup` | `:2625` | 1 | Y — single-entity read |
+| `resolve_group` | `:2635` | 1 | Y — same |
+| `resolve_all_basegroups` | `:4086` | 1 | Y — admin enumeration |
+
+### In `lingvodoc/schema/gql_dictionaryperspective.py`
+
+| Symbol | Line | Refs | Propagative |
+|---|---|---:|---|
+| `Perspective.resolve_roles` | `:1628` | 0 (resolver) | Y — enumeration output |
+
+### In `lingvodoc/schema/gql_basegroup.py` + `gql_group.py` (GraphQL type files)
+
+| Symbol | Line | Disposition |
 |---|---|---|
-| `\bBaseGroup\b` | 221 | All references including imports, queries, constructors, class-level |
-| `\bGroup\b` | 249 | Includes ~3 false positives (log message strings); also catches `gql_group.Group` import lines |
-| `\bdbBaseGroup\b` | 67 | `BaseGroup as dbBaseGroup` import alias usage |
-| `\bdbGroup\b` | 73 | `Group as dbGroup` alias usage |
-| `\buser_to_group_association\b` | 60 | Imports + raw SQL + `secondary=` declarations |
-| `\borganization_to_group_association\b` | 16 | Same shape, smaller because org grants are rare |
+| `gql_basegroup.BaseGroup` (Graphene type wrapping `dbBaseGroup`) | `:22` | Y — propagative (GraphQL output type for permission entity); deleted in Chunk 12 |
+| `gql_basegroup.CreateBasegroup` (mutation) | `:80` | Y — already in Chunk 8 deletion list |
+| `gql_basegroup.AddUserToBasegroup` (mutation) | `:133` | Y — already in Chunk 8 thin-wrapper conversion list |
+| `gql_group.Group` (Graphene type wrapping `dbGroup`) | `:11` | Y — same disposition as gql_basegroup.BaseGroup |
 
-### Instrumented forward attributes (right-of-dot, var with permission-entity name)
+### In `lingvodoc/views/v2/views.py`
 
-| Pattern | Count | Notes |
+| Symbol | Line | Refs | Disposition |
+|---|---|---:|---|
+| `fix_groups` (REST view) | `:210` | (route only) | Y — D3: convert to Keto-equivalent no-op |
+| `add_role` (helper, deletion candidate) | `:280` | (verify zero callers) | Y — Chunk 8 deletion candidate |
+
+### In `lingvodoc/views/v2/dictionary.py`
+
+| Symbol | Line | Disposition |
 |---|---|---|
-| `group\.users` | 83 | Group.users via user_to_group_association — many `new_group.users`, `winner_group.users`, etc. |
-| `group\.organizations` | 17 | Group.organizations — completely missed in v1 |
-| `group\.BaseGroup` | 2 | CamelCase backref from BaseGroup.groups (Group.BaseGroup) |
-| `group\.parent` | 10 | Group.parent → BaseGroup |
-| `group\.base_group_id` | 3 | Raw FK column |
-| `group\.subject_client_id` | 11 | Raw column access |
-| `group\.subject_object_id` | 11 | Raw column access |
-| `group\.subject_override` | 15 | Wildcard flag |
+| `view_dictionary_roles` | `:760` | Y — enumeration read; Chunk 9.3 |
+| `edit_dictionary_roles` | `:793` | Y — write path (locks `user_to_group_association`!); Chunk 8/9 |
 
-### Backref attributes (right-of-dot, var with User/Org name)
+### In `lingvodoc/views/v2/sync.py`
 
-| Pattern | Count | Notes |
+| Symbol | Line | Disposition |
 |---|---|---|
-| `\buser\.groups\b` | 4 | Includes the `query.py:2238` `TODO: LOOK AT ME this is really bad` site |
-| `\borg\.groups\b` | 1 | Inside `acl.py:130` legacy org-fallback |
-| `\borganization\.groups\b` | 0 | No matches with the long var name |
+| `basic_tables_content` | `:98` | Y — uses BaseGroup as one of the synced tables; sync layer must adapt or skip permission tables |
+| `diff_group_server` | `:363` | Y — sync diff for groups; same as above |
 
-### BaseGroup attributes
+### In `lingvodoc/utils/corpus_converter.py`
 
-| Pattern | Count | Notes |
-|---|---|---|
-| `basegroup\.groups` | 0 | No code uses var name `basegroup` for forward enum |
-| `basegroup\.group` | 0 | Same |
-| `basegroup\.subject` / `.action` / etc. | 0 | (Likely uses `bg`, `base`, etc. as var names — would need additional sweep) |
+| Symbol | Line | Refs | Propagative |
+|---|---|---:|---|
+| `check_perspective_perm` | `:279` | (file-local) | Y |
+| `check_dictionary_perm` | `:292` | (file-local) | Y |
 
-### Constructor calls (creates new instances → grant-write or seeding)
+### Same shape in conversion scripts (in scope, not excluded)
 
-| Pattern | Count | Notes |
-|---|---|---|
-| `\bBaseGroup\(` | 45 | Significant — many call sites instantiate BaseGroup (initializedb, conversion scripts, dynamic creation) |
-| `\bGroup\(` | 32 | Group instances created at grant-write time |
-| `\bdbBaseGroup\(` | 1 | Via alias |
-| `\bdbGroup\(` | 5 | Via alias |
+- `lingvodoc/scripts/convert_five_tiers.py:315 check_perspective_perm`, `:328 check_dictionary_perm`
+- `lingvodoc/scripts/dictionary_dialeqt_converter.py:599 check_perspective_perm`, `:613 check_dictionary_perm`
 
-### Class-level attribute access
+All Y propagative; each keeps its own grant-write paths via direct ORM (per Chunk 8 plan note: not refactored via helpers, but Keto-aware paths added at call-site level).
 
-| Pattern | Count | Notes |
-|---|---|---|
-| `\bBaseGroup\.` | 51 | `BaseGroup.subject == ...`, `BaseGroup.action`, `filter_by` etc. |
-| `\bGroup\.[a-zA-Z_]` | 98 | `Group.subject_client_id == ...`, `Group.users` (class-level), etc. |
+---
 
-### ORM loader strings
+## Round 3 — decorators / second-order wrappers (2 derived symbols)
 
-| Pattern | Count | Notes |
-|---|---|---|
-| `joinedload('users')` | 0 | None found |
-| `joinedload('groups')` | 0 | None found |
-| `joinedload('BaseGroup')` | 1 | `acl.py:89` — the one place that uses the CamelCase backref name in a load option |
-| All others | 0 | |
+### `acl_check_by_id` decorator
 
-### Admin GraphQL mutations
+- Defined: `lingvodoc/schema/gql_holders.py:81`
+- Body: wraps `info.context.acl_check_if(action, subject, kwargs.get(id_key))`
+- Refs: **48** (across the codebase)
+- Propagative: Y — every decorated resolver has a permission-check side effect via `acl_check_if`
 
-| Pattern | Count | Notes |
-|---|---|---|
-| `\bCreateBasegroup\b` | 4 | Class def + 2 registration lines + 1 ref. Per Chunk 8, deleted. |
-| `\bAddUserToBasegroup\b` | 4 | Class def + registration + refs. Per Chunk 8, kept as thin wrapper. |
+48 sites use this decorator. Each is a propagative call site (the resolver materially uses permissions at runtime), but the resolver itself is NOT a new propagative symbol — it's a leaf-level API endpoint.
 
-### GraphQL types (separate from models classes — coordinate deletion)
+### `fetch_object` decorator (with ACL parameters)
 
-- `lingvodoc/schema/gql_basegroup.py` — defines `BaseGroupGQL` GraphQL type wrapping `models.BaseGroup`. Imports `models.BaseGroup`. Disposition: deleted alongside `models.BaseGroup` in Chunk 12.
-- `lingvodoc/schema/gql_group.py` — defines `Group` GraphQL type wrapping `models.Group`. Imported in `schema/query.py:213` as part of GraphQL schema registration. Same disposition: delete in Chunk 12.
+- Defined: `lingvodoc/schema/gql_holders.py:537`
+- Body: when called as `@fetch_object(ACLSubject=..., ACLKey='id')`, internally calls `context.acl_check('view', ACLSubject, cls.id)`
+- Total `fetch_object` refs: **130**
+- ACL-using subset: **3** (`fetch_object.*ACLSubject`)
+- Propagative: Y for the 3 ACL-using sites; N for the other 127 (used purely as attribute fetcher, no permission interaction)
 
-## Per-file Pareto (top 30)
+**Per-site judgment matters here**: most `fetch_object` uses are NOT propagative. Only the 3 sites with `ACLSubject` parameters need rewriting under Chunk 9.3 / Chunk 10.
 
-Aggregated across ALL pattern matches above (a single line matching multiple patterns counted multiple times — Pareto signal, not exact site count):
+---
+
+## Round 4 — convergence point
+
+Round 4 would be the callers of Round 3 symbols. For `acl_check_by_id`: 48 GraphQL resolver methods. Each is a propagative *call site* (materially uses permissions at runtime via the decorator) but **not a new propagative symbol** — they're business logic, not permission helpers.
+
+Round 4 sites are catalogued as call sites in Round 3's "48 references", but the resolver names themselves are NOT added to the search frontier. Convergence reached.
+
+If a future inspection finds a Round 4 caller that DOES define another propagative wrapper (e.g., a higher-level decorator that wraps several `acl_check_by_id`-decorated resolvers), that would extend to Round 5. Spot-check: grep for `@acl_check_by_id` in same file as another `def` whose body delegates to ACL — none found in this codebase.
+
+---
+
+## Per-file Pareto (top 30, density-based)
+
+Aggregated across ALL pattern matches above (a single line matching multiple patterns counted multiple times — Pareto signal, not exact site count). Numbers in *italics* increased from v2 due to adding Round 2/3 symbols.
 
 | File | Match-density | Notes |
 |---|---:|---|
@@ -140,88 +247,119 @@ Aggregated across ALL pattern matches above (a single line matching multiple pat
 | `lingvodoc/views/v2/merge.py` | 78 | Role copy during merge + grant/revoke flows |
 | `lingvodoc/views/v2/dictionary.py` | 63 | Role mgmt REST endpoints |
 | `lingvodoc/acl.py` | 60 | check_direct + groupfinder internals — Chunk 10 cutover removes most |
-| `lingvodoc/schema/query.py` | 58 | Cross-cutting permission queries; `user.groups` TODO site |
+| `lingvodoc/schema/query.py` | 58 *(+ 11 Round-2 acl_check_if callers)* | Cross-cutting permission queries |
 | `lingvodoc/views/v2/userrequests.py` | 54 | REST counterparts of user-request flow |
-| `lingvodoc/utils/creation.py` | 54 | Dictionary creation → seed permission grants |
-| `lingvodoc/scripts/dictionary_dialeqt_converter.py` | 40 | Conversion-time grants |
-| `lingvodoc/views/v2/lexical_entry.py` | 36 | Permission-checked lexical entry CRUD (was missed in v1) |
-| `lingvodoc/scripts/convert_five_tiers.py` | 35 | Conversion-time grants |
+| `lingvodoc/utils/creation.py` | 54 *(+ 41 add_user_to_group + 16 edit_role)* | Dictionary creation seeds grants; central grant helper definitions |
+| `lingvodoc/scripts/dictionary_dialeqt_converter.py` | 40 | Conversion-time grants (in scope per "Script scope") |
+| `lingvodoc/views/v2/lexical_entry.py` | 36 | Permission-checked lex entry CRUD |
+| `lingvodoc/scripts/convert_five_tiers.py` | 35 | Conversion-time grants (in scope) |
 | `lingvodoc/utils/corpus_converter.py` | 29 | Corpus convert → seed grants |
-| `lingvodoc/models.py` | 29 | Class definitions + 10 internal helper functions (`get_user_for_group` etc.) |
-| `lingvodoc/schema/gql_entity.py` | 24 | Permission-checked entity ops |
+| `lingvodoc/models.py` | 29 | Class definitions + module-level acl_by_groups family |
+| `lingvodoc/schema/gql_entity.py` | 24 *(via acl_check_by_id)* | Permission-checked entity ops |
 | `lingvodoc/views/v2/sync.py` | 23 | Includes the raw-SQL bulk insert site |
-| `lingvodoc/schema/gql_dictionaryperspective.py` | 22 | resolve_roles + grants |
+| `lingvodoc/schema/gql_dictionaryperspective.py` | 22 *(+ resolve_roles + edit_role callers)* | resolve_roles + grants |
 | `lingvodoc/views/v2/views.py` | 21 | fix_groups + add_role + general admin |
 | `lingvodoc/schema/gql_userrequest.py` | 19 | Role grant approval flow |
-| `lingvodoc/schema/gql_basegroup.py` | 18 | CreateBasegroup, AddUserToBasegroup defs |
-| `lingvodoc/schema/gql_lexicalentry.py` | 17 | Permission-checked lex entry GraphQL |
-| `lingvodoc/views/v2/search.py` | 12 | **Was missed in v1** — search is permission-filtered |
-| `lingvodoc/schema/gql_organization.py` | 11 | Org-level grants + membership |
-| `lingvodoc/views/v2/organization.py` | 10 | Org REST endpoints |
-| `lingvodoc/schema/gql_dictionary.py` | 10 | (Lower than expected — heavy refs already counted by `dbBaseGroup`/`dbGroup` not in this aggregate) |
-| `lingvodoc/views/v2/user_and_login.py` | 8 | Login flow checks user's groups |
-| `lingvodoc/views/v2/translations.py` | 8 | Translation perm checks |
-| `lingvodoc/schema/gql_user.py` | 8 | User permission listing |
-| `lingvodoc/views/v2/language.py` | 6 | Language ops perm checks |
-| `lingvodoc/schema/gql_translationgist.py` | 6 | TG perm checks |
-| `lingvodoc/schema/gql_translationatom.py` | 6 | TA perm checks |
+| `lingvodoc/schema/gql_basegroup.py` | 18 *(+ Round-2 type defs)* | Type wrapping + admin mutations |
+| `lingvodoc/schema/gql_lexicalentry.py` | 17 *(via acl_check_by_id)* | Permission-checked lex entry GraphQL |
+| `lingvodoc/schema/gql_holders.py` | (Round-2 decorators here) | Defines acl_check_by_id (48 callers) + fetch_object (3 ACL sites) |
+| `lingvodoc/views/v2/search.py` | 12 | Permission-filtered search |
+| `lingvodoc/schema/gql_organization.py` | 11 *(+ add_user_to_group callers)* | Org-level grants + membership |
+| `lingvodoc/views/v2/organization.py` | 10 *(+ 3 add_user_to_group callers)* | Org REST endpoints |
+| `lingvodoc/schema/gql_dictionary.py` | 10 *(+ add_user_to_group + edit_role callers)* | Permission management |
+| `lingvodoc/schema/gql_user.py` | 8 *(+ 1 add_user_to_group)* | User permission listing |
+| `lingvodoc/views/v2/user_and_login.py` | 8 *(+ 1 add_user_to_group)* | Login flow checks user's groups |
+| `lingvodoc/views/v2/translations.py` | 8 *(+ 1 add_user_to_group)* | Translation perm checks |
+| `lingvodoc/schema/gql_translationgist.py` | 6 *(+ 1 add_user_to_group)* | TG perm checks |
+| `lingvodoc/schema/gql_translationatom.py` | 6 *(+ 1 add_user_to_group)* | TA perm checks |
 | `lingvodoc/schema/gql_sync.py` | 4 | Sync perm checks |
 
-(Tail: ~10 more files with 1-3 matches each.)
+(Tail: ~15 more files with 1-3 matches each.)
+
+---
 
 ## Category mapping to rewrite chunks
 
-| Category | Target chunk | Notes |
+| Category | Symbol examples | Target chunk |
 |---|---|---|
-| Symbol imports (CAT 1) | Chunk 12 | Removed when classes are deleted |
-| Enumeration reads — `.users` / `.groups` / `.organizations` | Chunk 9.3 | Many sites; see top-files table |
-| Grant writes via constructors `BaseGroup(...)` `Group(...)` | Chunks 8 + 9 | Constructor calls = create-then-grant flow |
-| Grant writes via `.append` / `.add` | Chunks 8 + 9 | Already in Chunk 8's existing inventory |
-| Revocations via `.remove` | Chunks 8 + 9 | Already in Chunk 8's existing inventory |
-| Class-level `BaseGroup.X` / `Group.X` filter expressions | Chunks 8 (write paths) + 10 (check paths) + 9.3 (enum paths) | Manual per-site categorization |
-| Admin mutations `CreateBasegroup` / `AddUserToBasegroup` | Chunk 8 | Delete / wrapper-convert per existing plan |
-| GraphQL types `gql_basegroup.py` / `gql_group.py` | Chunk 12 | Coordinate with model class deletion |
-| Raw SQL on association tables | Chunks 8 + 9 | Currently 1 site at `views/v2/sync.py:276` |
-| FK columns `group.base_group_id` / `subject_client_id` etc. | Chunks 8 + 9.3 | These survive when their containing query is rewritten; trapped if rewrite is incomplete |
+| Round 0 imports | `from lingvodoc.models import BaseGroup, Group, ...` | Chunk 12 (mechanical removal alongside class deletion) |
+| Round 0 class refs | `dbBaseGroup`, `BaseGroup.subject == ...`, `Group.subject_client_id == ...` | Chunk 8 (write paths) + Chunk 9.3 (enum paths) + Chunk 10 (check paths) — per-site routing |
+| Round 0 constructors | `BaseGroup(...)`, `Group(...)` (45 + 32 sites) | Chunks 8 + 9 (grant-write paths) + Chunk 12 (deletion in models.py) |
+| Round 1 instrumented attrs (enum) | `group.users`, `user.groups`, `group.organizations`, `org.groups` | Chunk 9.3 (enumeration reads → Keto list helpers) |
+| Round 1 instrumented attrs (write) | `group.users.append(...)`, `group.users.remove(...)` | Chunks 8 + 9 |
+| Round 1 columns | `group.subject_*`, `group.subject_override` | Chunk 9.3 (rewritten when surrounding code is rewritten) |
+| Round 2 acl helpers | `check_direct`, `acl_by_groups`, `Context.acl_check_if`, `Context.acl_check` | Chunk 10 cutover (sites → `check_keto`) + Chunk 12 (delete check_direct etc.) |
+| Round 2 grant helpers | `add_user_to_group`, `edit_role` | Chunk 8 (merge into new helpers) + Chunk 9 (Keto mirror) |
+| Round 2 GraphQL types | `gql_basegroup.BaseGroup`, `gql_group.Group` types | Chunk 12 (delete with model deletion) — frontend dependency check needed |
+| Round 2 enum/admin sites | `view_dictionary_roles`, `resolve_roles`, `resolve_all_basegroups`, `fix_groups` | Chunk 9.3 (rewrite to Keto reads) + D3 (`fix_groups` no-op) |
+| Round 2 conversion-script helpers | `check_perspective_perm`, `check_dictionary_perm` | Chunks 8 + 9 — direct ORM with Keto-aware additions per script-exclusion note |
+| Round 2 admin mutations | `CreateBasegroup`, `AddUserToBasegroup` | Chunk 8 (delete + thin-wrapper) |
+| Round 3 decorators | `acl_check_by_id` (48 sites), `fetch_object(ACLSubject=...)` (3 sites) | Chunk 10 (decorator body switches to `check_keto`); 48 + 3 leaf sites unchanged |
+| Round 4 leaf resolvers | 48 `@acl_check_by_id`-decorated GraphQL resolvers | No rewrite — the decorator change covers them |
 
-## Known limitations of this catalog
+---
 
-1. **Pareto density count multi-counts lines** matching multiple patterns. Real distinct site:line count per file is lower (estimated 60-80% of density count). For exact site-by-site work-list, use `catalog_raw_v2.txt` directly.
+## Known limitations
 
-2. **`Group` whole-word has noise**: ~3 false positives from log messages ("Group {} {} has..."), 1 from a comment, 1 from `from lingvodoc.schema.gql_group import Group`. Real count of permission-Group references is ~244, not 249. Negligible. Same applies to `BaseGroup` (lower noise).
+1. **Pareto density count multi-counts** lines matching multiple patterns. Real distinct site:line count per file is lower (estimated 60-80% of density count). For exact site-by-site work-list, use `catalog_raw_v2.txt`.
 
-3. **Variable name coverage incomplete**: I scanned `group`, `g`, `org`, `organization`, `user` as left-of-dot variable names. Did NOT scan: `bg`, `base`, `gr`, `usr`, `ug` (common short names), or specific patterns like `winner_group`, `new_group`, `delete_group` — these ARE captured by the loose `group\.users` (no word boundary) pattern but not by exact-match patterns like `\bgroup\.users\b`. Density count uses loose pattern.
+2. **`Group` whole-word has noise**: ~3 false positives (log message strings) + 1 from `from lingvodoc.schema.gql_group import Group`. Negligible.
 
-4. **Inherently-generic attribute names** (`.users`, `.groups`, `.parent`, `.organizations`) appear in non-permission contexts (e.g., `dictionary.organizations` doesn't exist but `task.parent`, `request.user` do). Manual inspection required for each site to confirm permission relevance. The pattern counts here use entity-typed-variable names (`group.users` not `.users`) to filter most non-permission noise.
+3. **Variable name coverage incomplete**: scanned `group`, `g`, `org`, `organization`, `user` as left-of-dot variable names. Did not exhaustively scan: `bg`, `base`, `gr`, `usr`, `ug` (less common). Loose pattern (no word boundary) catches `new_group`, `winner_group`, etc.
 
-5. **Dynamic dispatch invisible to grep**: `getattr(obj, 'users')`, `query(cls_var)`, reflection-based access — not detectable statically. **This is what Chunk 9.5 (runtime poisoning verification) catches.** The two phases are complementary; neither alone is sufficient.
+4. **Inherently-generic attribute names** (`.users`, `.groups`, `.parent`, `.organizations`): patterns counted here use entity-typed-variable names (`group.users`, not `.users`) to filter most non-permission noise. Some sites with renamed variables (e.g., `for u in members:` where members was bound from `g.users`) escape grep.
+
+5. **Dynamic dispatch invisible to grep**: `getattr(obj, 'users')`, `query(cls_var)`, reflection-based access — not detectable statically. **This is what Chunk 9.5 (runtime poisoning verification) catches.** Static catalog provides baseline; runtime poisoning catches the residual.
 
 6. **Phase 7.9b (DB-level rename) deferred**: would catch raw SQL strings and ORM reflection paths beyond grep's reach. Lower priority because:
    - The 1 known raw SQL site (`views/v2/sync.py:276`) is already in Chunk 8's inventory.
-   - SQLAlchemy reflection-based `Table(autoload_with=...)` patterns are not used in this codebase (verified via grep for `autoload`).
+   - SQLAlchemy reflection-based `Table(autoload_with=...)` patterns are not used in this codebase (verified).
    - Any remaining DB-layer references would surface during runtime poisoning (9.5) or pre-prod parity sweeps (7.5).
+
+7. **Round 4+ leaf sites not enumerated as new symbols**, only as call sites of Round 3 decorators. Each acl_check_by_id-decorated resolver is propagative-at-runtime but is rewritten "for free" when the decorator body changes (Chunk 10). If finer-grained per-resolver tracking is needed, expand from the `catalog_raw_v2.txt` lines for `acl_check_by_id`.
+
+8. **Round 2 Context.acl_check** is grepped via `.acl_check` pattern (37 sites); some matches may be method-call-on-other-context instances of an unrelated `acl_check` method (verified spot-check: all 37 are Pyramid request-context Context.acl_check). Borderline-noise risk acknowledged but not material.
+
+## Frontier exhaustion check
+
+Symbols added to frontier across all rounds:
+
+- Round 0: 4 (BaseGroup, Group, user_to_group_association, organization_to_group_association)
+- Round 0 aliases: 2 (dbBaseGroup, dbGroup)
+- Round 1: 11 (instrumented attributes from `relationship(...)` lines + FK columns)
+- Round 2: 28 (acl helpers, grant helpers, query.py acl_check methods, GraphQL type wrappers, view-function helpers, conversion-script helpers)
+- Round 3: 2 (acl_check_by_id, fetch_object's ACL variant)
+
+**Total: ~47 propagative symbols**, producing ~600+ raw site:line references (per-symbol counts above; Pareto density inflates due to multi-counting).
+
+Frontier is empty after Round 3 inspection. No new symbols added on a probe of Round 4 candidates (resolver methods).
 
 ## Next steps
 
-1. **Chunk 8** (grant-write helper refactor) is now unblocked. Its scope is the intersection of:
-   - The constructor calls (`BaseGroup(...)` × 45, `Group(...)` × 32 + `dbGroup(...)` × 5)
-   - The `.append` / `.remove` patterns (already in Chunk 8 inventory)
-   - The raw SQL site (1)
-   - Per-site categorization of `Group.X` filter sites that are write-paths
+1. **Chunk 8** (grant-write helper refactor) is now exhaustively-informed. Its scope is the union of:
+   - Round 0 constructor-call sites (`BaseGroup(...)` × 45, `Group(...)` × 32)
+   - Round 1 write-direction instrumented attrs (`.users.append`, `.users.remove`, `.groups.append`)
+   - Round 1 raw SQL site (1)
+   - Round 2 grant helpers (`add_user_to_group`, `edit_role`) — 41 + 16 = 57 sites — NEW v3 finding
+   - Round 2 conversion-script helpers (`check_perspective_perm`, `check_dictionary_perm` × 3 files) — leave as direct ORM with added Keto calls
 
-2. **Chunk 9.3** (enumeration reads + role catalog) scope is the intersection of:
-   - The `.users` / `.groups` / `.organizations` enum sites (~110 across `group.users` 83 + `group.organizations` 17 + `user.groups` 4 + `org.groups` 1 + class-level Group.X enums)
-   - `resolve_roles` family in gql_dictionary, gql_dictionaryperspective, gql_holders
-   - The merge role-copy (`views/v2/merge.py:172/185/335/348` paths)
-   - `fix_groups` endpoint (D3: convert to no-op)
+2. **Chunk 9.3** (enumeration reads + role catalog) scope:
+   - Round 1 read-direction instrumented attrs (`.users` enum, `.groups` enum, `.organizations` enum)
+   - Round 2 enum/admin sites (`view_dictionary_roles`, `resolve_roles` family, `resolve_all_basegroups`, `Context.acl_check_with_id_if`)
+   - D3: `fix_groups` no-op conversion
 
-3. **Chunk 12** (committed removal) scope:
+3. **Chunk 10** (cutover) scope:
+   - Round 2 acl helpers' callers (`check_direct` 5 sites, `Context.acl_check` 37 sites, `Context.acl_check_if` 11 sites, `acl_by_groups` 7 sites)
+   - Round 3 decorator body change (`acl_check_by_id`) — 48 leaf resolvers automatically covered
+   - 3 specific `fetch_object(ACLSubject=...)` sites need separate inspection
+
+4. **Chunk 12** (committed removal):
    - Drop alembic migration for the 4 tables
-   - Delete model classes from `models.py`
-   - Delete `gql_basegroup.py` + `gql_group.py` GraphQL types
+   - Delete model classes from `models.py` + module-level `acl_by_groups` family
+   - Delete `gql_basegroup.py` + `gql_group.py` GraphQL type files
+   - Strip Round 0 imports across all 24+ files (mechanical)
    - `initializedb.py` per option (d) decoupling
-   - Strip imports across all 24+ files (mechanical)
 
-4. **Chunk 9.5** (runtime poisoning) — required to close the dynamic-dispatch gap that grep cannot see. This catalog provides the static baseline; 9.5 catches the residual.
+5. **Chunk 9.5** (runtime poisoning) — closes the dynamic-dispatch gap that grep cannot see. v3 catalog is the static ceiling; 9.5 catches the residual.
 
-5. **Phase 7.9b** can be revisited if 9.5 surfaces sites that grep didn't catch AND don't appear to be dynamic dispatch. Until then, deferred.
+6. **Phase 7.9b** can be revisited if 9.5 surfaces sites that grep didn't catch AND don't appear to be dynamic dispatch. Until then, deferred.
