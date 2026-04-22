@@ -144,6 +144,114 @@ Two small caveats for the handoff:
 - The stable worktree diverges from keto tip after Chunks 5 + 6 land their commits on keto — the edits were applied in the worktree for isolated testing. Simpler: advance the worktree to new keto tip via `git -C /tmp/lingvodoc-stable fetch && git checkout <new-keto-tip>`, then restart the stable pserve so setup.py develop serves committed code. Done in the handoff step.
 - Long-running stable pserve accumulates pyramid.log rotation (2GB cap per our Chunk 5 adjustment). If the iterative plan needs a FRESH log for an investigation, rotate via kill-and-restart; otherwise the existing rolling log covers it.
 
+## Chunk 6 design decisions (recorded 2026-04-22)
+
+### Decision: NO threshold on dictionary count for the preload fire condition
+
+**Background.** The `preload_language_ancestors_for_dictionaries(info, dbdicts)` helper has TWO possible activation gates:
+
+1. **AST gate** — only fire if the GraphQL query asks for `dictionaries { tree }`. Mandatory; without it we'd pay the preload cost for queries that never need ancestor data.
+2. **Count threshold** (proposed by user 2026-04-22) — additionally fire only if `len(dbdicts) ≥ N` for some threshold N (heuristic from earlier values-CTE discussion suggested N=16). Below the threshold, fall back to naive lazy-load.
+
+The user explicitly asked for thorough examination of whether to add a count threshold on top of the AST gate. Recording the full analysis here so the decision is self-justifying for future readers.
+
+**Cost model.** Let:
+- D = number of dictionaries returned
+- A = average ancestor chain length per dictionary's parent Language
+- M = distinct parent Languages across the dictionaries (M ≤ D)
+
+| Path | Conditions | Naive cost (no preload) | Preload cost (always-fire) | Preload cost (threshold ≥ 16) |
+|---|---|---|---|---|
+| AST gate skipped | tree NOT requested | 0 (no walk) | 0 (gated out) | 0 (gated out) |
+| D = 0 | filter returned no dicts | 0 | 0 (early return) | 0 (early return) |
+| Tree requested, D=1, A=1 | one dict, parent is root | 1 query | 2 queries | 1 query (below threshold) |
+| Tree requested, D=1, A=2 | one dict, 2-deep chain | 2 queries | 2 queries (tie) | 2 queries (tie) |
+| Tree requested, D=1, A=5 | one dict, 5-deep chain | 5 queries | 2 queries | 5 queries — **misses win** |
+| Tree requested, D=10, A=3, shared root | minor case | ~3 queries | 2 queries | ~3 queries |
+| Tree requested, D=10, A=3, disjoint | normal medium load | up to 30 queries | 2 queries | 30 queries — **misses big win** |
+| Tree requested, D=100, A=4 | the cascade case | 200-400 queries | 2 queries | 200-400 queries — **misses huge win** |
+
+**Pros of always-fire (AST gate only, no count threshold):**
+
+- Simpler code: one conditional, easy to reason about, easy to maintain.
+- Consistently fast for non-trivial cases (≥3 ancestors anywhere): always 2 queries, regardless of D.
+- Predictable performance: the same query shape, the same cost, every time the gate fires.
+- No tuning knob to misconfigure.
+- Future-proofs against changing data shapes (adding new languages, deeper trees, more ancestors).
+
+**Cons of always-fire:**
+
+- Loses by exactly **1 query (~5 ms)** in one narrow edge case: D=1, A=1 (one dictionary, language parent is the root). This is the only path where always-fire pays more than naive.
+
+**Pros of count threshold (≥16):**
+
+- Saves the 1-query overhead in the D=1, A=1 case — but ALSO saves 1-2 queries in any small-D case. Total saving across realistic small-D requests: bounded by the threshold value × ~5 ms = ~80 ms in the absolute-worst case where every request is D=1.
+
+**Cons of count threshold:**
+
+- **Misses important wins.** D=5 with A=10 (deep tree, few dicts) costs 50 queries naively but threshold skips preload — exactly the wrong outcome. Threshold can't see depth, only count.
+- **Conceptually wrong granularity.** The right question is "is the preload cheaper than the alternative?" The answer depends on M and A, not D. Thresholding on D is a proxy that occasionally gets the wrong answer.
+- **Tuning knob to justify.** Why 16 and not 8 or 32? The values-CTE rule of thumb is for large IN-list rendering, a fundamentally different concern from "is preloading worth it?" Borrowing the threshold without adapting it is cargo-culting.
+- **Code complexity.** One more parameter, one more conditional, one more thing for future readers to wonder about.
+- **Inconsistent perf surface.** Users observe "fast for big lists, slow for small lists with deep trees" — hard to reason about, easy to confuse.
+
+**Edge-case repercussions of choosing always-fire:**
+
+- D=0: helper returns early after the parent_ids set is empty. Zero queries. Same as threshold case.
+- D=1, A=1, tree requested: ~5 ms wasted vs. naive. Bounded; well below variance noise.
+- D=1, A=high: preload wins. Threshold loses.
+- D=100, A=any: preload wins big. Threshold (if ≥16) also wins, but identical outcome.
+- D=15, A=any (just-below-threshold case): preload wins; threshold misses.
+
+**Edge-case repercussions of choosing threshold≥16:**
+
+- All large-D cases: identical to always-fire (preload runs).
+- Medium-D, deep-tree cases (e.g. D=5, A=10): preload misses; naive cost 50 queries.
+- Small-D, shallow-tree cases (e.g. D=1, A=1): saves 1 query.
+- Small-D, deep-tree cases: misses.
+
+**Alternative: threshold on parent_ids set size, not D.** If we genuinely wanted a guard against degenerate cases where preload loses, the right metric is "distinct parent Languages" (parent_ids set size after dedup). Rule: fire preload only if `len(parent_ids) ≥ 2`. Rationale — if all dictionaries share one parent Language, naive walks load that language once + cache hits afterwards = ~1 query; preload pays 2 queries and loses by 1.
+
+But even this is noise-floor optimization: when `len(parent_ids) == 1` AND tree requested, we save 1 query for the very narrow case AT the cost of one more conditional. Not worth it.
+
+**Decision: always-fire after AST gate.** No count threshold, no parent_ids size threshold. The gate condition is "is the data the client asked for going to require ancestor walking? If yes, preload — once, predictably." The cost of being wrong (1 extra query, ~5 ms) is bounded and tiny; the cost of being right (avoiding 100s of queries) is unbounded and large.
+
+**User confirmation 2026-04-22:** "good reasoning on no threshold for preload, let's go with it and with all planned changes". Recorded.
+
+### Decision: scope override — extend Chunk 6 to cover DictionaryPerspective.tree
+
+**Background.** Surfaced during Chunk 6 implementation: `DictionaryPerspective` also has a `tree` GraphQL field at `gql_dictionaryperspective.py:857`, with a `resolve_tree` at line 1040 that delegates to `Dictionary.resolve_tree` → `Language.resolve_tree`. So `perspectives { tree }` queries hit the same N+1 cascade through a one-extra-resolver-layer indirection.
+
+Original Chunk 6 scope was strictly the dictionaries-resolver preload. Adding the perspectives preload is an expansion.
+
+**Hard scope boundary section (above) self-citation triggered.** I cited the boundary, quoted the rationale, and asked for explicit user override.
+
+**User override 2026-04-22:** "on #2, I override; note this explicitly in the docs, rationale is that this is completely similar case, mostly the same mechanism, and that perspective's tree thing actually calls dictionary.resolve_tree(), it is close enough inside the scope of the dictionary tree fix that I consider it not a scope expansion we hard committed against".
+
+**Accepted reasoning:** because `Perspective.resolve_tree` literally calls `Dictionary.resolve_tree`, the underlying mechanism is the same — language-ancestor walking. The perspective preload wraps the same `_preload_language_ancestors_core` (which is the actual fix); the wrapper just walks one extra step (Perspective → parent Dictionary) before hitting that core. Treating perspective preload as inside-scope rather than as a Chunk-6a expansion is consistent with the boundary's reason 1 ("conceptual closure of the cascade-class fix"), not in violation of it.
+
+Implementation:
+- `_preload_language_ancestors_core(parent_lang_ids)` — internal core, both wrappers call it.
+- `preload_language_ancestors_for_dictionaries(info, dbdicts)` — extracts parent Lang IDs from dicts, gates on `dictionaries { tree }` AST.
+- `preload_language_ancestors_for_perspectives(info, dbperspectives)` — does ONE extra IN-load of parent Dictionaries, extracts THEIR parent Lang IDs, calls core. Gates on `perspectives { tree }` AST.
+
+Call sites added: `Query.resolve_dictionaries`, `Query.resolve_perspectives`, `Language.resolve_dictionaries`, `Dictionary.resolve_perspectives`. Last one uses a localized `from .gql_language import …` to avoid circular-import setup at module load time (Dictionary references Language but Language references back via dictionaries-resolver).
+
+### Decision: Redis db=1 isolation for stable stack
+
+**Background.** User flagged 2026-04-22: stable backend was sharing Redis with main backend (both at `localhost:6379, db=0`). Translations cache (17K+ keys), task status, current_tasks lists, auto-entity counters all populated by either backend visible to the other. If we're modifying backend code in the stable stack (Chunks 5, 6), cached data could become stale relative to the new code; conversely main backend updates could pollute stable's cache.
+
+**Decision:** stable stack uses `db = 1` in `[cache:redis:args]`. One-line change in stable's `development.ini`. Redis has 16 logical DBs by default; isolation is keyspace-level, no separate Redis instance needed.
+
+**Repercussions:** stable's cache starts cold (1 IN, growing as it populates). First few requests slightly slower. Acceptable.
+
+**Also flagged in same survey:**
+- `[backend:storage] path = /tmp/` was shared → changed to `/tmp/lingvodoc-stable-storage/` per stack to avoid file collisions.
+- `[backend:storage] prefix = http://localhost:6543/` pointed at MAIN backend's port (this is the "6453 / 6643" the user spotted) → changed to `http://localhost:6643/` so stable serves its own uploaded files.
+- Other resources (PostgreSQL data, Keto, dedoc, MinIO temp, SMTP) accepted as shared per the analysis in [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md).
+
+Generic version of the parallel-stack isolation guidance lives in [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md) so it's discoverable for future parallel-stack work outside of stability investigations.
+
 ## Hard scope boundary after Chunk 6
 
 **Commitment recorded 2026-04-22.** The language-tree N+1 fix (Chunk 6) is the LAST in-scope backend optimization in this stability plan. After it, Chunk 7 is strictly teardown + confirmation baseline. No more "while we're here" additions.
