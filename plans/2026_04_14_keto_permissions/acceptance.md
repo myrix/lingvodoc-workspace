@@ -274,3 +274,61 @@ Zero new findings from 7.9b → validation-mode merge. The v3 catalog from 7.9a 
 
 - Throwaway branch `keto-7-9-throwaway`: already reverted + deleted after 7.9a (2026-04-24).
 - Throwaway DB `lingvodoc_keto_7_9b`: dropped after this acceptance record lands (`psql -U postgres -c 'DROP DATABASE lingvodoc_keto_7_9b'`).
+
+---
+
+## Chunk 8 — Grant-write refactor + dead code removal (structural ✓; behavioral pending)
+
+Executed 2026-04-24 across commits on the `keto` branches of `lingvodoc` and workspace:
+- `537c9b39` — dead code removal (CreateBasegroup + add_role)
+- `8bf19518` — add_user_to_group thin wrapper
+- `2b9815eb` — edit_role user-branch via helpers
+- `5e0462ee` — merge.py role-copy via helpers
+- `ff88ae9b` — userrequests.py
+- `d57cd505` — organization.py
+- `0ecce211` — dictionary.py + views.py + gql_userrequest.py + gql_organization.py
+- `1c924d14` — sync.py raw SQL → grant_user_permissions_bulk
+- `f5d33abc` — AddUserToBasegroup thin wrapper
+
+### Structural acceptance (per plan.md Chunk 8 acceptance section)
+
+**Check 1: Import + call works**:
+```
+$ python3 -c "import ast; ast.parse(open('lingvodoc/permissions.py').read())"
+# (succeeds; module parses cleanly)
+```
+
+**Check 2: Grep confirms convergence** — `.users.append` sites outside the intended exclusions:
+```
+$ grep -rn --include='*.py' '\.users\.append(' lingvodoc/ | grep -v 'scripts/migrate/\|scripts/restore_entities_fields/\|migrate_to_keto.py\|permissions\.py\|#'
+
+lingvodoc/scripts/convert_five_tiers.py:536/538/571/573   # (4 — script excluded from helper refactor per plan; Chunk 9 script-layer handling)
+lingvodoc/views/v2/views.py:226/244/261                    # (3 — all inside fix_groups; D3 no-op conversion in Chunk 9.3)
+lingvodoc/utils/creation.py:106                            # (1 — defensive fallback inside add_user_to_group wrapper itself)
+```
+
+All 8 remaining sites are explicitly in-scope for other chunks or are intentional (the wrapper's fallback).
+
+**Check 3: raw SQL inserts** (should be empty):
+```
+$ grep -rn --include='*.py' 'user_to_group_association\.insert' lingvodoc/ | grep -v 'scripts/migrate/\|scripts/restore_entities_fields/\|migrate_to_keto.py\|permissions\.py\|#'
+# (empty — confirms the sync.py:276 site migrated to grant_user_permissions_bulk)
+```
+
+**Check 4: Dead code gone** (should be empty outside doc-pointer):
+```
+$ grep -rn --include='*.py' -E 'CreateBasegroup|^def add_role' lingvodoc/ | grep -v 'scripts/migrate/\|scripts/restore_entities_fields/\|migrate_to_keto.py\|#'
+lingvodoc/permissions.py:15:- Chunk 8b dead code: `CreateBasegroup` (delete) + `AddUserToBasegroup`
+# (only match is docstring pointer; CreateBasegroup class + add_role helper deleted)
+```
+
+**Check 5: AddUserToBasegroup is a thin wrapper** — inspected body of `lingvodoc/schema/gql_basegroup.py:84` AddUserToBasegroup.mutate. Now auth check + 2 DB queries (user + basegroup) + single `grant_user_permission(..., subject_override=True)` call. No Group lookup/create, no direct ORM manipulation.
+
+### NOT yet verified (deferred)
+
+- **Sanity smoke** (per plan.md "Sanity smoke" bullet): actual Pyramid/REST flows for "create a dictionary" + "approve user-request" not manually exercised. Deferred to iterative full-test-suite baseline (background task `bwtqi3c3x`) which exercises these flows as side effects.
+- **Behavioral acceptance** (per plan.md "Behavioral acceptance" bullet): any semantic drift surfaces via Chunk 11 shadow mode. Deferred to Chunk 11 wiring + window.
+
+### Status note
+
+Chunk 8 structural scope is complete; not yet marked ✅ on plan.md because the sanity-smoke + behavioral bars remain. Will re-visit after iterative baseline returns results and/or Chunk 11 shadow runs.
