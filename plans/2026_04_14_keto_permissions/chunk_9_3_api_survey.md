@@ -103,14 +103,40 @@ There are **zero** semantic checks (`if id == 5 then owner` or similar). The fro
 - Frontend untouched.
 - Persistent translation layer; deploy is backend-only.
 
-### Recommendation: Approach B for Keto migration; revisit A as separate follow-up
+### Initial recommendation (B) — SUPERSEDED 2026-04-24
 
-For this migration:
+Original recommendation was Approach B (catalog shim, preserve wire format, backend-only deploy). Superseded after user input:
+- Coordinated frontend+backend deploys are routine in lingvodoc (see project memory "Coordinated FE+BE deploys are routine"). A's primary con evaporates.
+- Single frontend installation confirmed — no other basegroup_id consumers.
+- Internal-scripts survey (2026-04-24) found ZERO hardcoded basegroup integer IDs in backend code — every call uses `(subject, action)` lookup. A has no hidden internal-consumer obstacles.
+- Migration goal (drop legacy permission things as completely as possible) argues for A — B leaves behind a shim that would become a detour-then-cleanup sequence.
+- Sequential B-then-A is wasted work when A is affordable up front.
 
-- **Approach B** keeps coordinated-deploy risk to ZERO. The Keto migration is already complex; minimizing surface change is high-value.
-- The catalog is small (33 entries; basegroup is frozen) and trivially maintainable.
-- Single point of translation (in `permissions.py`); no scattered conversion code.
-- Approach A becomes possible AS A FOLLOW-UP once Keto is bedded in. If pursued later, the catalog can be deleted with one PR coordinated with one frontend PR.
+### Revised recommendation — Approach A (adjusted) with dual-format transitional release
+
+Specification:
+
+**Backend during transition** (one release cycle):
+- Emit BOTH `roles_names: [String]!` (new canonical) AND `roles_ids: [Int]!` (deprecated, legacy-compat) on `UserAndOrganizationsRoles`.
+- Accept BOTH `rolesNames: [String]!` AND `rolesIds: [Int]!` in `add_dictionary_roles`, `delete_dictionary_roles`, `add_perspective_roles`, `delete_perspective_roles` mutations. At least one must be supplied; if both, `rolesNames` wins (document in mutation doc string).
+- REST endpoints (`view_dictionary_roles`, `edit_dictionary_roles`) same shape: emit + accept both.
+- `ROLE_CATALOG` in `lingvodoc/permissions.py` handles `name ↔ id` translation for the legacy path only; consulted for emit-`roles_ids` and accept-`rolesIds` branches.
+
+**Frontend during transition**:
+- `RolesModal/component.js`: switch to `roles_names` queries + mutations. Single file; single PR.
+- Type defs updated (`$rolesNames: [String]!`).
+
+**Deployed together** per established coordinated-deploy procedure.
+
+**After transition** (separate future PR, can be any release):
+- Remove the `roles_ids` field + `rolesIds` mutation parameter from backend.
+- Remove `ROLE_CATALOG` from `permissions.py`.
+- Nothing changes frontend-side (already on `roles_names` from the transition deploy).
+
+### Tests
+- Existing tests (that use `roles_ids`) remain valid during transition since the compat layer keeps both fields working.
+- New tests added for `roles_names` path alongside.
+- After the cleanup PR: update tests to drop `roles_ids` coverage; either convert them to `roles_names` or delete redundant cases.
 
 ### Catalog seeding
 
@@ -137,27 +163,36 @@ The actual 33 entries are filled in during Chunk 9.3 execution from `SELECT id, 
 
 ---
 
-## Files modified by this decision
+## Files modified by this decision (Approach A adjusted)
 
-When Chunk 9.3 executes (per Approach B):
+### Transition release (during Chunk 9.3)
 
-- `lingvodoc/permissions.py` — add `ROLE_CATALOG` + `ROLE_ID_TO_NAME` constants
-- `lingvodoc/schema/gql_dictionary.py:resolve_roles` — read from Keto, convert relation names → integer ids via ROLE_ID_TO_NAME, return same `UserAndOrganizationsRoles` shape
-- `lingvodoc/schema/gql_dictionaryperspective.py:resolve_roles` — same
-- `lingvodoc/schema/query.py:resolve_all_basegroups` — possibly unchanged (still queries basegroup table for the metadata fields the frontend needs: name, action, subject, defaults). NOTE: post-Chunk-12 the basegroup table is dropped — this resolver needs to source its data from somewhere (the same hand-curated ROLE_CATALOG, expanded with name/subject/action/defaults; or an in-code constant `ALL_BASEGROUPS` list).
-- `add_dictionary_roles` / `delete_dictionary_roles` / `add_perspective_roles` / `delete_perspective_roles` mutations — accept ints, look up via ROLE_CATALOG to get relation names, write to Keto
-- `views/v2/dictionary.py:view_dictionary_roles` / `edit_dictionary_roles` — REST counterparts get same treatment
+Backend:
+- `lingvodoc/permissions.py` — add `ROLE_CATALOG` + `ROLE_ID_TO_NAME` constants (legacy-compat helpers; removed in cleanup release).
+- `lingvodoc/schema/gql_dictionary.py:resolve_roles` — read from Keto; emit BOTH `roles_names` and `roles_ids` on `UserAndOrganizationsRoles` (the latter via `ROLE_ID_TO_NAME`).
+- `lingvodoc/schema/gql_dictionaryperspective.py:resolve_roles` — same.
+- `add_dictionary_roles` / `delete_dictionary_roles` / `add_perspective_roles` / `delete_perspective_roles` mutations — accept BOTH `rolesNames` (preferred) and `rolesIds` (legacy); translate `rolesIds` → relation names via `ROLE_CATALOG` before writing to Keto.
+- `lingvodoc/schema/query.py:resolve_all_basegroups` — post-Chunk-12 concern: basegroup table is dropped; this resolver's data must come from a hand-curated source. Options: (a) serve from `ROLE_CATALOG` + static metadata constants (most likely); (b) deprecate the field entirely if `all_basegroups` is only used by RolesModal (survey confirms YES — only consumer). Decision: remove `all_basegroups` in the transition deploy as well; `RolesModal` will get role metadata from the same source as `roles_names`.
+- `views/v2/dictionary.py:view_dictionary_roles` / `edit_dictionary_roles` — REST counterparts: emit+accept both formats, translate via ROLE_CATALOG.
 
-**Frontend (`lingvodoc-react`): zero changes** under Approach B.
+Frontend (`lingvodoc-react`):
+- `src/components/RolesModal/component.js` — single file change: switch queries + mutations to `roles_names: [String]!` / `rolesNames` params. Drop integer-based comparisons (`indexOf`) in favor of string-based (`includes`).
+- GraphQL type defs updated via generated schema artifact (same deploy).
 
----
+Tests:
+- Existing tests (that exercise `roles_ids`) remain valid during transition due to compat layer.
+- Add `roles_names`-path coverage alongside.
 
-## Open follow-up (post-Chunk-12)
+### Cleanup release (post-Chunk-12, separate PR)
 
-If the team wants to clean up the wire format later:
+Backend:
+- Remove `roles_ids` field from `UserAndOrganizationsRoles`.
+- Remove `rolesIds` parameter from the 4 mutations.
+- Remove `ROLE_CATALOG` + `ROLE_ID_TO_NAME` from `permissions.py`.
+- Remove `resolve_all_basegroups` (if kept in transition as a thin shim).
 
-1. Backend: deprecate `roles_ids` field, add `roles_names` field (both populated for one release).
-2. Frontend: switch consumer to `roles_names` (one PR; one file: `RolesModal/component.js`).
-3. Backend: remove `roles_ids` in next release; delete ROLE_CATALOG and inverse.
+Frontend: unchanged (already on `roles_names` since transition deploy).
 
-This is a separate plan, not part of the Keto migration.
+Tests: drop `roles_ids`-path coverage; simplify to `roles_names`-only.
+
+Quiet removal — any release, no user-visible change if transition deploy was clean.

@@ -41,6 +41,10 @@ Migrating from a custom ReBAC-like permission system (BaseGroup/Group/user_to_gr
 
 **Rule:** anything under `lingvodoc/scripts/` NOT on the excluded list is in scope. Excluded list lives here (auditable in review), not only in tooling filters.
 
+## Frontend changes in scope
+
+This plan may freely make coordinated changes to both `lingvodoc` (backend) and `lingvodoc-react` (frontend). Per established project practice (see `~/.claude/memory/project_coordinated_deploys.md`), coordinated FE+BE deploys are routine in lingvodoc — don't treat frontend-touching as a cost in design decisions. Specifically relevant to Chunk 9.3 which rewrites `UserAndOrganizationsRoles` wire format (decision: Approach A per `chunk_9_3_api_survey.md`, dual-format transitional release). Single frontend installation — no other consumers to coordinate with.
+
 ---
 
 ## Chunk 1: Wildcards — BatchCheck + `__all__` sentinel
