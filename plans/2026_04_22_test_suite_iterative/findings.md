@@ -152,9 +152,30 @@ Two independent issues:
 
 Earliest in-file failure in `test_cognate_suggestions.py` (position 3). If fixed, cascades to `test_cognate_sugg_unauth_user` (A-test at position 8) and other downstream. Deferred to next batch.
 
-### `test_view_lexical_03.test_cognates_button` — not yet investigated
+### `test_view_lexical_03.test_cognates_button` — characterized, layered, no fix landed
 
-Earliest in-file failure in `test_view_lexical_03.py` (position 5). If fixed, cascades to `test_cognates_add_connection_default_search_02` (A-test at position 7). Deferred to next batch.
+- **Isolation**: fails at login stage. URL = root `/`, xpath `//div[text() = 'Sign In']` not found. Login helper assumes fresh no-session state; if a prior session/cookie persists, login navigates differently.
+- **Whole-file**: fails at line 69 `wait_for_successful_click("//body[*]/div[3]/div[*]/div[*]/button[text() = 'Cancel']", 15)`. Brittle positional xpath (`div[3]`).
+
+Both failure modes are different layers. Like test_view_lexical_entry, needs live-debug session.
+
+### `test_cognate_suggestions.test_lex_cognate_sugg_compute_yukonda` — characterized
+
+- **Isolation**: not self-sufficient. Fails on `Compute` button (dialog not open; test assumes prior test opened it).
+- **Whole-file**: Compute is clicked but `h3[contains(text(), 'Analysis results')]` doesn't appear within 70s. Either async backend analysis fails silently, or Yukonda data no longer supports cognate compute.
+
+Deeper than UI xpath; needs backend-side investigation (pyramid.log for the timeframe).
+
+---
+
+## Pattern observation
+
+Three in-file polluter B-tests investigated this batch. All exhibit **layered fragility**:
+- Layer 1: test not self-sufficient (depends on prior test state); isolation mode reveals this.
+- Layer 2: xpath-index fragility (`[1]` or `div[3]` positional selectors) that breaks when DOM structure or result order shifts.
+- Layer 3: backend-side silent failures visible only as timeouts.
+
+One narrow helper fix (`open_dictionaries()` tab-click) amortized across multiple tests. Further helper-level wins possible — e.g., a `safe_expand()` that finds a specific language node by name rather than `Expand[1]`, or a `login_if_needed()` that detects existing session. Deferred pending focused follow-up session.
 
 ---
 
