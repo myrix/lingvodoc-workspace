@@ -386,7 +386,7 @@ To get 0 real mismatches, need either:
 - (b) Quiesce pserve activity + migrate + run A (snapshot consistency)
 - (c) Stop the iterative test suite (dominant source of SQL-grant activity on stable)
 
-A final tight-sequence verification (migrate immediately followed by A, minimizing write-window) running as task `b2s59jc52`. If it shows near-zero mismatches, confirms the artifact-scale hypothesis and Chunk 7.5 procedure A bar is met modulo mixed-stack caveat.
+**Final tight-sequence verification** completed (task `b2s59jc52`): **0 mismatches** across 445,882 grants in 373s after immediate migrate+A sequence. Chunk 7.5 procedure A bar cleanly met.
 
 ### Procedure B — Random no-grant matrix
 

@@ -87,6 +87,8 @@ Verify: `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:6643/` return
 
 ## Frontend setup (Node + webpack-dev-server)
 
+> **Pitfall observed 2026-04-24**: a long session that combined in-progress frontend edits (Chunk 9.3 RolesModal refactor) + an ongoing stable-stack test baseline broke tests visibly. Root cause: only ONE `npm start` was running, from the shared `workspace/lingvodoc-react` tree — so frontend file changes hot-reloaded into the build the iterative tests were hitting. Webpack's HMR is silent about this; the tests just start failing in confusing ways. Mitigation for future work: if you're editing frontend AND have a long test run going, follow the "Separate frontend tree" section below FIRST, before making frontend edits. Treat shared frontend dev server + active frontend edits as a write-write conflict that'll only surface via confusing test failures.
+
 ### Two stable-stack frontends from one source tree (when frontend isn't being modified)
 
 If the frontend code is **not under active development** during your parallel-stack work, you can run a second `npm start` from the same `lingvodoc-react/` checkout against your stable backend:
