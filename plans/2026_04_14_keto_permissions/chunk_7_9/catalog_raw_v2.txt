@@ -1,0 +1,1160 @@
+
+## BaseGroup (whole-word symbol references)  [pattern: BaseGroup]
+lingvodoc/acl.py:21:    BaseGroup,
+lingvodoc/acl.py:87:            .join(BaseGroup)\
+lingvodoc/acl.py:89:            .options(joinedload('BaseGroup')) \
+lingvodoc/acl.py:92:            groups = groups.filter(BaseGroup.subject == subject)
+lingvodoc/acl.py:109:        base_group = group.BaseGroup
+lingvodoc/acl.py:131:            base_group = group.BaseGroup
+lingvodoc/acl.py:257:                    BaseGroup.subject == subject,
+lingvodoc/acl.py:258:                    BaseGroup.action == action,
+lingvodoc/acl.py:259:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:285:                    BaseGroup.subject == subject,
+lingvodoc/acl.py:286:                    BaseGroup.action == action,
+lingvodoc/acl.py:287:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:323:                    BaseGroup.subject == subject,
+lingvodoc/acl.py:324:                    BaseGroup.action == action,
+lingvodoc/acl.py:325:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:351:                    BaseGroup.subject == subject,
+lingvodoc/acl.py:352:                    BaseGroup.action == action,
+lingvodoc/acl.py:353:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:386:                    BaseGroup.subject == subject,
+lingvodoc/acl.py:387:                    BaseGroup.action == action,
+lingvodoc/acl.py:388:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/scripts/convert_five_tiers.py:30:    BaseGroup,
+lingvodoc/scripts/convert_five_tiers.py:317:    create_base_group = DBSession.query(BaseGroup).filter_by(
+lingvodoc/scripts/convert_five_tiers.py:330:    create_base_group = DBSession.query(BaseGroup).filter_by(
+lingvodoc/scripts/convert_five_tiers.py:531:            for base in DBSession.query(BaseGroup).filter_by(perspective_default=True):
+lingvodoc/scripts/convert_five_tiers.py:566:            for base in DBSession.query(BaseGroup).filter_by(perspective_default=True):
+lingvodoc/scripts/initializedb.py:28:    BaseGroup,
+lingvodoc/scripts/initializedb.py:185:#         base_groups.append(BaseGroup(translation_string="Can view users",
+lingvodoc/scripts/initializedb.py:188:#         base_groups.append(BaseGroup(translation_string="Can view organizations",
+lingvodoc/scripts/initializedb.py:191:#         base_groups.append(BaseGroup(translation_string="Can get dictionaries list",
+lingvodoc/scripts/initializedb.py:194:#         base_groups.append(BaseGroup(translation_string="Can get languages list",
+lingvodoc/scripts/initializedb.py:222:        base_groups.append(BaseGroup(name="Can create dictionaries",
+lingvodoc/scripts/initializedb.py:227:        base_groups.append(BaseGroup(name="Can create languages",
+lingvodoc/scripts/initializedb.py:232:        base_groups.append(BaseGroup(name="Can create organizations",
+lingvodoc/scripts/initializedb.py:237:        base_groups.append(BaseGroup(name="Can create translation strings",
+lingvodoc/scripts/initializedb.py:243:        base_groups.append(BaseGroup(name="Can edit languages",
+lingvodoc/scripts/initializedb.py:249:        base_groups.append(BaseGroup(name="Can delete languages",
+lingvodoc/scripts/initializedb.py:254:        base_groups.append(BaseGroup(name="Can delete dictionary",  # not really sure if it is needed
+lingvodoc/scripts/initializedb.py:260:        base_groups.append(BaseGroup(name="Can delete perspective",  # not really sure if it is needed
+lingvodoc/scripts/initializedb.py:266:        base_groups.append(BaseGroup(name="Can edit user",
+lingvodoc/scripts/initializedb.py:271:        base_groups.append(BaseGroup(name="Can edit dictionary options",
+lingvodoc/scripts/initializedb.py:279:        base_groups.append(BaseGroup(name="Can get dictionary role list",
+lingvodoc/scripts/initializedb.py:285:        base_groups.append(BaseGroup(name="Can get perspective role list",
+lingvodoc/scripts/initializedb.py:291:        base_groups.append(BaseGroup(name="Can view published lexical entries",
+lingvodoc/scripts/initializedb.py:297:        base_groups.append(BaseGroup(name="Can create dictionary roles and assign collaborators",
+lingvodoc/scripts/initializedb.py:303:        base_groups.append(BaseGroup(name="Can create perspective roles and assign collaborators",
+lingvodoc/scripts/initializedb.py:309:        base_groups.append(BaseGroup(name="Can resign users from dictionary editors",
+lingvodoc/scripts/initializedb.py:315:        base_groups.append(BaseGroup(name="Can resign users from perspective editors",
+lingvodoc/scripts/initializedb.py:321:        base_groups.append(BaseGroup(name="Can edit organization",
+lingvodoc/scripts/initializedb.py:326:        base_groups.append(BaseGroup(name="Can create perspectives",
+lingvodoc/scripts/initializedb.py:332:        base_groups.append(BaseGroup(name="Can edit perspective",
+lingvodoc/scripts/initializedb.py:338:        base_groups.append(BaseGroup(name="Can create lexical entries",
+lingvodoc/scripts/initializedb.py:344:        base_groups.append(BaseGroup(name="Can view unpublished lexical entries",
+lingvodoc/scripts/initializedb.py:350:        base_groups.append(BaseGroup(name="Can approve lexical entries and publish",
+lingvodoc/scripts/initializedb.py:356:        base_groups.append(BaseGroup(name="Can deactivate lexical entries",
+lingvodoc/scripts/initializedb.py:362:        base_groups.append(BaseGroup(name="Can merge dictionaries and perspectives",
+lingvodoc/scripts/initializedb.py:368:        base_groups.append(BaseGroup(name="Can delete lexical entries and entities",
+lingvodoc/scripts/initializedb.py:374:        base_groups.append(BaseGroup(name="Can edit translationatom",
+lingvodoc/scripts/initializedb.py:379:        base_groups.append(BaseGroup(name="Can delete translationgist",
+lingvodoc/scripts/initializedb.py:384:        base_groups.append(BaseGroup(name="Can create grants ",
+lingvodoc/scripts/initializedb.py:389:        base_groups.append(BaseGroup(name="Can approve grants",
+lingvodoc/scripts/initializedb.py:394:        base_groups.append(BaseGroup(name="Can approve organizations",
+lingvodoc/scripts/initializedb.py:399:        base_groups.append(BaseGroup(name="Can edit dictionary status",
+lingvodoc/scripts/initializedb.py:405:        base_groups.append(BaseGroup(name="Can edit perspective status",
+lingvodoc/scripts/initializedb.py:412:        # base_groups.append(BaseGroup(name="Can delete lexical entries",
+lingvodoc/scripts/initializedb.py:453:                basegroups += [DBSession.query(BaseGroup).filter_by(name="Can create dictionaries").first()]
+lingvodoc/scripts/initializedb.py:454:                basegroups += [DBSession.query(BaseGroup).filter_by(name="Can create languages").first()]
+lingvodoc/scripts/initializedb.py:455:                basegroups += [DBSession.query(BaseGroup).filter_by(name="Can create organizations").first()]
+lingvodoc/scripts/initializedb.py:456:                basegroups += [DBSession.query(BaseGroup).filter_by(name="Can create translation strings").first()]
+lingvodoc/scripts/initializedb.py:494:                for base in DBSession.query(BaseGroup).filter_by(dictionary_default=True):
+lingvodoc/scripts/initializedb.py:510:                for base in DBSession.query(BaseGroup).filter_by(perspective_default=True):
+lingvodoc/scripts/initializedb.py:526:                for base in DBSession.query(BaseGroup).filter_by(perspective_default=True):
+lingvodoc/scripts/save_dictionary.py:51:    BaseGroup,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:38:    BaseGroup,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:139:                    group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/scripts/dictionary_dialeqt_converter.py:140:                        BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/scripts/dictionary_dialeqt_converter.py:143:                        BaseGroup.action == 'create').one()
+lingvodoc/scripts/dictionary_dialeqt_converter.py:602:    create_base_group = DBSession.query(BaseGroup).filter_by(
+lingvodoc/scripts/dictionary_dialeqt_converter.py:616:    create_base_group = DBSession.query(BaseGroup).filter_by(
+lingvodoc/scripts/dictionary_dialeqt_converter.py:755:            for base in DBSession.query(BaseGroup).filter_by(dictionary_default=True):
+lingvodoc/scripts/dictionary_dialeqt_converter.py:843:            for base in DBSession.query(BaseGroup).filter_by(perspective_default=True):
+lingvodoc/scripts/dictionary_dialeqt_converter.py:873:            for base in DBSession.query(BaseGroup).filter_by(perspective_default=True):
+lingvodoc/scripts/desktop_sync.py:37:    BaseGroup,
+lingvodoc/models.py:2046:class BaseGroup(Base, TableNameMixin, IdMixin, CreatedAtMixin):
+lingvodoc/models.py:2048:    groups = relationship('Group', backref=backref("BaseGroup"))
+lingvodoc/models.py:2056:    __parentname__ = 'BaseGroup'
+lingvodoc/models.py:2392:    groups = DBSession.query(Group).filter_by(subject_override=True).join(BaseGroup).filter_by(subject=subject).all()
+lingvodoc/models.py:2400:        join(BaseGroup).filter_by(subject=subject).all()
+lingvodoc/models.py:2417:    groups = DBSession.query(Group).filter_by(subject_override=True).join(BaseGroup).filter_by(subject=subject).all()
+lingvodoc/models.py:2419:        join(BaseGroup).filter_by(subject=subject).all()
+lingvodoc/models.py:2436:    groups = DBSession.query(Group).filter_by(subject_override=True).join(BaseGroup).filter_by(subject=subject).all()
+lingvodoc/schema/gql_user.py:5:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_search.py:58:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_lexicalentry.py:23:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_basegroup.py:9:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_basegroup.py:22:class BaseGroup(LingvodocObjectType):  # tested
+lingvodoc/schema/gql_basegroup.py:89:    basegroup = graphene.Field(BaseGroup)
+lingvodoc/schema/gql_basegroup.py:128:        gql_basegoup = BaseGroup()
+lingvodoc/schema/gql_basegroup.py:141:    basegroup = graphene.Field(BaseGroup)
+lingvodoc/schema/gql_basegroup.py:180:        gql_basegroup = BaseGroup()
+lingvodoc/schema/gql_userrequest.py:5:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_organization.py:27:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_entity.py:29:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_merge.py:32:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_translationatom.py:23:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/query.py:103:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/query.py:142:    BaseGroup,
+lingvodoc/schema/query.py:532:    all_basegroups = graphene.List(BaseGroup)
+lingvodoc/schema/query.py:2626:        return BaseGroup(id=id)
+lingvodoc/schema/query.py:4089:            basegroup = BaseGroup(id=basegroup_object.id)
+lingvodoc/schema/gql_translationgist.py:24:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_dictionaryperspective.py:43:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_sync.py:32:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_dictionary.py:35:    BaseGroup as dbBaseGroup,
+lingvodoc/views/v2/sync.py:5:    BaseGroup,
+lingvodoc/views/v2/sync.py:100:    for table in [Client, User, BaseGroup, Field, Locale, TranslationAtom, TranslationGist, Group, Language, Grant]:
+lingvodoc/views/v2/sync.py:179:    for table in [Locale, User, Client, BaseGroup, TranslationGist, TranslationAtom, Field, Group, Language, Grant]:
+lingvodoc/views/v2/grant.py:4:    BaseGroup,
+lingvodoc/views/v2/organization.py:5:    BaseGroup,
+lingvodoc/views/v2/organization.py:90:        bases = DBSession.query(BaseGroup).filter_by(subject='organization')
+lingvodoc/views/v2/organization.py:161:                            bases = DBSession.query(BaseGroup).filter_by(subject='organization')
+lingvodoc/views/v2/organization.py:173:                            bases = DBSession.query(BaseGroup).filter_by(subject='organization')
+lingvodoc/views/v2/lexical_entry.py:5:    BaseGroup,
+lingvodoc/views/v2/lexical_entry.py:200:                    group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/lexical_entry.py:201:                        BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/views/v2/lexical_entry.py:204:                        BaseGroup.action == 'create').one()
+lingvodoc/views/v2/lexical_entry.py:240:                        group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/lexical_entry.py:241:                            BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/views/v2/lexical_entry.py:244:                            BaseGroup.action == 'create').one()
+lingvodoc/views/v2/lexical_entry.py:329:                    group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/lexical_entry.py:330:                        BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/views/v2/lexical_entry.py:333:                        BaseGroup.action == 'create').one()
+lingvodoc/views/v2/lexical_entry.py:572:            .join(BaseGroup)\
+lingvodoc/views/v2/lexical_entry.py:577:            .join(BaseGroup)\
+lingvodoc/views/v2/lexical_entry.py:640:        .join(BaseGroup, BaseGroup.id == Group.base_group_id)\
+lingvodoc/views/v2/lexical_entry.py:641:        .filter(BaseGroup.subject == 'lexical_entries_and_entities')\
+lingvodoc/views/v2/lexical_entry.py:642:        .filter(BaseGroup.action == 'create')\
+lingvodoc/views/v2/user_and_login.py:48:    BaseGroup,
+lingvodoc/views/v2/user_and_login.py:89:    basegroups += [DBSession.query(BaseGroup).filter_by(name="Can create dictionaries").first()]
+lingvodoc/views/v2/user_and_login.py:90:    basegroups += [DBSession.query(BaseGroup).filter_by(name="Can create languages").first()]
+lingvodoc/views/v2/user_and_login.py:91:    basegroups += [DBSession.query(BaseGroup).filter_by(name="Can create translation strings").first()]
+lingvodoc/views/v2/merge.py:47:    BaseGroup,
+lingvodoc/views/v2/merge.py:114:        base = DBSession.query(BaseGroup).filter_by(subject='merge', action='create').first()
+lingvodoc/views/v2/merge.py:156:            bases = DBSession.query(BaseGroup).filter_by(dictionary_default=True)
+lingvodoc/views/v2/merge.py:242:        base = DBSession.query(BaseGroup).filter_by(subject='merge', action='create').first()
+lingvodoc/views/v2/merge.py:318:            bases = DBSession.query(BaseGroup).filter_by(perspective_default=True)
+lingvodoc/views/v2/merge.py:441:    create_base_group = DBSession.query(BaseGroup).filter_by(
+lingvodoc/views/v2/merge.py:444:    delete_base_group = DBSession.query(BaseGroup).filter_by(
+lingvodoc/views/v2/search.py:2:    BaseGroup,
+lingvodoc/views/v2/search.py:49:            group = DBSession.query(Group).filter(Group.subject_override == True).join(BaseGroup)\
+lingvodoc/views/v2/search.py:50:                    .filter(BaseGroup.subject=='lexical_entries_and_entities', BaseGroup.action=='view')\
+lingvodoc/views/v2/search.py:101:                        .join(BaseGroup)\
+lingvodoc/views/v2/search.py:128:                    .filter(BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/views/v2/search.py:129:                            or_(BaseGroup.action == 'create', BaseGroup.action =='view'))\
+lingvodoc/views/v2/search.py:133:                results_cursor = results_cursor.filter(BaseGroup.subject=='lexical_entries_and_entities', BaseGroup.action=='view')
+lingvodoc/views/v2/userrequests.py:3:    BaseGroup,
+lingvodoc/views/v2/userrequests.py:175:                #     dict_authors = DBSession.query(User).join(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/userrequests.py:178:                #         BaseGroup.subject == 'dictionary_role',
+lingvodoc/views/v2/userrequests.py:179:                #         BaseGroup.action == 'delete').all()
+lingvodoc/views/v2/userrequests.py:180:                state_group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/userrequests.py:183:                    BaseGroup.subject == 'dictionary_status',
+lingvodoc/views/v2/userrequests.py:184:                    BaseGroup.action == 'edit'
+lingvodoc/views/v2/userrequests.py:191:                    approve_group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/userrequests.py:194:                        BaseGroup.subject == 'perspective_status',
+lingvodoc/views/v2/userrequests.py:195:                        BaseGroup.action == 'edit'
+lingvodoc/views/v2/userrequests.py:199:                    approve_group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/userrequests.py:202:                        BaseGroup.subject == 'approve_entities',
+lingvodoc/views/v2/userrequests.py:203:                        BaseGroup.action == 'create'
+lingvodoc/views/v2/userrequests.py:207:                    approve_group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/userrequests.py:210:                        BaseGroup.subject == 'approve_entities',
+lingvodoc/views/v2/userrequests.py:211:                        BaseGroup.action == 'delete'
+lingvodoc/views/v2/userrequests.py:344:        group = DBSession.query(Group).join(BaseGroup).filter(BaseGroup.subject == 'grant',
+lingvodoc/views/v2/userrequests.py:346:                                                              BaseGroup.action == 'approve').one()
+lingvodoc/views/v2/userrequests.py:519:        group = DBSession.query(Group).join(BaseGroup).filter(BaseGroup.subject == 'organization',
+lingvodoc/views/v2/userrequests.py:521:                                                              BaseGroup.action == 'approve').one()
+lingvodoc/views/v2/dictionary.py:9:    BaseGroup,
+lingvodoc/views/v2/dictionary.py:143:            for base in DBSession.query(BaseGroup).filter_by(dictionary_default=True):
+lingvodoc/views/v2/dictionary.py:326:        translation_gist_base_group = DBSession.query(BaseGroup).filter_by(
+lingvodoc/views/v2/dictionary.py:329:        translation_atom_base_group = DBSession.query(BaseGroup).filter_by(
+lingvodoc/views/v2/dictionary.py:429:        for base_group in DBSession.query(BaseGroup).filter_by(dictionary_default = True):
+lingvodoc/views/v2/dictionary.py:477:            for base_group in DBSession.query(BaseGroup).filter_by(perspective_default = True):
+lingvodoc/views/v2/dictionary.py:767:            bases = DBSession.query(BaseGroup).filter_by(dictionary_default=True)
+lingvodoc/views/v2/dictionary.py:864:                    base = DBSession.query(BaseGroup).filter_by(name=role_name,
+lingvodoc/views/v2/dictionary.py:905:                    base = DBSession.query(BaseGroup).filter_by(name=role_name,
+lingvodoc/views/v2/dictionary.py:972:                    base = DBSession.query(BaseGroup).filter_by(name=role_name,
+lingvodoc/views/v2/dictionary.py:1016:                    base = DBSession.query(BaseGroup).filter_by(name=role_name,
+lingvodoc/views/v2/translations.py:3:    BaseGroup,
+lingvodoc/views/v2/translations.py:115:        basegroups.append(DBSession.query(BaseGroup).filter_by(name="Can delete translationgist").first())
+lingvodoc/views/v2/translations.py:211:                basegroups += [DBSession.query(BaseGroup).filter_by(name="Can edit translationatom").first()]
+lingvodoc/views/v2/language.py:11:    BaseGroup,
+lingvodoc/views/v2/language.py:200:        basegroups += [DBSession.query(BaseGroup).filter_by(name="Can edit languages").first()]
+lingvodoc/views/v2/language.py:201:        basegroups += [DBSession.query(BaseGroup).filter_by(name="Can delete languages").first()]
+lingvodoc/views/v2/views.py:48:    BaseGroup,
+lingvodoc/views/v2/views.py:212:        for base in DBSession.query(BaseGroup).filter_by(dictionary_default=True):
+lingvodoc/views/v2/views.py:230:        for base in DBSession.query(BaseGroup).filter_by(perspective_default=True):
+lingvodoc/views/v2/views.py:281:    base_group = BaseGroup(name=name,
+lingvodoc/views/v2/views.py:817:#     bases = DBSession.query(BaseGroup).filter_by(dictionary_default = True).all()
+lingvodoc/views/v3/views.py:15:#     BaseGroup,
+lingvodoc/utils/statistics.py:32:    BaseGroup,
+lingvodoc/utils/merge.py:51:    BaseGroup,
+lingvodoc/utils/creation.py:46:    BaseGroup,
+lingvodoc/utils/creation.py:165:        for base in DBSession.query(BaseGroup).filter_by(perspective_default=True):
+lingvodoc/utils/creation.py:215:        for base in DBSession.query(BaseGroup).filter_by(dictionary_default=True):
+lingvodoc/utils/creation.py:339:    basegroups += [DBSession.query(BaseGroup).filter_by(name="Can edit languages").first()]
+lingvodoc/utils/creation.py:340:    basegroups += [DBSession.query(BaseGroup).filter_by(name="Can delete languages").first()]
+lingvodoc/utils/creation.py:400:    # group = DBSession.query(Group).join(BaseGroup).filter(BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/utils/creation.py:403:    #                                                           BaseGroup.action == 'create').one()
+lingvodoc/utils/creation.py:405:    # override_group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/utils/creation.py:406:    #     BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/utils/creation.py:408:    #     BaseGroup.action == 'create').one()
+lingvodoc/utils/creation.py:766:            basegroups.append(DBSession.query(BaseGroup).filter_by(name="Can delete translationgist").first())
+lingvodoc/utils/creation.py:791:                        basegroups += [DBSession.query(BaseGroup).filter_by(name="Can edit translationatom").first()]
+lingvodoc/utils/creation.py:878:        base = DBSession.query(BaseGroup).filter_by(id=role_id,
+lingvodoc/utils/creation.py:1028:                    # group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/utils/creation.py:1029:                    #     BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/utils/creation.py:1032:                    #     BaseGroup.action == 'create').one()
+lingvodoc/utils/corpus_converter.py:38:    BaseGroup,
+lingvodoc/utils/corpus_converter.py:281:    create_base_group = DBSession.query(BaseGroup).filter_by(
+lingvodoc/utils/corpus_converter.py:294:    create_base_group = DBSession.query(BaseGroup).filter_by(
+lingvodoc/utils/corpus_converter.py:570:            for base in DBSession.query(BaseGroup).filter_by(dictionary_default = True):
+lingvodoc/utils/corpus_converter.py:873:            for base in DBSession.query(BaseGroup).filter_by(perspective_default=True):
+
+## dbBaseGroup (alias)  [pattern: dbBaseGroup]
+lingvodoc/schema/gql_user.py:5:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_user.py:144:        basegroups += [DBSession.query(dbBaseGroup).filter_by(name="Can create dictionaries").first()]
+lingvodoc/schema/gql_user.py:145:        basegroups += [DBSession.query(dbBaseGroup).filter_by(name="Can create languages").first()]
+lingvodoc/schema/gql_user.py:146:        basegroups += [DBSession.query(dbBaseGroup).filter_by(name="Can create translation strings").first()]
+lingvodoc/schema/gql_search.py:58:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_lexicalentry.py:23:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_lexicalentry.py:584:            group = DBSession.query(dbGroup).join(dbBaseGroup).filter(
+lingvodoc/schema/gql_lexicalentry.py:585:                dbBaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/schema/gql_lexicalentry.py:587:                dbBaseGroup.action == 'create').one()
+lingvodoc/schema/gql_lexicalentry.py:610:                    group = DBSession.query(dbGroup).join(dbBaseGroup).filter(
+lingvodoc/schema/gql_lexicalentry.py:611:                        dbBaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/schema/gql_lexicalentry.py:614:                        dbBaseGroup.action == 'create').one()
+lingvodoc/schema/gql_basegroup.py:9:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_basegroup.py:45:    dbType = dbBaseGroup
+lingvodoc/schema/gql_basegroup.py:117:        name_exists = DBSession.query(dbBaseGroup).filter(dbBaseGroup.name==name).first()
+lingvodoc/schema/gql_basegroup.py:123:        db_new_basegroup = dbBaseGroup(name=name, subject=subject, action=action)
+lingvodoc/schema/gql_basegroup.py:170:        db_basegroup = DBSession.query(dbBaseGroup).filter(dbBaseGroup.name == basegroup_name).first()
+lingvodoc/schema/gql_userrequest.py:5:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_userrequest.py:390:        group = DBSession.query(dbGroup).join(dbBaseGroup).filter(dbBaseGroup.subject == 'grant',
+lingvodoc/schema/gql_userrequest.py:392:                                                              dbBaseGroup.action == 'approve').one()
+lingvodoc/schema/gql_userrequest.py:509:        group = DBSession.query(dbGroup).join(dbBaseGroup).filter(dbBaseGroup.subject == 'organization',
+lingvodoc/schema/gql_userrequest.py:511:                                                              dbBaseGroup.action == 'approve').one()
+lingvodoc/schema/gql_organization.py:27:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_organization.py:158:        base = DBSession.query(dbBaseGroup).filter_by(name = 'Can edit organization').first()
+lingvodoc/schema/gql_organization.py:235:                    bases = DBSession.query(dbBaseGroup).filter_by(subject='organization')
+lingvodoc/schema/gql_organization.py:248:                    bases = DBSession.query(dbBaseGroup).filter_by(subject='organization')
+lingvodoc/schema/gql_entity.py:29:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_entity.py:335:                            dbBaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/schema/gql_entity.py:336:                            dbBaseGroup.action == 'create',
+lingvodoc/schema/gql_entity.py:337:                            dbGroup.base_group_id == dbBaseGroup.id,
+lingvodoc/schema/gql_entity.py:360:                #             dbBaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/schema/gql_entity.py:361:                #             dbBaseGroup.action == 'create',
+lingvodoc/schema/gql_entity.py:362:                #             dbGroup.base_group_id == dbBaseGroup.id,
+lingvodoc/schema/gql_merge.py:32:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_translationatom.py:23:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_translationatom.py:152:                basegroups += [DBSession.query(dbBaseGroup).filter_by(name="Can edit translationatom").first()]
+lingvodoc/schema/query.py:103:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/query.py:1655:        all_basegroups = DBSession.query(dbBaseGroup).all()
+lingvodoc/schema/query.py:1882:        editor_basegroup = DBSession.query(dbBaseGroup).filter(
+lingvodoc/schema/query.py:1883:            and_(dbBaseGroup.subject == "lexical_entries_and_entities", dbBaseGroup.action == "create")).first()
+lingvodoc/schema/query.py:1897:        reader_basegroup = DBSession.query(dbBaseGroup).filter(
+lingvodoc/schema/query.py:1898:            and_(dbBaseGroup.subject == "approve_entities", dbBaseGroup.action == "view")).first()
+lingvodoc/schema/query.py:1912:        publisher_basegroup = DBSession.query(dbBaseGroup).filter(
+lingvodoc/schema/query.py:1913:            and_(dbBaseGroup.subject == "approve_entities", dbBaseGroup.action == "create")).first()
+lingvodoc/schema/query.py:3694:        group = DBSession.query(dbGroup).filter(dbGroup.subject_override == True).join(dbBaseGroup) \
+lingvodoc/schema/query.py:3695:            .filter(dbBaseGroup.subject == 'lexical_entries_and_entities', dbBaseGroup.action == 'view') \
+lingvodoc/schema/query.py:3789:                    .query(dbBaseGroup.action)
+lingvodoc/schema/query.py:3798:                        dbBaseGroup.subject == 'lexical_entries_and_entities'))
+lingvodoc/schema/query.py:3809:                            dbBaseGroup.action == 'create',
+lingvodoc/schema/query.py:3810:                            dbBaseGroup.action == 'view'))
+lingvodoc/schema/query.py:3812:                        .group_by(dbBaseGroup.action)
+lingvodoc/schema/query.py:3829:                    group_query.filter(dbBaseGroup.action == 'view'))
+lingvodoc/schema/query.py:4088:        for basegroup_object in DBSession.query(dbBaseGroup).all():
+lingvodoc/schema/query.py:6773:            dbBaseGroup.id).filter_by(dictionary_default = True).all()]
+lingvodoc/schema/query.py:6776:            dbBaseGroup.id).filter_by(perspective_default = True).all()]
+lingvodoc/schema/gql_translationgist.py:24:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_translationgist.py:138:        basegroups.append(DBSession.query(dbBaseGroup).filter_by(name="Can delete translationgist").first())
+lingvodoc/schema/gql_dictionaryperspective.py:43:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_dictionaryperspective.py:1002:                    dbBaseGroup.id == dbGroup.base_group_id,
+lingvodoc/schema/gql_dictionaryperspective.py:1008:                                dbBaseGroup.dictionary_default,
+lingvodoc/schema/gql_dictionaryperspective.py:1009:                                dbBaseGroup.perspective_default)),
+lingvodoc/schema/gql_dictionaryperspective.py:1016:                            dbBaseGroup.dictionary_default)))
+lingvodoc/schema/gql_dictionaryperspective.py:1635:        bases = DBSession.query(dbBaseGroup).filter_by(perspective_default=True)
+lingvodoc/schema/gql_sync.py:32:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_dictionary.py:35:    BaseGroup as dbBaseGroup,
+lingvodoc/schema/gql_dictionary.py:737:        bases = DBSession.query(dbBaseGroup).filter_by(dictionary_default=True)
+lingvodoc/schema/gql_dictionary.py:1354:                basegroups += [DBSession.query(dbBaseGroup).filter_by(name="Can edit translationatom").first()]
+
+## Group (whole-word symbol; will overlap with above + has noise)  [pattern: Group]
+lingvodoc/acl.py:25:    Group,
+lingvodoc/acl.py:86:        groups = DBSession.query(Group)\
+lingvodoc/acl.py:88:            .join(Group.users)\
+lingvodoc/acl.py:259:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:261:                    or_(Group.subject_override,
+lingvodoc/acl.py:262:                        Group.subject_id == subject_id),
+lingvodoc/acl.py:265:                    user_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:287:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:289:                    or_(Group.subject_override,
+lingvodoc/acl.py:290:                        Group.subject_id == subject_id),
+lingvodoc/acl.py:295:                    organization_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:325:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:327:                    or_(Group.subject_override,
+lingvodoc/acl.py:328:                        Group.subject_object_id == subject_object_id),
+lingvodoc/acl.py:331:                    user_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:353:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:355:                    or_(Group.subject_override,
+lingvodoc/acl.py:356:                        Group.subject_object_id == subject_object_id),
+lingvodoc/acl.py:361:                    organization_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:388:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:389:                    Group.subject_override,
+lingvodoc/acl.py:391:                    user_to_group_association.c.group_id == Group.id))
+lingvodoc/scripts/convert_five_tiers.py:31:    Group
+lingvodoc/scripts/convert_five_tiers.py:319:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/scripts/convert_five_tiers.py:321:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/convert_five_tiers.py:322:        Group.base_group_id == create_base_group.id,
+lingvodoc/scripts/convert_five_tiers.py:323:        Group.subject_client_id == perspective_client_id,
+lingvodoc/scripts/convert_five_tiers.py:324:        Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/scripts/convert_five_tiers.py:332:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/scripts/convert_five_tiers.py:334:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/convert_five_tiers.py:335:        Group.base_group_id == create_base_group.id,
+lingvodoc/scripts/convert_five_tiers.py:336:        Group.subject_client_id == dictionary_client_id,
+lingvodoc/scripts/convert_five_tiers.py:337:        Group.subject_object_id == dictionary_object_id)).limit(1).count() > 0
+lingvodoc/scripts/convert_five_tiers.py:532:                new_group = Group(parent=base,
+lingvodoc/scripts/convert_five_tiers.py:567:                new_group = Group(parent=base,
+lingvodoc/scripts/list_cognates.py:577:    # Group fields by perspective
+lingvodoc/scripts/initializedb.py:29:    Group,
+lingvodoc/scripts/initializedb.py:429:            adm_group_list.append(Group(base_group_id=base_group.id, subject_override=True))
+lingvodoc/scripts/initializedb.py:459:                    groups += [DBSession.query(Group).filter_by(subject_override=True, base_group_id=base.id).first()]
+lingvodoc/scripts/initializedb.py:495:                    new_group = Group(parent=base,
+lingvodoc/scripts/initializedb.py:511:                    new_group = Group(parent=base,
+lingvodoc/scripts/initializedb.py:527:                    new_group = Group(parent=base,
+lingvodoc/scripts/save_dictionary.py:52:    Group,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:39:    Group,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:139:                    group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/scripts/dictionary_dialeqt_converter.py:141:                        Group.subject_client_id == tag_entity.parent.parent.client_id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:142:                        Group.subject_object_id == tag_entity.parent.parent.object_id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:604:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/scripts/dictionary_dialeqt_converter.py:606:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:607:        Group.base_group_id == create_base_group.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:608:        Group.subject_client_id == perspective_client_id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:609:        Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/scripts/dictionary_dialeqt_converter.py:618:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/scripts/dictionary_dialeqt_converter.py:620:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:621:        Group.base_group_id == create_base_group.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:622:        Group.subject_client_id == dictionary_client_id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:623:        Group.subject_object_id == dictionary_object_id)).limit(1).count() > 0
+lingvodoc/scripts/dictionary_dialeqt_converter.py:756:                new_group = Group(parent=base,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:844:                new_group = Group(parent=base,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:874:                new_group = Group(parent=base,
+lingvodoc/scripts/desktop_sync.py:38:    Group,
+lingvodoc/models.py:2048:    groups = relationship('Group', backref=backref("BaseGroup"))
+lingvodoc/models.py:2055:class Group(Base, TableNameMixin, CreatedAtMixin):
+lingvodoc/models.py:2392:    groups = DBSession.query(Group).filter_by(subject_override=True).join(BaseGroup).filter_by(subject=subject).all()
+lingvodoc/models.py:2399:    groups += DBSession.query(Group).filter_by(subject_client_id=client_id, subject_object_id=object_id). \
+lingvodoc/models.py:2417:    groups = DBSession.query(Group).filter_by(subject_override=True).join(BaseGroup).filter_by(subject=subject).all()
+lingvodoc/models.py:2418:    groups += DBSession.query(Group).filter_by(subject_client_id=None, subject_object_id=object_id). \
+lingvodoc/models.py:2436:    groups = DBSession.query(Group).filter_by(subject_override=True).join(BaseGroup).filter_by(subject=subject).all()
+lingvodoc/schema/gql_user.py:8:    Group as dbGroup,
+lingvodoc/schema/gql_search.py:59:    Group as dbGroup,
+lingvodoc/schema/gql_lexicalentry.py:29:    Group as dbGroup,
+lingvodoc/schema/gql_group.py:11:class Group(LingvodocObjectType):
+lingvodoc/schema/gql_basegroup.py:10:    Group as dbGroup,
+lingvodoc/schema/gql_userrequest.py:7:    Group as dbGroup,
+lingvodoc/schema/gql_organization.py:28:    Group as dbGroup,
+lingvodoc/schema/gql_entity.py:37:    Group as dbGroup,
+lingvodoc/schema/gql_merge.py:28:    Group as dbGroup,
+lingvodoc/schema/gql_translationatom.py:24:    Group as dbGroup,
+lingvodoc/schema/query.py:114:    Group as dbGroup,
+lingvodoc/schema/query.py:213:from lingvodoc.schema.gql_group import Group
+lingvodoc/schema/query.py:2636:        return Group(id=id)
+lingvodoc/schema/gql_translationgist.py:25:    Group as dbGroup,
+lingvodoc/schema/gql_dictionaryperspective.py:52:    Group as dbGroup,
+lingvodoc/schema/gql_sync.py:28:    Group as dbGroup,
+lingvodoc/schema/gql_dictionary.py:42:    Group as dbGroup,
+lingvodoc/views/v2/sync.py:9:    Group,
+lingvodoc/views/v2/sync.py:100:    for table in [Client, User, BaseGroup, Field, Locale, TranslationAtom, TranslationGist, Group, Language, Grant]:
+lingvodoc/views/v2/sync.py:106:    tmp_resp = [row2dict(entry) for entry in DBSession.query(Group)]
+lingvodoc/views/v2/sync.py:113:    #     tmp_resp = [row2dict(entry) for entry in DBSession.query(Group).filter_by(subject_client_id=client_id)]
+lingvodoc/views/v2/sync.py:121:    #         .join(Group).filter(user_to_group_association.c.user_id==user_id, Group.subject_client_id==client_id).all()
+lingvodoc/views/v2/sync.py:179:    for table in [Locale, User, Client, BaseGroup, TranslationGist, TranslationAtom, Field, Group, Language, Grant]:
+lingvodoc/views/v2/sync.py:367:    groups = DBSession.query(Group).all()
+lingvodoc/views/v2/sync.py:484:    for group in DBSession.query(Group).all():
+lingvodoc/views/v2/sync.py:492:        group = DBSession.query(Group).filter_by(id=entry).first()
+lingvodoc/views/v2/grant.py:7:    Group,
+lingvodoc/views/v2/organization.py:8:    Group,
+lingvodoc/views/v2/organization.py:92:            group = Group(parent=base, subject_object_id=organization.id)
+lingvodoc/views/v2/organization.py:163:                                group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/organization.py:175:                                group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/lexical_entry.py:9:    Group,
+lingvodoc/views/v2/lexical_entry.py:200:                    group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/lexical_entry.py:202:                        Group.subject_client_id == lex.parent_client_id,
+lingvodoc/views/v2/lexical_entry.py:203:                        Group.subject_object_id == lex.parent_object_id,
+lingvodoc/views/v2/lexical_entry.py:240:                        group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/lexical_entry.py:242:                            Group.subject_client_id == lex.parent_client_id,
+lingvodoc/views/v2/lexical_entry.py:243:                            Group.subject_object_id == lex.parent_object_id,
+lingvodoc/views/v2/lexical_entry.py:329:                    group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/lexical_entry.py:331:                        Group.subject_client_id == tag_entity.parent.parent.client_id,
+lingvodoc/views/v2/lexical_entry.py:332:                        Group.subject_object_id == tag_entity.parent.parent.object_id,
+lingvodoc/views/v2/lexical_entry.py:570:        groupoverride = DBSession.query(Group)\
+lingvodoc/views/v2/lexical_entry.py:575:        group = DBSession.query(Group)\
+lingvodoc/views/v2/lexical_entry.py:639:    groups = DBSession.query(Group)\
+lingvodoc/views/v2/lexical_entry.py:640:        .join(BaseGroup, BaseGroup.id == Group.base_group_id)\
+lingvodoc/views/v2/lexical_entry.py:643:        .join(User, Group.users)\
+lingvodoc/views/v2/lexical_entry.py:645:        .group_by(Group)\
+lingvodoc/views/v2/user_and_login.py:52:    Group,
+lingvodoc/views/v2/user_and_login.py:95:        groups += [DBSession.query(Group).filter_by(subject_override=True, base_group_id=base.id).first()]
+lingvodoc/views/v2/merge.py:53:    Group,
+lingvodoc/views/v2/merge.py:115:        override = DBSession.query(Group).filter_by(base_group_id=base.id, subject_override = True).first()
+lingvodoc/views/v2/merge.py:121:                gr = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/merge.py:126:                gr = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/merge.py:160:                group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/merge.py:167:                existing = DBSession.query(Group).filter_by(parent = base,
+lingvodoc/views/v2/merge.py:180:                    new_group = Group(base_group_id=group.base_group_id,
+lingvodoc/views/v2/merge.py:243:        override = DBSession.query(Group).filter_by(base_group_id=base.id, subject_override = True).first()
+lingvodoc/views/v2/merge.py:247:            group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/merge.py:253:                gr = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/merge.py:322:                group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/merge.py:330:                existing = DBSession.query(Group).filter_by(parent = base,
+lingvodoc/views/v2/merge.py:343:                    new_group = Group(base_group_id=group.base_group_id,
+lingvodoc/views/v2/merge.py:449:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/views/v2/merge.py:451:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/merge.py:452:        Group.base_group_id == create_base_group.id,
+lingvodoc/views/v2/merge.py:453:        Group.subject_client_id == perspective_client_id,
+lingvodoc/views/v2/merge.py:454:        Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/views/v2/merge.py:457:        user_to_organization_association, organization_to_group_association, Group).filter(and_(
+lingvodoc/views/v2/merge.py:461:            organization_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/merge.py:462:            Group.base_group_id == create_base_group.id,
+lingvodoc/views/v2/merge.py:463:            Group.subject_client_id == perspective_client_id,
+lingvodoc/views/v2/merge.py:464:            Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/views/v2/merge.py:468:    user_delete = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/views/v2/merge.py:470:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/merge.py:471:        Group.base_group_id == delete_base_group.id,
+lingvodoc/views/v2/merge.py:472:        Group.subject_client_id == perspective_client_id,
+lingvodoc/views/v2/merge.py:473:        Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/views/v2/merge.py:476:        user_to_organization_association, organization_to_group_association, Group).filter(and_(
+lingvodoc/views/v2/merge.py:480:            organization_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/merge.py:481:            Group.base_group_id == delete_base_group.id,
+lingvodoc/views/v2/merge.py:482:            Group.subject_client_id == perspective_client_id,
+lingvodoc/views/v2/merge.py:483:            Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/views/v2/merge.py:1555:                'Group {} {} has following nonexistent entries: {}'.format(
+lingvodoc/views/v2/merge.py:2423:                    'Group {} {} does not have at least two unique lexical entry ids.'.format(
+lingvodoc/views/v2/merge.py:2432:                    'Group {} {} has previously encountered lexical entry id{} {}.'.format(
+lingvodoc/views/v2/search.py:6:    Group,
+lingvodoc/views/v2/search.py:49:            group = DBSession.query(Group).filter(Group.subject_override == True).join(BaseGroup)\
+lingvodoc/views/v2/search.py:51:                    .join(User, Group.users).join(Client)\
+lingvodoc/views/v2/search.py:100:                    results_cursor = results_cursor.join(Group, and_(DictionaryPerspective.client_id == Group.subject_client_id, DictionaryPerspective.object_id == Group.subject_object_id ))\
+lingvodoc/views/v2/search.py:102:                        .join(User, Group.users)\
+lingvodoc/views/v2/userrequests.py:6:    Group,
+lingvodoc/views/v2/userrequests.py:151:                        group = DBSession.query(Group).filter_by(id=role).one()
+lingvodoc/views/v2/userrequests.py:175:                #     dict_authors = DBSession.query(User).join(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/userrequests.py:176:                #         Group.subject_client_id == dict_ids['client_id'],
+lingvodoc/views/v2/userrequests.py:177:                #         Group.subject_object_id == dict_ids['object_id'],
+lingvodoc/views/v2/userrequests.py:180:                state_group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/userrequests.py:181:                    Group.subject_client_id == dict_ids['client_id'],
+lingvodoc/views/v2/userrequests.py:182:                    Group.subject_object_id == dict_ids['object_id'],
+lingvodoc/views/v2/userrequests.py:191:                    approve_group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/userrequests.py:192:                        Group.subject_client_id == persp.client_id,
+lingvodoc/views/v2/userrequests.py:193:                        Group.subject_object_id == persp.object_id,
+lingvodoc/views/v2/userrequests.py:199:                    approve_group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/userrequests.py:200:                        Group.subject_client_id == persp.client_id,
+lingvodoc/views/v2/userrequests.py:201:                        Group.subject_object_id == persp.object_id,
+lingvodoc/views/v2/userrequests.py:207:                    approve_group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/views/v2/userrequests.py:208:                        Group.subject_client_id == persp.client_id,
+lingvodoc/views/v2/userrequests.py:209:                        Group.subject_object_id == persp.object_id,
+lingvodoc/views/v2/userrequests.py:222:                    perm_groups = DBSession.query(Group).filter_by(subject_client_id=cur_dict.client_id, subject_object_id=cur_dict.object_id).all()
+lingvodoc/views/v2/userrequests.py:228:                    perm_groups = DBSession.query(Group).filter(tuple_(Group.subject_client_id, Group.subject_object_id).in_(persp_ids)).all()
+lingvodoc/views/v2/userrequests.py:342:        # groups = DBSession.query(Group).filter_by(parent=parentbase, subject_override = True).all()
+lingvodoc/views/v2/userrequests.py:344:        group = DBSession.query(Group).join(BaseGroup).filter(BaseGroup.subject == 'grant',
+lingvodoc/views/v2/userrequests.py:345:                                                              Group.subject_override == True,
+lingvodoc/views/v2/userrequests.py:408:                    perm_groups = DBSession.query(Group).filter_by(subject_client_id=cur_dict.client_id, subject_object_id=cur_dict.object_id).all()
+lingvodoc/views/v2/userrequests.py:414:                    perm_groups = DBSession.query(Group).filter(tuple_(Group.subject_client_id, Group.subject_object_id).in_(persp_ids)).all()
+lingvodoc/views/v2/userrequests.py:517:        # groups = DBSession.query(Group).filter_by(parent=parentbase, subject_override = True).all()
+lingvodoc/views/v2/userrequests.py:519:        group = DBSession.query(Group).join(BaseGroup).filter(BaseGroup.subject == 'organization',
+lingvodoc/views/v2/userrequests.py:520:                                                              Group.subject_override == True,
+lingvodoc/views/v2/userrequests.py:576:        # groups = DBSession.query(Group).filter_by(parent=parentbase, subject_override = True).all()
+lingvodoc/views/v2/dictionary.py:15:    Group,
+lingvodoc/views/v2/dictionary.py:144:                new_group = Group(parent=base,
+lingvodoc/views/v2/dictionary.py:349:            new_group = Group(
+lingvodoc/views/v2/dictionary.py:378:                new_group = Group(
+lingvodoc/views/v2/dictionary.py:431:            new_group = Group(
+lingvodoc/views/v2/dictionary.py:479:                new_group = Group(
+lingvodoc/views/v2/dictionary.py:771:                group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/dictionary.py:870:                    group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/dictionary.py:887:                        override_group = DBSession.query(Group).filter_by(base_group_id=base.id, subject_override=True).first()
+lingvodoc/views/v2/dictionary.py:911:                    group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/dictionary.py:928:                        override_group = DBSession.query(Group).filter_by(base_group_id=base.id, subject_override=True).first()
+lingvodoc/views/v2/dictionary.py:978:                    group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/dictionary.py:995:                        override_group = DBSession.query(Group).filter_by(base_group_id=base.id, subject_override=True).first()
+lingvodoc/views/v2/dictionary.py:1022:                    group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/dictionary.py:1039:                        override_group = DBSession.query(Group).filter_by(base_group_id=base.id, subject_override=True).first()
+lingvodoc/views/v2/dictionary.py:1304:        # persps = DBSession.query(DictionaryPerspective).join(Group, and_(Group.subject_client_id==DictionaryPerspective.client_id,
+lingvodoc/views/v2/dictionary.py:1305:        #                                                                  Group.subject_object_id==DictionaryPerspective.object_id)).join(Group.users).filter(User.id == user.id).all()
+lingvodoc/views/v2/dictionary.py:1309:            .join(DictionaryPerspective).join(Group, and_(Group.subject_client_id == DictionaryPerspective.client_id,
+lingvodoc/views/v2/dictionary.py:1310:                                                          Group.subject_object_id == DictionaryPerspective.object_id)).join(Group.users) \
+lingvodoc/views/v2/translations.py:6:    Group,
+lingvodoc/views/v2/translations.py:119:                group = Group(subject_client_id=translationgist.client_id, subject_object_id=translationgist.object_id, parent=base)
+lingvodoc/views/v2/translations.py:215:                        group = Group(subject_client_id=translationatom.client_id, subject_object_id=translationatom.object_id, parent=base)
+lingvodoc/views/v2/language.py:14:    Group,
+lingvodoc/views/v2/language.py:205:                group = Group(subject_client_id=language.client_id, subject_object_id=language.object_id, parent=base)
+lingvodoc/views/v2/views.py:58:    Group,
+lingvodoc/views/v2/views.py:214:            groups = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/views.py:232:            groups = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/views/v2/views.py:250:    groups = DBSession.query(Group).filter_by(base_group_id=base_id,
+lingvodoc/views/v2/views.py:288:    group = Group(base_group_id=base_group.id, subject_override=True)
+lingvodoc/views/v2/views.py:1030:        if not DBSession.query(Group).filter_by(id=req['id']).first():
+lingvodoc/views/v2/views.py:1031:            group = Group(id=req['id'],
+lingvodoc/views/v3/views.py:21:#     Group,
+lingvodoc/utils/statistics.py:41:    Group,
+lingvodoc/utils/merge.py:50:    Group,
+lingvodoc/utils/creation.py:45:    Group,
+lingvodoc/utils/creation.py:166:            new_group = Group(parent=base,
+lingvodoc/utils/creation.py:216:            new_group = Group(parent=base,
+lingvodoc/utils/creation.py:344:        group = Group(subject_id=dblanguage.id, parent=base)
+lingvodoc/utils/creation.py:400:    # group = DBSession.query(Group).join(BaseGroup).filter(BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/utils/creation.py:401:    #                                                           Group.subject_client_id == dbentity.parent.parent.client_id,
+lingvodoc/utils/creation.py:402:    #                                                           Group.subject_object_id == dbentity.parent.parent.object_id,
+lingvodoc/utils/creation.py:405:    # override_group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/utils/creation.py:407:    #     Group.subject_override == True,
+lingvodoc/utils/creation.py:770:                    group = Group(subject_client_id=translation_gist_client_id,
+lingvodoc/utils/creation.py:795:                                group = Group(subject_client_id=dbtranslationatom.client_id,
+lingvodoc/utils/creation.py:884:        group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/utils/creation.py:906:            override_group = DBSession.query(Group).filter_by(base_group_id=base.id,
+lingvodoc/utils/creation.py:1028:                    # group = DBSession.query(Group).join(BaseGroup).filter(
+lingvodoc/utils/creation.py:1030:                    #     Group.subject_client_id == tag_entity.parent.parent.client_id,
+lingvodoc/utils/creation.py:1031:                    #     Group.subject_object_id == tag_entity.parent.parent.object_id,
+lingvodoc/utils/corpus_converter.py:47:    Group,
+lingvodoc/utils/corpus_converter.py:283:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/utils/corpus_converter.py:285:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/utils/corpus_converter.py:286:        Group.base_group_id == create_base_group.id,
+lingvodoc/utils/corpus_converter.py:287:        Group.subject_client_id == perspective_client_id,
+lingvodoc/utils/corpus_converter.py:288:        Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/utils/corpus_converter.py:296:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/utils/corpus_converter.py:298:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/utils/corpus_converter.py:299:        Group.base_group_id == create_base_group.id,
+lingvodoc/utils/corpus_converter.py:300:        Group.subject_client_id == dictionary_client_id,
+lingvodoc/utils/corpus_converter.py:301:        Group.subject_object_id == dictionary_object_id)).limit(1).count() > 0
+lingvodoc/utils/corpus_converter.py:572:                    Group(
+lingvodoc/utils/corpus_converter.py:874:                new_group = Group(parent=base,
+
+## dbGroup (alias)  [pattern: dbGroup]
+lingvodoc/schema/gql_user.py:8:    Group as dbGroup,
+lingvodoc/schema/gql_user.py:149:            groups += [DBSession.query(dbGroup).filter_by(subject_override=True, base_group_id=base.id).first()]
+lingvodoc/schema/gql_search.py:59:    Group as dbGroup,
+lingvodoc/schema/gql_lexicalentry.py:29:    Group as dbGroup,
+lingvodoc/schema/gql_lexicalentry.py:584:            group = DBSession.query(dbGroup).join(dbBaseGroup).filter(
+lingvodoc/schema/gql_lexicalentry.py:586:                dbGroup.subject_override == True,
+lingvodoc/schema/gql_lexicalentry.py:610:                    group = DBSession.query(dbGroup).join(dbBaseGroup).filter(
+lingvodoc/schema/gql_lexicalentry.py:612:                        dbGroup.subject_client_id == perspective_id[0],
+lingvodoc/schema/gql_lexicalentry.py:613:                        dbGroup.subject_object_id == perspective_id[1],
+lingvodoc/schema/gql_group.py:3:    Grant as dbGroup,
+lingvodoc/schema/gql_group.py:21:    dbType = dbGroup
+lingvodoc/schema/gql_basegroup.py:10:    Group as dbGroup,
+lingvodoc/schema/gql_basegroup.py:174:        db_group = DBSession.query(dbGroup).filter_by(base_group_id=db_basegroup.id).first()
+lingvodoc/schema/gql_basegroup.py:176:            db_group = dbGroup(parent=db_basegroup)
+lingvodoc/schema/gql_userrequest.py:7:    Group as dbGroup,
+lingvodoc/schema/gql_userrequest.py:179:                            group = DBSession.query(dbGroup).filter_by(id=role).one()
+lingvodoc/schema/gql_userrequest.py:223:                        DBSession.query(dbGroup)
+lingvodoc/schema/gql_userrequest.py:226:                                tuple_(dbGroup.subject_client_id, dbGroup.subject_object_id)
+lingvodoc/schema/gql_userrequest.py:390:        group = DBSession.query(dbGroup).join(dbBaseGroup).filter(dbBaseGroup.subject == 'grant',
+lingvodoc/schema/gql_userrequest.py:391:                                                              dbGroup.subject_override == True,
+lingvodoc/schema/gql_userrequest.py:509:        group = DBSession.query(dbGroup).join(dbBaseGroup).filter(dbBaseGroup.subject == 'organization',
+lingvodoc/schema/gql_userrequest.py:510:                                                              dbGroup.subject_override == True,
+lingvodoc/schema/gql_organization.py:28:    Group as dbGroup,
+lingvodoc/schema/gql_organization.py:159:        group = dbGroup(parent = base, subject_object_id = dborganization.id)
+lingvodoc/schema/gql_organization.py:237:                        group = DBSession.query(dbGroup).filter_by(base_group_id=base.id,
+lingvodoc/schema/gql_organization.py:250:                        group = DBSession.query(dbGroup).filter_by(base_group_id=base.id,
+lingvodoc/schema/gql_entity.py:37:    Group as dbGroup,
+lingvodoc/schema/gql_entity.py:337:                            dbGroup.base_group_id == dbBaseGroup.id,
+lingvodoc/schema/gql_entity.py:338:                            or_(dbGroup.subject_override,
+lingvodoc/schema/gql_entity.py:339:                                dbGroup.subject_id == perspective_id),
+lingvodoc/schema/gql_entity.py:341:                            user_to_group_association.c.group_id == dbGroup.id))
+lingvodoc/schema/gql_entity.py:362:                #             dbGroup.base_group_id == dbBaseGroup.id,
+lingvodoc/schema/gql_entity.py:363:                #             or_(dbGroup.subject_override,
+lingvodoc/schema/gql_entity.py:364:                #                 dbGroup.subject_id == perspective_id),
+lingvodoc/schema/gql_entity.py:366:                #             user_to_group_association.c.group_id == dbGroup.id)
+lingvodoc/schema/gql_merge.py:28:    Group as dbGroup,
+lingvodoc/schema/gql_translationatom.py:24:    Group as dbGroup,
+lingvodoc/schema/gql_translationatom.py:156:                    group = dbGroup(subject_client_id=dbtranslationatom.client_id,
+lingvodoc/schema/query.py:114:    Group as dbGroup,
+lingvodoc/schema/query.py:1658:            group = DBSession.query(dbGroup).filter(dbGroup.base_group_id==base.id).first()
+lingvodoc/schema/query.py:1884:        editable_perspectives = DBSession.query(dbPerspective).join(dbGroup, and_(
+lingvodoc/schema/query.py:1885:            dbPerspective.client_id == dbGroup.subject_client_id,
+lingvodoc/schema/query.py:1886:            dbPerspective.object_id == dbGroup.subject_object_id)).join(dbGroup.users).filter(
+lingvodoc/schema/query.py:1888:                 dbGroup.base_group_id == editor_basegroup.id,
+lingvodoc/schema/query.py:1899:        readable_perspectives = DBSession.query(dbPerspective).join(dbGroup, and_(
+lingvodoc/schema/query.py:1900:            dbPerspective.client_id == dbGroup.subject_client_id,
+lingvodoc/schema/query.py:1901:            dbPerspective.object_id == dbGroup.subject_object_id)).join(dbGroup.users).filter(
+lingvodoc/schema/query.py:1902:            and_(dbUser.id == user_id, dbGroup.base_group_id == reader_basegroup.id)).all()
+lingvodoc/schema/query.py:1915:        approvable_perspectives = DBSession.query(dbPerspective).join(dbGroup, and_(
+lingvodoc/schema/query.py:1916:            dbPerspective.client_id == dbGroup.subject_client_id,
+lingvodoc/schema/query.py:1917:            dbPerspective.object_id == dbGroup.subject_object_id)).join(dbGroup.users).filter(
+lingvodoc/schema/query.py:1918:            and_(dbUser.id == user_id, dbGroup.base_group_id == publisher_basegroup.id)).all()
+lingvodoc/schema/query.py:3694:        group = DBSession.query(dbGroup).filter(dbGroup.subject_override == True).join(dbBaseGroup) \
+lingvodoc/schema/query.py:3696:            .join(dbUser, dbGroup.users).join(Client) \
+lingvodoc/schema/query.py:3790:                    .join(dbGroup)
+lingvodoc/schema/query.py:3793:                        dbGroup.subject_client_id == dbPerspective.client_id,
+lingvodoc/schema/query.py:3794:                        dbGroup.subject_object_id == dbPerspective.object_id,
+lingvodoc/schema/query.py:3795:                        dbGroup.id == user_to_group_association.c.group_id,
+lingvodoc/schema/gql_translationgist.py:25:    Group as dbGroup,
+lingvodoc/schema/gql_translationgist.py:142:                group = dbGroup(subject_client_id=dbtranslationgist.client_id, subject_object_id=dbtranslationgist.object_id,
+lingvodoc/schema/gql_dictionaryperspective.py:52:    Group as dbGroup,
+lingvodoc/schema/gql_dictionaryperspective.py:1001:                    dbGroup.id == user_to_group_association.c.group_id,
+lingvodoc/schema/gql_dictionaryperspective.py:1002:                    dbBaseGroup.id == dbGroup.base_group_id,
+lingvodoc/schema/gql_dictionaryperspective.py:1006:                            dbGroup.subject_override,
+lingvodoc/schema/gql_dictionaryperspective.py:1011:                            dbGroup.subject_client_id == self.dbObject.client_id,
+lingvodoc/schema/gql_dictionaryperspective.py:1012:                            dbGroup.subject_object_id == self.dbObject.object_id),
+lingvodoc/schema/gql_dictionaryperspective.py:1014:                            dbGroup.subject_client_id == self.dbObject.parent_client_id,
+lingvodoc/schema/gql_dictionaryperspective.py:1015:                            dbGroup.subject_object_id == self.dbObject.parent_object_id,
+lingvodoc/schema/gql_dictionaryperspective.py:1639:            group = DBSession.query(dbGroup).filter_by(base_group_id=base.id,
+lingvodoc/schema/gql_sync.py:28:    Group as dbGroup,
+lingvodoc/schema/gql_dictionary.py:42:    Group as dbGroup,
+lingvodoc/schema/gql_dictionary.py:741:            group = DBSession.query(dbGroup).filter_by(base_group_id=base.id,
+lingvodoc/schema/gql_dictionary.py:1358:                        group = dbGroup(subject_client_id=dbtranslationatom.client_id,
+
+## user_to_group_association  [pattern: user_to_group_association]
+lingvodoc/acl.py:28:    user_to_group_association,
+lingvodoc/acl.py:264:                    user_to_group_association.c.user_id == user.id,
+lingvodoc/acl.py:265:                    user_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:330:                    user_to_group_association.c.user_id == user.id,
+lingvodoc/acl.py:331:                    user_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:390:                    user_to_group_association.c.user_id == user.id,
+lingvodoc/acl.py:391:                    user_to_group_association.c.group_id == Group.id))
+lingvodoc/scripts/convert_five_tiers.py:38:    user_to_group_association,
+lingvodoc/scripts/convert_five_tiers.py:319:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/scripts/convert_five_tiers.py:320:        user_to_group_association.c.user_id == user_id,
+lingvodoc/scripts/convert_five_tiers.py:321:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/convert_five_tiers.py:332:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/scripts/convert_five_tiers.py:333:        user_to_group_association.c.user_id == user_id,
+lingvodoc/scripts/convert_five_tiers.py:334:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:41:    user_to_group_association
+lingvodoc/scripts/dictionary_dialeqt_converter.py:604:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/scripts/dictionary_dialeqt_converter.py:605:        user_to_group_association.c.user_id == user_id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:606:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:618:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/scripts/dictionary_dialeqt_converter.py:619:        user_to_group_association.c.user_id == user_id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:620:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/models.py:2011:user_to_group_association = Table('user_to_group_association', Base.metadata,
+lingvodoc/models.py:2064:                         secondary=user_to_group_association,
+lingvodoc/schema/gql_entity.py:43:    user_to_group_association)
+lingvodoc/schema/gql_entity.py:340:                            user_to_group_association.c.user_id == user_id,
+lingvodoc/schema/gql_entity.py:341:                            user_to_group_association.c.group_id == dbGroup.id))
+lingvodoc/schema/gql_entity.py:357:                #         .query(user_to_group_association)
+lingvodoc/schema/gql_entity.py:365:                #             user_to_group_association.c.user_id == user_id,
+lingvodoc/schema/gql_entity.py:366:                #             user_to_group_association.c.group_id == dbGroup.id)
+lingvodoc/schema/query.py:126:    user_to_group_association,
+lingvodoc/schema/query.py:3795:                        dbGroup.id == user_to_group_association.c.group_id,
+lingvodoc/schema/query.py:3796:                        user_to_group_association.c.user_id == Client.user_id,
+lingvodoc/schema/gql_dictionaryperspective.py:62:    user_to_group_association,
+lingvodoc/schema/gql_dictionaryperspective.py:1000:                    user_to_group_association.c.user_id == user.id,
+lingvodoc/schema/gql_dictionaryperspective.py:1001:                    dbGroup.id == user_to_group_association.c.group_id,
+lingvodoc/views/v2/sync.py:16:    user_to_group_association,
+lingvodoc/views/v2/sync.py:105:    response['user_to_group_association'] = DBSession.query(user_to_group_association).all()
+lingvodoc/views/v2/sync.py:111:    #     response['user_to_group_association'] = DBSession.query(user_to_group_association).all()
+lingvodoc/views/v2/sync.py:118:    #         response['user_to_group_association'] = DBSession.query(user_to_group_association).all()
+lingvodoc/views/v2/sync.py:120:    #         response['user_to_group_association'] = DBSession.query(user_to_group_association)\
+lingvodoc/views/v2/sync.py:121:    #         .join(Group).filter(user_to_group_association.c.user_id==user_id, Group.subject_client_id==client_id).all()
+lingvodoc/views/v2/sync.py:123:    #     response['user_to_group_association'] = DBSession.query(user_to_group_association).filter_by(user_id=user_id).all()
+lingvodoc/views/v2/sync.py:274:    for entry in server['user_to_group_association']:
+lingvodoc/views/v2/sync.py:275:        if not DBSession.query(user_to_group_association).filter_by(user_id=entry[0], group_id=entry[1]).first():
+lingvodoc/views/v2/sync.py:276:            insertion = user_to_group_association.insert().values(user_id=entry[0], group_id=entry[1])
+lingvodoc/views/v2/merge.py:58:    user_to_group_association,
+lingvodoc/views/v2/merge.py:449:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/views/v2/merge.py:450:        user_to_group_association.c.user_id == user_id,
+lingvodoc/views/v2/merge.py:451:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/merge.py:468:    user_delete = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/views/v2/merge.py:469:        user_to_group_association.c.user_id == user_id,
+lingvodoc/views/v2/merge.py:470:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/dictionary.py:794:    DBSession.execute("LOCK TABLE user_to_group_association IN EXCLUSIVE MODE;")
+lingvodoc/utils/corpus_converter.py:54:    user_to_group_association,
+lingvodoc/utils/corpus_converter.py:283:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/utils/corpus_converter.py:284:        user_to_group_association.c.user_id == user_id,
+lingvodoc/utils/corpus_converter.py:285:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/utils/corpus_converter.py:296:    user_create = DBSession.query(user_to_group_association, Group).filter(and_(
+lingvodoc/utils/corpus_converter.py:297:        user_to_group_association.c.user_id == user_id,
+lingvodoc/utils/corpus_converter.py:298:        user_to_group_association.c.group_id == Group.id,
+
+## organization_to_group_association  [pattern: organization_to_group_association]
+lingvodoc/acl.py:26:    organization_to_group_association,
+lingvodoc/acl.py:293:                    organization_to_group_association.c.organization_id ==
+lingvodoc/acl.py:295:                    organization_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:359:                    organization_to_group_association.c.organization_id ==
+lingvodoc/acl.py:361:                    organization_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:459:    # Note: no by-organization fallback — organization_to_group_association
+lingvodoc/models.py:2016:organization_to_group_association = Table('organization_to_group_association', Base.metadata,
+lingvodoc/models.py:2067:                                 secondary=organization_to_group_association,
+lingvodoc/views/v2/merge.py:56:    organization_to_group_association,
+lingvodoc/views/v2/merge.py:457:        user_to_organization_association, organization_to_group_association, Group).filter(and_(
+lingvodoc/views/v2/merge.py:459:            organization_to_group_association.c.organization_id ==
+lingvodoc/views/v2/merge.py:461:            organization_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/merge.py:476:        user_to_organization_association, organization_to_group_association, Group).filter(and_(
+lingvodoc/views/v2/merge.py:478:            organization_to_group_association.c.organization_id ==
+lingvodoc/views/v2/merge.py:480:            organization_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/dictionary.py:795:    DBSession.execute("LOCK TABLE organization_to_group_association IN EXCLUSIVE MODE;")
+
+## X_group.users (forward: Group.users via user_to_group_association)  [pattern: group\.users]
+lingvodoc/scripts/convert_five_tiers.py:535:                if user not in new_group.users:
+lingvodoc/scripts/convert_five_tiers.py:536:                    new_group.users.append(user)
+lingvodoc/scripts/convert_five_tiers.py:537:                if owner not in new_group.users:
+lingvodoc/scripts/convert_five_tiers.py:538:                    new_group.users.append(owner)
+lingvodoc/scripts/convert_five_tiers.py:570:                if user not in new_group.users:
+lingvodoc/scripts/convert_five_tiers.py:571:                    new_group.users.append(user)
+lingvodoc/scripts/convert_five_tiers.py:572:                if owner not in new_group.users:
+lingvodoc/scripts/convert_five_tiers.py:573:                    new_group.users.append(owner)
+lingvodoc/scripts/dictionary_dialeqt_converter.py:144:                    if user in group.users:
+lingvodoc/scripts/dictionary_dialeqt_converter.py:759:                new_group.users = uniq_list(new_group.users + attached_users + [user])
+lingvodoc/scripts/dictionary_dialeqt_converter.py:847:                new_group.users = uniq_list(new_group.users + attached_users + [user, owner])
+lingvodoc/scripts/dictionary_dialeqt_converter.py:877:                new_group.users = uniq_list(new_group.users + attached_users + [user, owner])
+lingvodoc/schema/gql_lexicalentry.py:590:                user.is_active and user in group.users)
+lingvodoc/schema/gql_lexicalentry.py:617:                        user.is_active and user in group.users)
+lingvodoc/schema/gql_userrequest.py:180:                            if user not in group.users:
+lingvodoc/schema/gql_userrequest.py:181:                                group.users.append(user)
+lingvodoc/schema/gql_userrequest.py:394:        for user in group.users:
+lingvodoc/schema/gql_userrequest.py:513:        for user in group.users:
+lingvodoc/schema/gql_organization.py:252:                        group.users.remove(user)
+lingvodoc/schema/query.py:1660:                if user in group.users:
+lingvodoc/schema/gql_dictionaryperspective.py:1644:            for user in group.users:
+lingvodoc/schema/gql_dictionary.py:746:            for user in group.users:
+lingvodoc/views/v2/sync.py:496:            gr_req['users']=[cur_user.id for cur_user in group.users]
+lingvodoc/views/v2/organization.py:177:                                group.users.remove(user)
+lingvodoc/views/v2/lexical_entry.py:205:                    if user in group.users and user.is_active:
+lingvodoc/views/v2/lexical_entry.py:245:                        if user in group.users and user.is_active:
+lingvodoc/views/v2/lexical_entry.py:334:                    if user in group.users and user.is_active:
+lingvodoc/views/v2/lexical_entry.py:580:        if user not in groupoverride.users and  user not in group.users:
+lingvodoc/views/v2/merge.py:172:                    for user in group.users:
+lingvodoc/views/v2/merge.py:175:                        if user in group.users:
+lingvodoc/views/v2/merge.py:176:                            group.users.remove(user)
+lingvodoc/views/v2/merge.py:185:                    for user in group.users:
+lingvodoc/views/v2/merge.py:188:                        if user in group.users:
+lingvodoc/views/v2/merge.py:189:                            group.users.remove(user)
+lingvodoc/views/v2/merge.py:190:                        if not user in new_group.users:
+lingvodoc/views/v2/merge.py:191:                            new_group.users.append(user)
+lingvodoc/views/v2/merge.py:250:            if user not in group.users:
+lingvodoc/views/v2/merge.py:335:                    for user in group.users:
+lingvodoc/views/v2/merge.py:338:                        if user in group.users:
+lingvodoc/views/v2/merge.py:339:                            group.users.remove(user)
+lingvodoc/views/v2/merge.py:348:                    for user in group.users:
+lingvodoc/views/v2/merge.py:351:                        if user in group.users:
+lingvodoc/views/v2/merge.py:352:                            group.users.remove(user)
+lingvodoc/views/v2/merge.py:353:                        if not user in new_group.users:
+lingvodoc/views/v2/merge.py:354:                            new_group.users.append(user)
+lingvodoc/views/v2/userrequests.py:152:                        if user not in group.users:
+lingvodoc/views/v2/userrequests.py:153:                            group.users.append(user)
+lingvodoc/views/v2/userrequests.py:235:                    # state_group.users.append(admin) # or only for some permissions?
+lingvodoc/views/v2/userrequests.py:237:                    #     group.users.append(admin)
+lingvodoc/views/v2/userrequests.py:348:        for user in group.users:
+lingvodoc/views/v2/userrequests.py:523:        for user in group.users:
+lingvodoc/views/v2/dictionary.py:776:                for user in group.users:
+lingvodoc/views/v2/dictionary.py:879:                    if userlogged.is_active and userlogged in group.users:
+lingvodoc/views/v2/dictionary.py:888:                        if userlogged in override_group.users:
+lingvodoc/views/v2/dictionary.py:896:                                if user not in group.users:
+lingvodoc/views/v2/dictionary.py:897:                                    group.users.append(user)
+lingvodoc/views/v2/dictionary.py:920:                    if userlogged.is_active and userlogged in group.users:
+lingvodoc/views/v2/dictionary.py:929:                        if userlogged in override_group.users:
+lingvodoc/views/v2/dictionary.py:987:                    if userlogged.is_active and userlogged in group.users:
+lingvodoc/views/v2/dictionary.py:996:                        if userlogged in override_group.users:
+lingvodoc/views/v2/dictionary.py:1007:                                if user in group.users:
+lingvodoc/views/v2/dictionary.py:1008:                                    group.users.remove(user)
+lingvodoc/views/v2/dictionary.py:1031:                    if userlogged.is_active and userlogged in group.users:
+lingvodoc/views/v2/dictionary.py:1040:                        if userlogged in override_group.users:
+lingvodoc/views/v2/views.py:220:                    for user in group.users:
+lingvodoc/views/v2/views.py:238:                    for user in group.users:
+lingvodoc/views/v2/views.py:255:            for user in group.users:
+lingvodoc/views/v2/views.py:290:    group.users.append(admin)
+lingvodoc/views/v2/views.py:1038:                if curr_user not in group.users:
+lingvodoc/views/v2/views.py:1039:                    group.users.append(curr_user)
+lingvodoc/utils/creation.py:75:    if user not in group.users:
+lingvodoc/utils/creation.py:76:        group.users.append(user)
+lingvodoc/utils/creation.py:170:            new_group.users = uniq_list(new_group.users + attached_users + [user, owner])
+lingvodoc/utils/creation.py:220:            new_group.users = uniq_list(new_group.users + attached_users + [user])
+lingvodoc/utils/creation.py:409:    # if user in group.users or user in override_group.users:
+lingvodoc/utils/creation.py:898:        if userlogged in group.users:
+lingvodoc/utils/creation.py:911:            if userlogged in override_group.users:
+lingvodoc/utils/creation.py:932:                    if user in group.users:
+lingvodoc/utils/creation.py:933:                        group.users.remove(user)
+lingvodoc/utils/creation.py:936:                        group.users.append(user)
+lingvodoc/utils/creation.py:1033:                    # if user in group.users:
+lingvodoc/utils/corpus_converter.py:577:                new_group.users = uniq_list(new_group.users + attached_users + [user])
+lingvodoc/utils/corpus_converter.py:877:                new_group.users = uniq_list(new_group.users + attached_users + [user, owner])
+
+## X_group.organizations (forward: Group.organizations via organization_to_group_association)  [pattern: group\.organizations]
+lingvodoc/schema/gql_dictionaryperspective.py:1646:            for org in group.organizations:
+lingvodoc/schema/gql_dictionary.py:748:            for org in group.organizations:
+lingvodoc/views/v2/dictionary.py:779:                for org in group.organizations:
+lingvodoc/views/v2/dictionary.py:883:                            if org in group.organizations:
+lingvodoc/views/v2/dictionary.py:924:                            if org in group.organizations:
+lingvodoc/views/v2/dictionary.py:937:                                if org not in group.organizations:
+lingvodoc/views/v2/dictionary.py:938:                                    group.organizations.append(org)
+lingvodoc/views/v2/dictionary.py:991:                            if org in group.organizations:
+lingvodoc/views/v2/dictionary.py:1035:                            if org in group.organizations:
+lingvodoc/views/v2/dictionary.py:1048:                                if org in group.organizations:
+lingvodoc/views/v2/dictionary.py:1049:                                    group.organizations.remove(org)
+lingvodoc/utils/creation.py:902:                if org in group.organizations:
+lingvodoc/utils/creation.py:923:                            if org in group.organizations:
+lingvodoc/utils/creation.py:924:                                group.organizations.remove(org)
+lingvodoc/utils/creation.py:926:                            if org not in group.organizations:
+lingvodoc/utils/creation.py:927:                                group.organizations.append(org)
+lingvodoc/utils/creation.py:935:                    if user not in group.organizations:
+
+## X_group.BaseGroup (CamelCase backref from BaseGroup.groups)  [pattern: group\.BaseGroup]
+lingvodoc/acl.py:109:        base_group = group.BaseGroup
+lingvodoc/acl.py:131:            base_group = group.BaseGroup
+
+## X_group.parent (Group.parent → BaseGroup)  [pattern: group\.parent]
+lingvodoc/models.py:2402:        base_group = group.parent
+lingvodoc/models.py:2421:        base_group = group.parent
+lingvodoc/models.py:2438:        base_group = group.parent
+lingvodoc/schema/query.py:2240:                    if group.parent.dictionary_default:
+lingvodoc/schema/query.py:2245:                    if group.parent.perspective_default:
+lingvodoc/views/v2/user_and_login.py:639:            role['name'] = group.parent.name
+lingvodoc/views/v2/merge.py:166:                base = group.parent
+lingvodoc/views/v2/merge.py:329:                base = group.parent
+lingvodoc/views/v2/dictionary.py:1222:            if group.parent.dictionary_default:
+lingvodoc/views/v2/dictionary.py:1229:            if group.parent.perspective_default:
+
+## X_group.base_group_id (FK column access)  [pattern: group\.base_group_id]
+lingvodoc/views/v2/merge.py:180:                    new_group = Group(base_group_id=group.base_group_id,
+lingvodoc/views/v2/merge.py:343:                    new_group = Group(base_group_id=group.base_group_id,
+lingvodoc/views/v2/dictionary.py:1300:        #         if group.base_group_id == 21 or group.base_group_id == 22:
+
+## X_group.subject_client_id  [pattern: group\.subject_client_id]
+lingvodoc/acl.py:120:            if group.subject_client_id:
+lingvodoc/acl.py:122:                             + ":" + str(group.subject_client_id) + ":" + str(group.subject_object_id)
+lingvodoc/acl.py:142:                             + ":" + str(group.subject_client_id) + ":" + str(group.subject_object_id)
+lingvodoc/models.py:2407:                         + ":" + str(group.subject_client_id) + ":" + str(group.subject_object_id)
+lingvodoc/schema/query.py:2239:                    subject_id = (group.subject_client_id, group.subject_object_id)
+lingvodoc/views/v2/sync.py:493:        if group and group.subject_client_id and (get_user_by_client_id(group.subject_client_id).id == user.id or user.id == 1):
+lingvodoc/views/v2/user_and_login.py:641:            if group.subject_client_id:
+lingvodoc/views/v2/user_and_login.py:642:                role['subject_client_id'] = group.subject_client_id
+lingvodoc/views/v2/dictionary.py:1226:                dcttmp = (group.subject_client_id, group.subject_object_id)
+lingvodoc/views/v2/dictionary.py:1233:            group_tuples.append((group.subject_client_id, group.subject_object_id))
+lingvodoc/views/v2/dictionary.py:1301:        #             visible_persps.append((group.subject_client_id, group.subject_object_id))
+
+## X_group.subject_object_id  [pattern: group\.subject_object_id]
+lingvodoc/acl.py:122:                             + ":" + str(group.subject_client_id) + ":" + str(group.subject_object_id)
+lingvodoc/acl.py:125:                             + ":" + str(group.subject_object_id)
+lingvodoc/acl.py:142:                             + ":" + str(group.subject_client_id) + ":" + str(group.subject_object_id)
+lingvodoc/models.py:2407:                         + ":" + str(group.subject_client_id) + ":" + str(group.subject_object_id)
+lingvodoc/models.py:2426:                         + ":" + str(group.subject_object_id)
+lingvodoc/schema/query.py:2239:                    subject_id = (group.subject_client_id, group.subject_object_id)
+lingvodoc/views/v2/user_and_login.py:643:            if group.subject_object_id:
+lingvodoc/views/v2/user_and_login.py:644:                role['subject_object_id'] = group.subject_object_id
+lingvodoc/views/v2/dictionary.py:1226:                dcttmp = (group.subject_client_id, group.subject_object_id)
+lingvodoc/views/v2/dictionary.py:1233:            group_tuples.append((group.subject_client_id, group.subject_object_id))
+lingvodoc/views/v2/dictionary.py:1301:        #             visible_persps.append((group.subject_client_id, group.subject_object_id))
+
+## X_group.subject_override  [pattern: group\.subject_override]
+lingvodoc/acl.py:116:        if group.subject_override:
+lingvodoc/acl.py:117:            group_name = base_group.action + ":" + base_group.subject + ":" + str(group.subject_override)
+lingvodoc/acl.py:138:            if group.subject_override:
+lingvodoc/acl.py:139:                group_name = base_group.action + ":" + base_group.subject + ":" + str(group.subject_override)
+lingvodoc/models.py:2403:        if group.subject_override:
+lingvodoc/models.py:2404:            group_name = base_group.action + ":" + base_group.subject + ":" + str(group.subject_override)
+lingvodoc/models.py:2422:        if group.subject_override:
+lingvodoc/models.py:2423:            group_name = base_group.action + ":" + base_group.subject + ":" + str(group.subject_override)
+lingvodoc/models.py:2439:        group_name = base_group.action + ":" + base_group.subject + ":" + str(group.subject_override)
+lingvodoc/schema/query.py:2241:                        if group.subject_override:
+lingvodoc/schema/query.py:2246:                        if group.subject_override:
+lingvodoc/views/v2/lexical_entry.py:653:        if group.subject_override:
+lingvodoc/views/v2/user_and_login.py:640:            role['subject_override'] = group.subject_override
+lingvodoc/views/v2/dictionary.py:1223:                if group.subject_override:
+lingvodoc/views/v2/dictionary.py:1230:                if group.subject_override:
+
+## user.groups (backref from Group.users)  [pattern: user\.groups]
+lingvodoc/schema/query.py:2238:                for group in user.groups: # todo: LOOK AT ME this is really bad. rewrite me from group point of view
+lingvodoc/views/v2/user_and_login.py:637:        for group in user.groups:
+lingvodoc/views/v2/dictionary.py:1221:        for group in user.groups: # todo: LOOK AT ME this is really bad. rewrite me from group point of view
+lingvodoc/views/v2/dictionary.py:1299:        #     for group in user.groups:
+
+## org.groups (backref from Group.organizations, short var)  [pattern: org\.groups]
+lingvodoc/acl.py:130:        for group in org.groups:
+
+## organization.groups (backref from Group.organizations)  [pattern: organization\.groups]
+
+## basegroup.groups (forward: BaseGroup.groups → Group)  [pattern: basegroup\.groups]
+
+## basegroup.group (backref from Group.parent)  [pattern: basegroup\.group]
+
+## basegroup.subject  [pattern: basegroup\.subject]
+
+## basegroup.action  [pattern: basegroup\.action]
+
+## basegroup.dictionary_default  [pattern: basegroup\.dictionary_default]
+
+## basegroup.perspective_default  [pattern: basegroup\.perspective_default]
+
+## BaseGroup(...) constructor — grant-write or seed path  [pattern: BaseGroup\(]
+lingvodoc/scripts/initializedb.py:185:#         base_groups.append(BaseGroup(translation_string="Can view users",
+lingvodoc/scripts/initializedb.py:188:#         base_groups.append(BaseGroup(translation_string="Can view organizations",
+lingvodoc/scripts/initializedb.py:191:#         base_groups.append(BaseGroup(translation_string="Can get dictionaries list",
+lingvodoc/scripts/initializedb.py:194:#         base_groups.append(BaseGroup(translation_string="Can get languages list",
+lingvodoc/scripts/initializedb.py:222:        base_groups.append(BaseGroup(name="Can create dictionaries",
+lingvodoc/scripts/initializedb.py:227:        base_groups.append(BaseGroup(name="Can create languages",
+lingvodoc/scripts/initializedb.py:232:        base_groups.append(BaseGroup(name="Can create organizations",
+lingvodoc/scripts/initializedb.py:237:        base_groups.append(BaseGroup(name="Can create translation strings",
+lingvodoc/scripts/initializedb.py:243:        base_groups.append(BaseGroup(name="Can edit languages",
+lingvodoc/scripts/initializedb.py:249:        base_groups.append(BaseGroup(name="Can delete languages",
+lingvodoc/scripts/initializedb.py:254:        base_groups.append(BaseGroup(name="Can delete dictionary",  # not really sure if it is needed
+lingvodoc/scripts/initializedb.py:260:        base_groups.append(BaseGroup(name="Can delete perspective",  # not really sure if it is needed
+lingvodoc/scripts/initializedb.py:266:        base_groups.append(BaseGroup(name="Can edit user",
+lingvodoc/scripts/initializedb.py:271:        base_groups.append(BaseGroup(name="Can edit dictionary options",
+lingvodoc/scripts/initializedb.py:279:        base_groups.append(BaseGroup(name="Can get dictionary role list",
+lingvodoc/scripts/initializedb.py:285:        base_groups.append(BaseGroup(name="Can get perspective role list",
+lingvodoc/scripts/initializedb.py:291:        base_groups.append(BaseGroup(name="Can view published lexical entries",
+lingvodoc/scripts/initializedb.py:297:        base_groups.append(BaseGroup(name="Can create dictionary roles and assign collaborators",
+lingvodoc/scripts/initializedb.py:303:        base_groups.append(BaseGroup(name="Can create perspective roles and assign collaborators",
+lingvodoc/scripts/initializedb.py:309:        base_groups.append(BaseGroup(name="Can resign users from dictionary editors",
+lingvodoc/scripts/initializedb.py:315:        base_groups.append(BaseGroup(name="Can resign users from perspective editors",
+lingvodoc/scripts/initializedb.py:321:        base_groups.append(BaseGroup(name="Can edit organization",
+lingvodoc/scripts/initializedb.py:326:        base_groups.append(BaseGroup(name="Can create perspectives",
+lingvodoc/scripts/initializedb.py:332:        base_groups.append(BaseGroup(name="Can edit perspective",
+lingvodoc/scripts/initializedb.py:338:        base_groups.append(BaseGroup(name="Can create lexical entries",
+lingvodoc/scripts/initializedb.py:344:        base_groups.append(BaseGroup(name="Can view unpublished lexical entries",
+lingvodoc/scripts/initializedb.py:350:        base_groups.append(BaseGroup(name="Can approve lexical entries and publish",
+lingvodoc/scripts/initializedb.py:356:        base_groups.append(BaseGroup(name="Can deactivate lexical entries",
+lingvodoc/scripts/initializedb.py:362:        base_groups.append(BaseGroup(name="Can merge dictionaries and perspectives",
+lingvodoc/scripts/initializedb.py:368:        base_groups.append(BaseGroup(name="Can delete lexical entries and entities",
+lingvodoc/scripts/initializedb.py:374:        base_groups.append(BaseGroup(name="Can edit translationatom",
+lingvodoc/scripts/initializedb.py:379:        base_groups.append(BaseGroup(name="Can delete translationgist",
+lingvodoc/scripts/initializedb.py:384:        base_groups.append(BaseGroup(name="Can create grants ",
+lingvodoc/scripts/initializedb.py:389:        base_groups.append(BaseGroup(name="Can approve grants",
+lingvodoc/scripts/initializedb.py:394:        base_groups.append(BaseGroup(name="Can approve organizations",
+lingvodoc/scripts/initializedb.py:399:        base_groups.append(BaseGroup(name="Can edit dictionary status",
+lingvodoc/scripts/initializedb.py:405:        base_groups.append(BaseGroup(name="Can edit perspective status",
+lingvodoc/scripts/initializedb.py:412:        # base_groups.append(BaseGroup(name="Can delete lexical entries",
+lingvodoc/models.py:2046:class BaseGroup(Base, TableNameMixin, IdMixin, CreatedAtMixin):
+lingvodoc/schema/gql_basegroup.py:22:class BaseGroup(LingvodocObjectType):  # tested
+lingvodoc/schema/gql_basegroup.py:128:        gql_basegoup = BaseGroup()
+lingvodoc/schema/gql_basegroup.py:180:        gql_basegroup = BaseGroup()
+lingvodoc/schema/query.py:2626:        return BaseGroup(id=id)
+lingvodoc/schema/query.py:4089:            basegroup = BaseGroup(id=basegroup_object.id)
+lingvodoc/views/v2/views.py:281:    base_group = BaseGroup(name=name,
+
+## Group(...) constructor — grant-write path  [pattern: Group\(]
+lingvodoc/scripts/convert_five_tiers.py:532:                new_group = Group(parent=base,
+lingvodoc/scripts/convert_five_tiers.py:567:                new_group = Group(parent=base,
+lingvodoc/scripts/initializedb.py:429:            adm_group_list.append(Group(base_group_id=base_group.id, subject_override=True))
+lingvodoc/scripts/initializedb.py:495:                    new_group = Group(parent=base,
+lingvodoc/scripts/initializedb.py:511:                    new_group = Group(parent=base,
+lingvodoc/scripts/initializedb.py:527:                    new_group = Group(parent=base,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:756:                new_group = Group(parent=base,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:844:                new_group = Group(parent=base,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:874:                new_group = Group(parent=base,
+lingvodoc/models.py:2055:class Group(Base, TableNameMixin, CreatedAtMixin):
+lingvodoc/schema/gql_group.py:11:class Group(LingvodocObjectType):
+lingvodoc/schema/query.py:2636:        return Group(id=id)
+lingvodoc/views/v2/organization.py:92:            group = Group(parent=base, subject_object_id=organization.id)
+lingvodoc/views/v2/merge.py:180:                    new_group = Group(base_group_id=group.base_group_id,
+lingvodoc/views/v2/merge.py:343:                    new_group = Group(base_group_id=group.base_group_id,
+lingvodoc/views/v2/dictionary.py:144:                new_group = Group(parent=base,
+lingvodoc/views/v2/dictionary.py:349:            new_group = Group(
+lingvodoc/views/v2/dictionary.py:378:                new_group = Group(
+lingvodoc/views/v2/dictionary.py:431:            new_group = Group(
+lingvodoc/views/v2/dictionary.py:479:                new_group = Group(
+lingvodoc/views/v2/translations.py:119:                group = Group(subject_client_id=translationgist.client_id, subject_object_id=translationgist.object_id, parent=base)
+lingvodoc/views/v2/translations.py:215:                        group = Group(subject_client_id=translationatom.client_id, subject_object_id=translationatom.object_id, parent=base)
+lingvodoc/views/v2/language.py:205:                group = Group(subject_client_id=language.client_id, subject_object_id=language.object_id, parent=base)
+lingvodoc/views/v2/views.py:288:    group = Group(base_group_id=base_group.id, subject_override=True)
+lingvodoc/views/v2/views.py:1031:            group = Group(id=req['id'],
+lingvodoc/utils/creation.py:166:            new_group = Group(parent=base,
+lingvodoc/utils/creation.py:216:            new_group = Group(parent=base,
+lingvodoc/utils/creation.py:344:        group = Group(subject_id=dblanguage.id, parent=base)
+lingvodoc/utils/creation.py:770:                    group = Group(subject_client_id=translation_gist_client_id,
+lingvodoc/utils/creation.py:795:                                group = Group(subject_client_id=dbtranslationatom.client_id,
+lingvodoc/utils/corpus_converter.py:572:                    Group(
+lingvodoc/utils/corpus_converter.py:874:                new_group = Group(parent=base,
+
+## dbBaseGroup(...) via alias  [pattern: dbBaseGroup\(]
+lingvodoc/schema/gql_basegroup.py:123:        db_new_basegroup = dbBaseGroup(name=name, subject=subject, action=action)
+
+## dbGroup(...) via alias  [pattern: dbGroup\(]
+lingvodoc/schema/gql_basegroup.py:176:            db_group = dbGroup(parent=db_basegroup)
+lingvodoc/schema/gql_organization.py:159:        group = dbGroup(parent = base, subject_object_id = dborganization.id)
+lingvodoc/schema/gql_translationatom.py:156:                    group = dbGroup(subject_client_id=dbtranslationatom.client_id,
+lingvodoc/schema/gql_translationgist.py:142:                group = dbGroup(subject_client_id=dbtranslationgist.client_id, subject_object_id=dbtranslationgist.object_id,
+lingvodoc/schema/gql_dictionary.py:1358:                        group = dbGroup(subject_client_id=dbtranslationatom.client_id,
+
+## BaseGroup.<X> class-level (filter_by, order_by, etc.)  [pattern: BaseGroup\.]
+lingvodoc/acl.py:92:            groups = groups.filter(BaseGroup.subject == subject)
+lingvodoc/acl.py:257:                    BaseGroup.subject == subject,
+lingvodoc/acl.py:258:                    BaseGroup.action == action,
+lingvodoc/acl.py:259:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:285:                    BaseGroup.subject == subject,
+lingvodoc/acl.py:286:                    BaseGroup.action == action,
+lingvodoc/acl.py:287:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:323:                    BaseGroup.subject == subject,
+lingvodoc/acl.py:324:                    BaseGroup.action == action,
+lingvodoc/acl.py:325:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:351:                    BaseGroup.subject == subject,
+lingvodoc/acl.py:352:                    BaseGroup.action == action,
+lingvodoc/acl.py:353:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:386:                    BaseGroup.subject == subject,
+lingvodoc/acl.py:387:                    BaseGroup.action == action,
+lingvodoc/acl.py:388:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:140:                        BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/scripts/dictionary_dialeqt_converter.py:143:                        BaseGroup.action == 'create').one()
+lingvodoc/views/v2/lexical_entry.py:201:                        BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/views/v2/lexical_entry.py:204:                        BaseGroup.action == 'create').one()
+lingvodoc/views/v2/lexical_entry.py:241:                            BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/views/v2/lexical_entry.py:244:                            BaseGroup.action == 'create').one()
+lingvodoc/views/v2/lexical_entry.py:330:                        BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/views/v2/lexical_entry.py:333:                        BaseGroup.action == 'create').one()
+lingvodoc/views/v2/lexical_entry.py:640:        .join(BaseGroup, BaseGroup.id == Group.base_group_id)\
+lingvodoc/views/v2/lexical_entry.py:641:        .filter(BaseGroup.subject == 'lexical_entries_and_entities')\
+lingvodoc/views/v2/lexical_entry.py:642:        .filter(BaseGroup.action == 'create')\
+lingvodoc/views/v2/search.py:50:                    .filter(BaseGroup.subject=='lexical_entries_and_entities', BaseGroup.action=='view')\
+lingvodoc/views/v2/search.py:128:                    .filter(BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/views/v2/search.py:129:                            or_(BaseGroup.action == 'create', BaseGroup.action =='view'))\
+lingvodoc/views/v2/search.py:133:                results_cursor = results_cursor.filter(BaseGroup.subject=='lexical_entries_and_entities', BaseGroup.action=='view')
+lingvodoc/views/v2/userrequests.py:178:                #         BaseGroup.subject == 'dictionary_role',
+lingvodoc/views/v2/userrequests.py:179:                #         BaseGroup.action == 'delete').all()
+lingvodoc/views/v2/userrequests.py:183:                    BaseGroup.subject == 'dictionary_status',
+lingvodoc/views/v2/userrequests.py:184:                    BaseGroup.action == 'edit'
+lingvodoc/views/v2/userrequests.py:194:                        BaseGroup.subject == 'perspective_status',
+lingvodoc/views/v2/userrequests.py:195:                        BaseGroup.action == 'edit'
+lingvodoc/views/v2/userrequests.py:202:                        BaseGroup.subject == 'approve_entities',
+lingvodoc/views/v2/userrequests.py:203:                        BaseGroup.action == 'create'
+lingvodoc/views/v2/userrequests.py:210:                        BaseGroup.subject == 'approve_entities',
+lingvodoc/views/v2/userrequests.py:211:                        BaseGroup.action == 'delete'
+lingvodoc/views/v2/userrequests.py:344:        group = DBSession.query(Group).join(BaseGroup).filter(BaseGroup.subject == 'grant',
+lingvodoc/views/v2/userrequests.py:346:                                                              BaseGroup.action == 'approve').one()
+lingvodoc/views/v2/userrequests.py:519:        group = DBSession.query(Group).join(BaseGroup).filter(BaseGroup.subject == 'organization',
+lingvodoc/views/v2/userrequests.py:521:                                                              BaseGroup.action == 'approve').one()
+lingvodoc/utils/creation.py:400:    # group = DBSession.query(Group).join(BaseGroup).filter(BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/utils/creation.py:403:    #                                                           BaseGroup.action == 'create').one()
+lingvodoc/utils/creation.py:406:    #     BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/utils/creation.py:408:    #     BaseGroup.action == 'create').one()
+lingvodoc/utils/creation.py:1029:                    #     BaseGroup.subject == 'lexical_entries_and_entities',
+lingvodoc/utils/creation.py:1032:                    #     BaseGroup.action == 'create').one()
+
+## Group.<X> class-level (excluding bare Group)  [pattern: Group\.[a-zA-Z_]]
+lingvodoc/acl.py:88:            .join(Group.users)\
+lingvodoc/acl.py:259:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:261:                    or_(Group.subject_override,
+lingvodoc/acl.py:262:                        Group.subject_id == subject_id),
+lingvodoc/acl.py:265:                    user_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:287:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:289:                    or_(Group.subject_override,
+lingvodoc/acl.py:290:                        Group.subject_id == subject_id),
+lingvodoc/acl.py:295:                    organization_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:325:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:327:                    or_(Group.subject_override,
+lingvodoc/acl.py:328:                        Group.subject_object_id == subject_object_id),
+lingvodoc/acl.py:331:                    user_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:353:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:355:                    or_(Group.subject_override,
+lingvodoc/acl.py:356:                        Group.subject_object_id == subject_object_id),
+lingvodoc/acl.py:361:                    organization_to_group_association.c.group_id == Group.id))
+lingvodoc/acl.py:388:                    Group.base_group_id == BaseGroup.id,
+lingvodoc/acl.py:389:                    Group.subject_override,
+lingvodoc/acl.py:391:                    user_to_group_association.c.group_id == Group.id))
+lingvodoc/scripts/convert_five_tiers.py:321:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/convert_five_tiers.py:322:        Group.base_group_id == create_base_group.id,
+lingvodoc/scripts/convert_five_tiers.py:323:        Group.subject_client_id == perspective_client_id,
+lingvodoc/scripts/convert_five_tiers.py:324:        Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/scripts/convert_five_tiers.py:334:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/convert_five_tiers.py:335:        Group.base_group_id == create_base_group.id,
+lingvodoc/scripts/convert_five_tiers.py:336:        Group.subject_client_id == dictionary_client_id,
+lingvodoc/scripts/convert_five_tiers.py:337:        Group.subject_object_id == dictionary_object_id)).limit(1).count() > 0
+lingvodoc/scripts/dictionary_dialeqt_converter.py:141:                        Group.subject_client_id == tag_entity.parent.parent.client_id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:142:                        Group.subject_object_id == tag_entity.parent.parent.object_id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:606:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:607:        Group.base_group_id == create_base_group.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:608:        Group.subject_client_id == perspective_client_id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:609:        Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/scripts/dictionary_dialeqt_converter.py:620:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:621:        Group.base_group_id == create_base_group.id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:622:        Group.subject_client_id == dictionary_client_id,
+lingvodoc/scripts/dictionary_dialeqt_converter.py:623:        Group.subject_object_id == dictionary_object_id)).limit(1).count() > 0
+lingvodoc/views/v2/sync.py:121:    #         .join(Group).filter(user_to_group_association.c.user_id==user_id, Group.subject_client_id==client_id).all()
+lingvodoc/views/v2/lexical_entry.py:202:                        Group.subject_client_id == lex.parent_client_id,
+lingvodoc/views/v2/lexical_entry.py:203:                        Group.subject_object_id == lex.parent_object_id,
+lingvodoc/views/v2/lexical_entry.py:242:                            Group.subject_client_id == lex.parent_client_id,
+lingvodoc/views/v2/lexical_entry.py:243:                            Group.subject_object_id == lex.parent_object_id,
+lingvodoc/views/v2/lexical_entry.py:331:                        Group.subject_client_id == tag_entity.parent.parent.client_id,
+lingvodoc/views/v2/lexical_entry.py:332:                        Group.subject_object_id == tag_entity.parent.parent.object_id,
+lingvodoc/views/v2/lexical_entry.py:640:        .join(BaseGroup, BaseGroup.id == Group.base_group_id)\
+lingvodoc/views/v2/lexical_entry.py:643:        .join(User, Group.users)\
+lingvodoc/views/v2/merge.py:451:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/merge.py:452:        Group.base_group_id == create_base_group.id,
+lingvodoc/views/v2/merge.py:453:        Group.subject_client_id == perspective_client_id,
+lingvodoc/views/v2/merge.py:454:        Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/views/v2/merge.py:461:            organization_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/merge.py:462:            Group.base_group_id == create_base_group.id,
+lingvodoc/views/v2/merge.py:463:            Group.subject_client_id == perspective_client_id,
+lingvodoc/views/v2/merge.py:464:            Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/views/v2/merge.py:470:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/merge.py:471:        Group.base_group_id == delete_base_group.id,
+lingvodoc/views/v2/merge.py:472:        Group.subject_client_id == perspective_client_id,
+lingvodoc/views/v2/merge.py:473:        Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/views/v2/merge.py:480:            organization_to_group_association.c.group_id == Group.id,
+lingvodoc/views/v2/merge.py:481:            Group.base_group_id == delete_base_group.id,
+lingvodoc/views/v2/merge.py:482:            Group.subject_client_id == perspective_client_id,
+lingvodoc/views/v2/merge.py:483:            Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/views/v2/search.py:49:            group = DBSession.query(Group).filter(Group.subject_override == True).join(BaseGroup)\
+lingvodoc/views/v2/search.py:51:                    .join(User, Group.users).join(Client)\
+lingvodoc/views/v2/search.py:100:                    results_cursor = results_cursor.join(Group, and_(DictionaryPerspective.client_id == Group.subject_client_id, DictionaryPerspective.object_id == Group.subject_object_id ))\
+lingvodoc/views/v2/search.py:102:                        .join(User, Group.users)\
+lingvodoc/views/v2/userrequests.py:176:                #         Group.subject_client_id == dict_ids['client_id'],
+lingvodoc/views/v2/userrequests.py:177:                #         Group.subject_object_id == dict_ids['object_id'],
+lingvodoc/views/v2/userrequests.py:181:                    Group.subject_client_id == dict_ids['client_id'],
+lingvodoc/views/v2/userrequests.py:182:                    Group.subject_object_id == dict_ids['object_id'],
+lingvodoc/views/v2/userrequests.py:192:                        Group.subject_client_id == persp.client_id,
+lingvodoc/views/v2/userrequests.py:193:                        Group.subject_object_id == persp.object_id,
+lingvodoc/views/v2/userrequests.py:200:                        Group.subject_client_id == persp.client_id,
+lingvodoc/views/v2/userrequests.py:201:                        Group.subject_object_id == persp.object_id,
+lingvodoc/views/v2/userrequests.py:208:                        Group.subject_client_id == persp.client_id,
+lingvodoc/views/v2/userrequests.py:209:                        Group.subject_object_id == persp.object_id,
+lingvodoc/views/v2/userrequests.py:228:                    perm_groups = DBSession.query(Group).filter(tuple_(Group.subject_client_id, Group.subject_object_id).in_(persp_ids)).all()
+lingvodoc/views/v2/userrequests.py:345:                                                              Group.subject_override == True,
+lingvodoc/views/v2/userrequests.py:414:                    perm_groups = DBSession.query(Group).filter(tuple_(Group.subject_client_id, Group.subject_object_id).in_(persp_ids)).all()
+lingvodoc/views/v2/userrequests.py:520:                                                              Group.subject_override == True,
+lingvodoc/views/v2/dictionary.py:1304:        # persps = DBSession.query(DictionaryPerspective).join(Group, and_(Group.subject_client_id==DictionaryPerspective.client_id,
+lingvodoc/views/v2/dictionary.py:1305:        #                                                                  Group.subject_object_id==DictionaryPerspective.object_id)).join(Group.users).filter(User.id == user.id).all()
+lingvodoc/views/v2/dictionary.py:1309:            .join(DictionaryPerspective).join(Group, and_(Group.subject_client_id == DictionaryPerspective.client_id,
+lingvodoc/views/v2/dictionary.py:1310:                                                          Group.subject_object_id == DictionaryPerspective.object_id)).join(Group.users) \
+lingvodoc/utils/creation.py:401:    #                                                           Group.subject_client_id == dbentity.parent.parent.client_id,
+lingvodoc/utils/creation.py:402:    #                                                           Group.subject_object_id == dbentity.parent.parent.object_id,
+lingvodoc/utils/creation.py:407:    #     Group.subject_override == True,
+lingvodoc/utils/creation.py:1030:                    #     Group.subject_client_id == tag_entity.parent.parent.client_id,
+lingvodoc/utils/creation.py:1031:                    #     Group.subject_object_id == tag_entity.parent.parent.object_id,
+lingvodoc/utils/corpus_converter.py:285:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/utils/corpus_converter.py:286:        Group.base_group_id == create_base_group.id,
+lingvodoc/utils/corpus_converter.py:287:        Group.subject_client_id == perspective_client_id,
+lingvodoc/utils/corpus_converter.py:288:        Group.subject_object_id == perspective_object_id)).limit(1).count() > 0
+lingvodoc/utils/corpus_converter.py:298:        user_to_group_association.c.group_id == Group.id,
+lingvodoc/utils/corpus_converter.py:299:        Group.base_group_id == create_base_group.id,
+lingvodoc/utils/corpus_converter.py:300:        Group.subject_client_id == dictionary_client_id,
+lingvodoc/utils/corpus_converter.py:301:        Group.subject_object_id == dictionary_object_id)).limit(1).count() > 0
+
+## joinedload('users')  [pattern: joinedload\(['"]users['"]]
+
+## joinedload('groups')  [pattern: joinedload\(['"]groups['"]]
+
+## joinedload('BaseGroup')  [pattern: joinedload\(['"]BaseGroup['"]]
+lingvodoc/acl.py:89:            .options(joinedload('BaseGroup')) \
+
+## joinedload('organizations')  [pattern: joinedload\(['"]organizations['"]]
+
+## joinedload('parent')  [pattern: joinedload\(['"]parent['"]]
+
+## selectinload('users')  [pattern: selectinload\(['"]users['"]]
+
+## selectinload('groups')  [pattern: selectinload\(['"]groups['"]]
+
+## CreateBasegroup mutation  [pattern: CreateBasegroup]
+lingvodoc/schema/gql_basegroup.py:80:class CreateBasegroup(graphene.Mutation):
+lingvodoc/schema/gql_basegroup.py:130:        return CreateBasegroup(triumph=True, basegroup=gql_basegoup)
+lingvodoc/schema/query.py:143:    CreateBasegroup)
+lingvodoc/schema/query.py:9305:    create_basegroup = CreateBasegroup.Field()
+
+## AddUserToBasegroup mutation  [pattern: AddUserToBasegroup]
+lingvodoc/schema/gql_basegroup.py:133:class AddUserToBasegroup(graphene.Mutation):
+lingvodoc/schema/gql_basegroup.py:186:        return AddUserToBasegroup(triumph=True, basegroup=gql_basegroup, user=gql_user)
+lingvodoc/schema/query.py:141:    AddUserToBasegroup,
+lingvodoc/schema/query.py:9306:    add_user_to_basegroup = AddUserToBasegroup.Field()
