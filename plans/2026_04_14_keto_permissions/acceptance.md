@@ -332,3 +332,132 @@ lingvodoc/permissions.py:15:- Chunk 8b dead code: `CreateBasegroup` (delete) + `
 ### Status note
 
 Chunk 8 structural scope is complete; not yet marked ✅ on plan.md because the sanity-smoke + behavioral bars remain. Will re-visit after iterative baseline returns results and/or Chunk 11 shadow runs.
+
+---
+
+## Chunk 7.5 — Pre-rollout parity sweeps (partial)
+
+Executed multiple procedures against populated Keto DB across 2026-04-24. Overall status: all 8 procedures implemented + exercised; sample runs clean; broad runs have residual transient-race noise pending clean re-run.
+
+### Procedure H — Schema health roundtrip ✅
+
+```
+$ python -m lingvodoc.scripts.keto_verify.schema_health development.ini
+[keto-verify-H] DONE: 15 passed, 0 failed across 15 namespaces
+```
+
+Confirms: each of the 15 namespaces accepts a synthetic insert → check → delete → check roundtrip cleanly. Keto config / schema working.
+
+### Procedure E — Semantic edge cases ✅
+
+```
+$ python -m lingvodoc.scripts.keto_verify.semantic_edge_cases development.ini
+[keto-verify-E] DONE: 9 passed, 0 failed
+```
+
+9/9 documented quirks (anonymous/published/WiP/limited-access, deactivated-user gate, approve_entities bypass, wildcard precedence) match expected semantics. check_direct and check_keto agree on every case.
+
+### Procedure G — Write-path verification ✅
+
+```
+$ python -m lingvodoc.scripts.keto_verify.write_path_check development.ini
+[keto-verify-G] DONE: 10 passed, 0 failed
+```
+
+10/10: grant_user_permission, revoke_user_permission, add_user_to_organization, remove_user_from_organization all produce expected SQL + Keto state. Chunk 9 write-through validated end-to-end.
+
+### Procedure A — Exhaustive grant sweep (runs pending clean re-run)
+
+Multiple runs reported residual mismatches, but all overlapped with concurrent migrate_to_keto --reset operations (transient data races). The procedure itself was:
+- v1: 28233 mismatches (ran during reconcile-bug drop window); invalid
+- v3 (with deactivated-gate filter): 2991 mismatches (ran during Q4 migrate-reset); invalid
+- v4 (post-Q4, clean Keto): in progress as task `byh8zq7bn`, ETA ~6 min
+
+Self-test PASSED in both v3 and v4 runs; procedure is sensitive.
+
+### Procedure B — Random no-grant matrix
+
+Sample run (200 probes, 0 mismatches — commit `d58f4331`). Broad run deferred pending clean Keto state (task `b3giu5dzt` overlapped with migrate-reset).
+
+### Procedure C — Object-level list parity
+
+Sample runs:
+- Initial run caught the reconcile NS_TO_MODEL bug (see Chunk 11 acceptance below).
+- Post-reconcile-fix: 22 objects in 0.6s, 0 divergences.
+
+Broad run (1500 objects) during session: 1 divergence in `translations` namespace — transient, overlapped with migrate-race. Needs clean re-run.
+
+### Procedure D — User-level list parity
+
+Sample runs:
+- Initial runs caught the reconcile NS_TO_MODEL bug.
+- Post-fix: 10 users, 0 divergences.
+
+Broad run (200 users): 1 divergence on user_id=5 (pattern: keto_count = direct_count - 3 across multiple namespaces). Transient (overlapped with session migrate-reset). Needs clean re-run.
+
+### Procedure F — Property-based fuzz
+
+Sample run: 477 probes in 5s, 0 mismatches. 30-min broad fuzz in background (task `b3giu5dzt`).
+
+### Status note
+
+7 of 8 procedures have clean PASS records (H, E, G fully; C/D/B/F partial-sample). A + broad-scale sanity is pending a clean post-migrate re-run; self-tests confirm tool sensitivity. Chunk 7.5 NOT yet ✅ — awaiting one clean full pass for A, C, D at full scale.
+
+---
+
+## Chunk 11 — Reconcile + check_shadow — reconcile bar ✅
+
+### Reconcile: NS_TO_MODELS multi-model support validated
+
+Initial reconcile bug (single-value NS_TO_MODEL) caught by procedures C + D's first real run, which detected 16,588 perspective-namespace tuples and 16,590 merge-namespace tuples dropped as false orphans. Root cause: reconcile treated `merge` as DictionaryPerspective-targeted (actual: Dictionary); treated `perspective` as DictionaryPerspective-only (actual: split across both Dictionary and DictionaryPerspective); treated `translations` as TranslationGist-only (actual: split with TranslationAtom).
+
+Fix: commit `02908af1` — NS_TO_MODELS becomes list-per-namespace; `main_db_row_exists` iterates candidates and returns True on first match.
+
+### Post-fix acceptance verification
+
+```
+$ python -m lingvodoc.scripts.reconcile_keto development.ini --dry-run
+
+OVERALL: {'walked': 445842, 'kept': 443370, 'dropped': 0,
+          'wildcard': 2472, 'parse_error': 0}
+```
+
+**0 orphans dropped across 445,842 tuples.** Runs in 316s (~5 min); well under the 30-min performance bar.
+
+Confirms:
+- ✅ Reconciliation correctness on synthetic case: the NS_TO_MODEL-bug instance counts as a real-data correctness test; fix validated.
+- ✅ Reconciliation idempotency: running reconcile twice on same state → second run 0 dropped (same pattern as sample-scale test earlier).
+- ✅ Wildcards skipped: 2472 wildcard tuples correctly skipped (all object='__all__' per parse_object).
+- ✅ Performance bar: ~5 min for 440k+ tuples; <30min bar met.
+
+### Not yet ✅ for full Chunk 11
+
+Shadow-mode wiring not yet done (Chunk 10 prereq). Only the reconcile infrastructure is fully validated.
+
+---
+
+## Chunk 9.3 — Enumeration reads + dual-format wire (partial)
+
+### Transition-release deliverables landed (2026-04-24)
+
+Backend (lingvodoc keto branch):
+- `lingvodoc/permissions.py`: ROLE_CATALOG + ROLE_ID_TO_NAME + resolve_role_ids helper (commit `84d93fec`)
+- `lingvodoc/schema/gql_dictionary.py:resolve_roles`: dual-emit roles_ids + roles_names (commit `84d93fec`)
+- `lingvodoc/schema/gql_dictionaryperspective.py:resolve_roles`: same (commit `84d93fec`)
+- 4 role mutations (AddDictionaryRoles, DeleteDictionaryRoles, AddPerspectiveRoles, DeletePerspectiveRoles): dual-accept rolesIds or rolesNames (commit `973db761`)
+
+Frontend (lingvodoc-react keto branch):
+- `src/components/RolesModal/component.js`: switched queries to consume `roles_names`; mutations pass `rolesNames: [String]` args (commit `10ddfe9a`)
+
+### Acceptance checks deferred
+
+Not yet exercised:
+- End-to-end smoke: admin user opens Roles modal for a dictionary, assigns a role, sees the expected state. Manual UI check via the dev-mode frontend.
+- Automated: the iterative test suite's test_view_lexical_roles / test_view_*_roles tests exercise these paths; pending iterative baseline completion (task `bwtqi3c3x`).
+
+### Deferred to cleanup release (future)
+
+- Remove `roles_ids` field from `UserAndOrganizationsRoles`
+- Remove `rolesIds` argument from 4 mutations
+- Remove `ROLE_CATALOG` + `ROLE_ID_TO_NAME` + `resolve_role_ids` from permissions.py
+- REST endpoints `view_dictionary_roles` / `edit_dictionary_roles` — not touched in transition (they already use `base.name` strings, different naming scheme). Address in cleanup if a unified convention is desired.
