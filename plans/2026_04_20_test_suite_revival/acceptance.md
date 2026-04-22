@@ -592,3 +592,5 @@ Only pursue if chromedriver flakiness specifically becomes a Keto-debugging dist
 3. **pserve log rotation** — 4.1 GB/session is a lot; mount-time logrotate or `pserve --logfile=/dev/null` if logs aren't needed during test runs.
 
 None of these are required for Keto Chunk 11's shadow mode to be useful. The noise floor is documented; signal threshold is clear.
+
+**2026-04-22 RESOLVED**: chromedriver-flakiness investigation completed in [plans/2026_04_21_test_stability/](../2026_04_21_test_stability/). The failure mechanism turned out NOT to be chromedriver-process flakiness per se; it was login-timeout cascade triggered by backend slowness (Tsakorpus N+1 queries blocking waitress workers + setup_module bare-except masking the cause as MaxRetryError on every dead-driver test in the file). Two backend N+1 collapses (parserresult at `query.py:8609`, language-tree via dictionary/perspective preload) plus test-side error visibility (banner + re-raise on setup_module) plus an EpochType NULL-safe regression fix. Post-fix baseline 258/391 passes archived as `baselines/post-stability-fix-results.xml` — **+17 vs Baseline 3, +36 vs Baseline 4**.

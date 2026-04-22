@@ -255,7 +255,7 @@ Results recorded in acceptance.md; script committed alongside if clean.
 
 ---
 
-## Chunk 7: Final confirmation baseline + handoff to iterative plan (draft)
+## Chunk 7: Final confirmation baseline + handoff to iterative plan ✅
 
 **Goal:** record the post-fix confirmation baseline and hand the stable stack off to the iterative-improvement plan. **No teardown** — the stable stack (worktree + stable-venv + pserve :6643 + npm :3300) stays up as the testing harness for [plans/2026_04_22_test_suite_iterative/](../2026_04_22_test_suite_iterative/) where it'll be the isolated playground for the categorize-fix loop. See [rationale.md §Why we're not tearing down the stable stack](rationale.md).
 

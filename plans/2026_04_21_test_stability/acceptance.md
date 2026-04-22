@@ -558,6 +558,7 @@ This is a DIFFERENT hot path (Tsakorpus task orchestration, not the language-anc
 ### Commit
 
 - `lingvodoc` keto branch `598df61f` — Chunk 6 backend fix across three schema files.
+- `lingvodoc` keto branch `3c088167` — EpochType NULL-safe regression fix (see Chunk 7 entry below).
 
 Approach on cherry-pick: the stable worktree has local-only `development.ini` changes (Redis db, storage path, prefix, log rotation) plus mixed-state Chunk 5 + Chunk 6 uncommitted edits, which made a clean `commit-in-worktree → cherry-pick-onto-keto` flow more involved than the payoff justified. Instead, files were copied from the worktree to the main keto checkout and committed there — same effective outcome but single commit. The cherry-pick pattern from `~/.claude/memory/feedback_git_cherry_pick.md` remains the right flow when worktree state is cleaner.
 
@@ -585,3 +586,79 @@ Other query types in the same window: 17 `SELECT dictionaryperspective`, 13 `SEL
 **Scope decision:** this is the stability-plan's natural stopping point. The cascade mechanism (our actual target) is eliminated; the tests now correctly surface single-file failures with actual-cause tracebacks instead of 15-test MaxRetryError cascades. The residual language-traversal bug is a separate backend inefficiency, same class but different path — exactly the sort of thing that belongs in [plans/2026_04_22_test_suite_iterative/](../2026_04_22_test_suite_iterative/) (to be created) rather than extending this plan. Deferred.
 
 Note for the iterative plan: the `values_to_value_cte` helper landed in `lingvodoc/utils/__init__.py` is available for use if the fix ends up involving another literal-list membership filter. Similarly, the `func.max()` + `.scalar()` idiom for "collapse per-entity aggregate to one query" is now established at a visible call site (`query.py:8609-8634`) and can be copied for the language case.
+
+---
+
+## Chunk 7 — Final confirmation baseline + handoff ✅
+
+### Final baseline numbers
+
+Run on stable stack (`:6643` + `:3300`) with all Chunks 1-6 fixes in place + the EpochType NULL-safe regression fix discovered during this chunk.
+
+```
+elapsed=8602s (143min)  total=391  errors=113  failures=20  skipped=4  passes=258
+MaxRetryError=0  setup_module_FAILED=1  tsakorpus_exceptions=3 (residual)
+SELECT FROM language=0  WITH RECURSIVE anon CTEs=43  max(parserresult) aggregates=78
+```
+
+Comparison to revival baselines:
+
+| Metric | Revival B3 | Revival B4 | Final v1 (buggy) | Final v2 (fixed) |
+|---|---:|---:|---:|---:|
+| Passes | 241 | 222 | 146 | **258** ✅ |
+| MaxRetryError cascades | 15 | 26 | 0 | 0 |
+| `SELECT FROM language` | ~3945/burst | ~3945/burst | 0 | 0 |
+| `tsakorpus: exception` (backend) | 0 | 0 | 74 | 3 |
+
+**+17 passes vs Baseline 3, +36 vs Baseline 4** — both within the ±25 noise floor identified in revival's Baseline 4 analysis but trending positive. Net effect of Chunks 5 + 6 + the EpochType fix: cascade mechanism eliminated and slight pass-count improvement (likely from genuinely-fixed slow paths now letting downstream tests reach their own assertions instead of timing out).
+
+xunit archived under `plans/2026_04_20_test_suite_revival/baselines/post-stability-fix-results.xml` (430KB).
+
+### Mid-chunk regression: EpochType NULL-unsafety (and fix)
+
+First attempt at Chunk 7's baseline produced a SHOCKING regression: 146 passes (much worse than B3/B4). Investigation revealed Chunk 5's `func.max(parserresult.updated_at).scalar()` aggregate was crashing with `AttributeError: 'NoneType' object has no attribute 'replace'` for every Tsakorpus mutation invocation that targeted a perspective with NO parser results.
+
+Root cause: `EpochType.process_result_value` in `lingvodoc/models.py:227` did not handle SQL NULL. The old per-entity `.first()` loop never hit this because `.first()` returns Python None on zero matches (no result-value processing). The new aggregate over an empty set returns ONE row containing NULL, which SQLAlchemy passes through `process_result_value` → crash.
+
+Cascade effect: every crashing `tsakorpus()` GraphQL mutation made the React dev frontend show `react-refresh-overlay` iframe → iframe intercepted clicks across ~104 subsequent tests → mass false failures.
+
+Fix in `lingvodoc/models.py` (committed as keto `3c088167`): one-line NULL guard
+
+```python
+def process_result_value(self, value, dialect):
+    if value is None:
+        return None
+    return value.replace(tzinfo=datetime.timezone.utc).timestamp()
+```
+
+Verified via `/tmp/smoke_epoch_null_safe.py`: `func.max(updated_at).scalar()` over a zero-matching filter now returns Python `None` cleanly. Existing `if parser_result_updated_last:` check in `process_perspective` already handles None correctly.
+
+Latent bug — not reachable before Chunk 5's aggregate query. Chunk 5 made it reachable.
+
+### Cross-link to revival plan
+
+
+Updated revival plan's Baseline 4 §"Optional future work" with a back-pointer:
+
+> **2026-04-22 update**: chromedriver-flakiness investigation completed in [plans/2026_04_21_test_stability/](../2026_04_21_test_stability/). Cascade mechanism (login-blocked-behind-N+1) identified and fixed via two backend collapses (parserresult + language-tree N+1) plus test-side error visibility (banner + re-raise on setup_module). Post-fix baseline 258/391 passes archived as `baselines/post-stability-fix-results.xml`. Chromedriver-process flakiness per se was NOT the cause; the visible-failure mechanism was login-timeout cascade triggered by backend slowness, which is now resolved at source.
+
+### Stable stack handoff to iterative plan
+
+Per [rationale.md §Why we're not tearing down the stable stack](rationale.md), the stable stack stays UP for the iterative-improvement plan to reuse. Current state of handoff:
+
+- Worktree `/tmp/lingvodoc-stable` at keto tip `3c088167`. Local-only `development.ini` modifications (Redis db=1, storage path/prefix, log rotation 64MB×32, port 6643) preserved. Untracked log files in worktree dir.
+- Stable venv `~/.local/lingvodoc-stable-venv/` running pserve on `:6643`.
+- Frontend `npm start PORT=3300 PROD=http://localhost:6643` on `:3300`.
+- Test stack: shared `lingvodoc-tests/frontend/config/config.py` (now with re-raise + banner Stop hook + DEBUG_WEBDRIVER env gate).
+
+Iterative-improvement plan dir to create: [plans/2026_04_22_test_suite_iterative/](../2026_04_22_test_suite_iterative/) — pre-seeded items:
+
+- Investigate the 3 residual `tsakorpus: exception` lines (different edge case than the EpochType case).
+- Investigate the residual `setup_module FAILED` (root cause likely Tsakorpus task orchestration occupying waitress workers per Chunk 5 acceptance).
+- Collapse the `:8705` sibling parserresult loop in `Tsakorpus.process_perspective` (deferred from Chunk 5 — needs Python-side groupby refactor).
+- Per-test isolation runner + per-failure categorization (the iterative plan's main workflow).
+- Possibly migrate to gunicorn for prod-like test environment (revisited from Chunk 5 discussion; see `rationale.md §Why we're not bumping waitress threads`).
+
+### Plan close
+
+All chunks ✅. The stability investigation's primary goal — give Keto Chunk 11's shadow-mode comparison a definitive measuring stick — is met. The 258-pass baseline is the regression bar future Keto work compares against (plus or minus the noise floor; significant downward delta = real regression).
