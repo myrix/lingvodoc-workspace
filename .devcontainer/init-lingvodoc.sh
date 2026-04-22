@@ -77,6 +77,11 @@ if [ ! -f "$SENTINEL" ]; then
                 sudo -u postgres psql -c "DROP DATABASE lingvodoc_template;"
             fi
             echo "Creating lingvodoc_template from fresh-seeded lingvodoc..."
+            # CREATE DATABASE TEMPLATE requires no other connections to source.
+            # Defensively terminate any stragglers (from the seed pipeline,
+            # autovacuum, etc.). At fresh container start, there shouldn't be
+            # any user connections — pserve hasn't started yet.
+            sudo -u postgres psql -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='lingvodoc' AND pid <> pg_backend_pid();" >/dev/null
             if sudo -u postgres psql -c "CREATE DATABASE lingvodoc_template TEMPLATE lingvodoc;"; then
                 sudo -u postgres psql -c "UPDATE pg_database SET datistemplate=true, datallowconn=false WHERE datname='lingvodoc_template';"
                 echo "lingvodoc_template created."
