@@ -72,6 +72,54 @@ Per-test outcome under isolation after fix:
 
 **Batch 1 net:** 2 B-tests recovered, 1 partial progress (click layer fixed, deeper issue exposed), 1 unchanged. Fix is narrowly scoped and doesn't affect normal-path clicks — risk of regression to currently-passing tests is minimal.
 
+---
+
+## Batch 2 — B3 A-category polluter analysis (2026-04-22)
+
+Hypothesis: A-tests pass isolated but fail in baseline because earlier tests (from DIFFERENT files) pollute shared state. If true, running each A-test's whole file alone should pass (because the file's own preamble + same order is identical to the isolation case's coverage).
+
+**Method**: ran each of the 5 A-containing files standalone via `nosetests tests/<file>.py`. Captured per-test xunit outcomes.
+
+**Result — hypothesis is WRONG, or at least incomplete**:
+
+| File | Tests total | Errors | Failures | A-test outcome | Earliest failing in-file B-test |
+|---|---:|---:|---:|---|---|
+| `test_dictionaries.py` | 12 | 6 | 1 | 3 A-tests FAIL | `test_undo_remove_perspective` (position 1) |
+| `test_cognate_suggestions.py` | 8 | 5 | 0 | A-test FAIL | `test_lex_cognate_sugg_compute_yukonda` (position 3) |
+| `test_tools_search.py` | 10 | 4 | 0 | 2 A-tests FAIL | `test_view_lexical_entry` (position 3) |
+| `test_view_lexical_03.py` | 11 | 5 | 0 | 1 A-test FAIL | `test_cognates_button` (position 5) |
+| `test_phonology.py` | 1 | 0 | 0 | A-test **PASS** | (only test in file) |
+
+**Revised conclusion**: A-tests are cascade-victims of **other IN-FILE B-tests**, not (primarily) of external-file pollution. The earliest-failing B-test in each file corrupts state; downstream tests (including the A-tests) then error with the corrupted state.
+
+`test_phonology` is the sole exception because it's alone in its file — no in-file polluter possible, so its polluter MUST be external. That's the TRUE cross-file cascade case.
+
+### Actionable implication
+
+**Fixing in-file B-tests recovers downstream A-tests automatically.** This inverts the Chunk 2 Batch 2 strategy: don't hunt for external polluters per A-test; instead, prioritize B-test fixes IN THE SAME FILE as each A-test. Each successful B-fix cascades recovery to its downstream A-tests.
+
+Per-file target B-tests for A-recovery:
+
+| A-test to recover | In-file B-test to fix first (polluter candidate) |
+|---|---|
+| `test_dictionaries.test_dicts_ordering` + `test_dictionary_perspective_mismatch` + `test_dictionary_context` | `test_dictionaries.test_undo_remove_perspective` (pos 1) — if that causes cascade errors to position 2, fix test_undo_remove_dictionary next, etc. |
+| `test_cognate_suggestions.test_cognate_sugg_unauth_user` | `test_cognate_suggestions.test_lex_cognate_sugg_compute_yukonda` (pos 3) — earliest in-file failure |
+| `test_tools_search.test_get_link_to_search_results` + `test_xlsx_exported_search_results` | `test_tools_search.test_view_lexical_entry` (pos 3) — earliest in-file failure |
+| `test_view_lexical_03.test_cognates_add_connection_default_search_02` | `test_view_lexical_03.test_cognates_button` (pos 5) — earliest in-file failure |
+| `test_phonology.test_phonology` | Cross-file — needs different analysis. Deferred (single test; noise-ratio low) |
+
+### Cross-contamination signal
+
+Some files' B-tests MUTATE state (delete perspective, remove dictionary, modify lexical entries). When the mutate test FAILS mid-operation, state is left inconsistent. Subsequent tests assuming clean state error. This is not unique to A/B/C categorization — it's the dominant cascade mechanism within each file.
+
+**Proposed Chunk 2 Batch 2**: fix the 4 earliest-in-file B-tests listed above (not A-tests). Expected cascade recovery: 7 A-tests + whatever B/C tests were cascade-victims downstream in the same files. Confidence: high — the pattern is consistent across 5 files.
+
+### What this means for the "polluter bisection" workstream
+
+B3's original framing (bisect external polluter per A-test by running with each predecessor) is NOT the highest-leverage path. Same-file B-fixing is. Revise Chunk 2 Batch 2 accordingly.
+
+External-polluter analysis remains relevant for `test_phonology` specifically and potentially for tests at pos 1 of their file that still fail (polluter must be fully external). Small residual.
+
 ## Recommended Chunk 2 batch order
 
 1. **Batch 1 (low risk, high confidence)**: C-category analysis — confirm state-dependency hypothesis by re-running each C test with ONE predecessor. If hypothesis holds, document "requires running as a suite" for these and leave them. Small time investment, makes the 21-count residual understood.

@@ -1,0 +1,19 @@
+START 2026-04-22T16:42:30Z
+[whole-file test_cognate_suggestions] target=test_cognate_sugg_unauth_user outcome=FAIL elapsed=345s
+[whole-file test_dictionaries] target=test_dicts_ordering outcome=FAIL elapsed=129s
+[whole-file test_dictionaries] target=test_dictionary_perspective_mismatch outcome=FAIL elapsed=129s
+[whole-file test_dictionaries] target=test_dictionary_context outcome=FAIL elapsed=129s
+[whole-file test_phonology] target=test_phonology outcome=PASS elapsed=50s
+[whole-file test_tools_search] target=test_get_link_to_search_results outcome=FAIL elapsed=52s
+[whole-file test_tools_search] target=test_xlsx_exported_search_results outcome=FAIL elapsed=52s
+[whole-file test_view_lexical_03] target=test_cognates_add_connection_default_search_02 outcome=FAIL elapsed=49s
+END 2026-04-22T16:52:55Z
+SUMMARY:
+test_cognate_suggestions	test_cognate_sugg_unauth_user	FAIL	345s
+test_dictionaries	test_dicts_ordering	FAIL	129s
+test_dictionaries	test_dictionary_perspective_mismatch	FAIL	129s
+test_dictionaries	test_dictionary_context	FAIL	129s
+test_phonology	test_phonology	PASS	50s
+test_tools_search	test_get_link_to_search_results	FAIL	52s
+test_tools_search	test_xlsx_exported_search_results	FAIL	52s
+test_view_lexical_03	test_cognates_add_connection_default_search_02	FAIL	49s
