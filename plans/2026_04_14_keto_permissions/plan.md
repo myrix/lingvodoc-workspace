@@ -662,11 +662,15 @@ If a future redesign introduces an intentional behavior difference (e.g., re-ena
 On a throwaway branch of `lingvodoc` backend:
 
 1. Delete from `models.py`: the `BaseGroup`, `Group`, `user_to_group_association`, `organization_to_group_association` class/table definitions. Delete all related relationships that reference these (e.g., `User.groups`, `Group.users`, `Organization.groups`).
-2. Run `ruff check --select=F821 lingvodoc/ --exclude <excluded-script-paths>` — flags every undefined-name reference across the codebase, including inside function bodies.
-3. Run `python -c "import lingvodoc.SUBMODULE"` for every submodule — catches import-time references (module-top-level, decorators, class-body refs, default args).
+2. **Grep-based symbol catalog (primary tool).** Run a pattern-categorized grep for legacy symbol references across `lingvodoc/` (excluding the path-filter list). Categorize by usage pattern (import, enumeration read, grant write, revocation, query, admin mutation). See `chunk_7_9/catalog.md` from the first-cut run for the exact patterns + their counts.
+
+   **Why grep, not ruff F821**: `ruff --select=F821` was tried first per the original plan. It proved insufficient because `from lingvodoc.models import BaseGroup` SATISFIES name-resolution from ruff's perspective regardless of whether `BaseGroup` actually exists in `models.py`. Ruff therefore caught only the 10 references inside `models.py` itself; the other ~200 references across 24+ files were invisible. Grep does not have this limitation — text-scan finds every literal occurrence. Recorded in `chunk_7_9/catalog.md` "Method note" for posterity. (The model-deletion step above is still useful — it surfaces the `models.py`-internal refs and gives a runtime forcing function for any subsequent dynamic-discovery work.)
+
+3. (Best-effort) Run `python -c "import lingvodoc.SUBMODULE"` for each submodule. Note: `lingvodoc/__init__.py` imports `acl.py` which imports legacy models, so most submodule imports fail the same way (cascade). Per-module signal would require parsing `import` statements via AST rather than executing them. **Deferred** as a refinement; the grep catalog already gives the file-level + line-level signal needed to drive Chunks 8 + 9.3.
+
 4. Revert the branch (don't merge; don't commit the deletions).
 
-Output: list of file:line references to legacy symbols, aggregated per source file.
+Output: structured catalog (`chunk_7_9/catalog.md` summary + `catalog_raw.txt` raw grep output by category), aggregated per source file and per usage pattern.
 
 ### Phase 7.9b — DB-level static discovery
 
