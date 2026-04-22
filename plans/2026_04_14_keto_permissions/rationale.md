@@ -415,6 +415,15 @@ After-migration verification is simpler: for each target namespace, count SQL ro
 
 Keeping this inside the migration script matches operator expectations — the person running the migration wants immediate "did it work?" feedback. Deferring to a separate shadow-mode phase adds friction. Shadow mode in Chunk 11 remains orthogonally useful (it verifies check *semantics*, not just tuple counts — they can disagree if namespace encoding is buggy).
 
+### What Chunk 11 looks like in our dev-only environment
+
+We don't have production traffic to shadow against. So for the duration of Keto plan work, Chunk 11 shadow mode = **one full test-suite run against a Keto-aware backend with `shadow_mode = true` enabled**. That single run produces both signals at once:
+
+- **Per-call semantic signal**: `[keto-shadow] mismatch: ...` log entries. Zero entries across the full suite = `check_keto` and `check_direct` agreed on every exercised path.
+- **Aggregate behavioral signal**: test pass/fail counts vs the pre-Keto baseline (iterative plan's `baselines/`). During the shadow window `check_shadow` returns `check_direct`'s answer, so pass-count deltas are attributable to code churn elsewhere; but a regression correlated with a shadow mismatch log entry points at a real `check_keto` bug.
+
+Implication: we do NOT need a separate "post-Keto test-pass baseline" produced elsewhere. The Chunk 11 run **is** that baseline. Same run, both signals. See plan.md Chunk 11 section for the operational placement (main dev stack with template-DB-isolated stable for non-interfering concurrent work).
+
 ---
 
 ## Runtime grant-write inventory (for Chunk 8 refactor)

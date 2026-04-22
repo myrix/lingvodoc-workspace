@@ -1251,6 +1251,17 @@ This chunk's scope:
 - **In:** **pre-production** shadow mode validation — running `check_shadow()` during the test suite + Chunk 7.5 procedures, on a production-data snapshot.
 - **NOT in this plan:** the deployment plan's decision on whether to enable shadow on production. **STRONGLY RECOMMENDED in rationale.md** as the ultimate assurance for this class of change; the deployment plan SHOULD reconsider the cold-cutover default for permission systems specifically. But that's a deployment-plan decision, not a Keto-plan decision.
 
+### What Chunk 11 execution looks like in our dev-only environment
+
+This has come up more than once and is worth pinning down: we don't have production traffic to shadow against. In this setup, Chunk 11 shadow mode = a full test-suite run against a Keto-aware backend with `shadow_mode = true` enabled. That single run produces BOTH signals at once:
+
+- **Per-call semantic signal**: the `[keto-shadow] mismatch: ...` log entries captured during the run. Zero entries across the full suite means `check_keto` and `check_direct` agreed on every exercised code path.
+- **Aggregate behavioral signal**: test pass/fail counts vs the pre-Keto baseline captured by the iterative plan (`plans/2026_04_22_test_suite_iterative/baselines/`). Because `check_shadow` returns `check_direct()`'s answer during the shadow window, any pass-count delta is attributable to things other than permission logic (code churn, UI drift, etc.) — but a regression correlated with a shadow mismatch indicates a real `check_keto` bug.
+
+Implication: we do NOT need a separate "post-Keto test-pass baseline" captured elsewhere. The Chunk 11 run IS that baseline. And the single run produces both signals — no need for two separate runs.
+
+Where to run it: the main dev stack (with Keto) is the right target, once template-DB isolation for the stable stack is in place so that Chunk 11's permission-mutation load doesn't cross-contaminate any concurrent iterative work.
+
 ### Shadow mode — what + why
 
 Run `check_direct()` and `check_keto()` in parallel on every permission check; log mismatches without affecting behaviour (the production answer remains `check_keto()`'s post-cutover, but `check_direct()` runs alongside as a verifier). Catches:
