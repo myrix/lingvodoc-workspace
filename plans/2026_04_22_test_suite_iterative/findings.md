@@ -1,0 +1,87 @@
+# Chunk 1 → Chunk 2 findings
+
+Survey of the 133 failing-in-baseline tests after the Chunk 1 isolation sweep. Goal: identify amortizable subclusters for Chunk 2 fix batches.
+
+## By isolation category
+
+**A (passes-isolated, cascade-victim) — 8**: same mechanism surfaced by the stability plan; in isolation these pass cleanly. Fixes target upstream polluters or add targeted teardown.
+
+```
+test_cognate_suggestions (1)
+test_dictionaries (3)
+test_phonology (1)
+test_tools_search (2)
+test_view_lexical_03 (1)
+```
+
+**B (fails-isolated, same error) — 104**: content-level issues. Targeted per-test diagnosis needed. Dominant signatures:
+
+| Signature | Count | Nature |
+|---|---|---|
+| `TimeoutException` (WebDriverWait) | 81 | Waiting on elements that never appear — UI drift, xpath drift, content drift, or a backend operation that silently fails |
+| `AssertionError` | 16 | Assertions about counts, text contents, presence — seed-data drift or test staleness |
+| `ElementClickInterceptedException` | 4 | UI overlay intercepts click — pagination bar, modal dimmer, or overlay |
+| `AttributeError` | 2 | Python code issue, likely test code |
+| `StaleElementReferenceException` | 1 | Standard Selenium flakiness |
+
+**C (fails-isolated, different error) — 21**: state-dependent. In many cases, baseline produces `ElementClickInterceptedException` or specific `AssertionError`, isolation produces `TimeoutException` — meaning the test needs state built up by earlier tests in the same file to even reach the click/assert site. Primary files:
+
+```
+test_cognate_acoustic_analysis, test_cognate_multi_suggestions,
+test_corpus_convertion (4 tests), test_parser_reparsing (3 tests),
+test_parser_sah (6 tests), test_publish (2 tests),
+test_view_lexical_03 (1), test_view_paradigms (1), test_dictionaries (1)
+```
+
+## B-category subclusters (more detailed)
+
+### B.T: TimeoutException (81)
+
+Diverse waits. Examples:
+- `"//div[text() = 'Cognate acoustic analysis is launched ...']"` — analysis completion message never appears
+- `"//h3[contains(text(), 'Analysis results')]"` — results view never loads
+- `"//div[text() = 'Phonology compilation']/..//div[text() = '(4/4) Finished']"` — background task never reaches "Finished" status
+- `"//div[@class='actions']//button[text() = 'Compute']"` — Compute button never enables
+- `"//span[@class='top_menu__signed-user']"` — signed-user span never appears (login flow issue?)
+
+No single amortizable fix across all 81. Needs per-subcluster diagnosis:
+- **Background-task completions** (many tests wait on `"Finished"` status in task pane): may indicate backend tasks silently failing or taking longer than timeout. Worth checking pyramid.log during isolation runs for backend exceptions.
+- **`Compute` button enablement**: may indicate state-dependency (prior tests populated source data).
+- **Login / top-menu**: isolation should not break login. Worth re-checking if setup_module still occasionally fails.
+
+### B.A: AssertionError subclusters (16)
+
+- **`test_localization.test_*` (6)**: "These phrases are not translated" with large sets of field names. Seed-data issue — the test DB's translation gist doesn't have English versions for many new field definitions. Fix requires either updating translation data or updating per-test known-missing whitelists. Non-trivial scope.
+- **`test_import_starling_dict_01` (3) + `_02` (1)**: row-count mismatches (`2 != 1`, `1 != 0`). State pollution: residue from prior runs even in isolation. Fix: explicit cleanup in test setup, or reset DB between runs.
+- **`test_tools_valency_04` (2)**: count mismatch `'Instances (1-25/31):' != 'Instances (1-25/100):'`. Valency data generation produces 31 instances for Yakut Tubelteler corpus; test expects 100. Either corpus curtailed (test out of date) or valency regressed (test catching a bug). Needs judgment — confidence low without owner input.
+- **Specific tests (5)**: `test_tools_distance_map.test_select_dictionary`, `test_tools_search_03.test_ignore_diacritics`, `test_tools_valency_01.test_hover_over`, `test_user_sign.test_forbid_create_organization`, `test_view_lexical_merge_suggestions.test_merge_on_several_pages`. Individual assertions; per-test diagnosis.
+
+### B.E: ElementClickInterceptedException (4)
+
+- **`test_dashboard_create_corpus.test_add_entity`, `test_dictionaries.test_delete_results`**: pagination block at y=932 intercepts clicks at same y. Classic "scroll target into view before clicking" issue.
+- **`test_tools_distance_map.test_back_button`**: styled div intercepting; unclear shape.
+- **`test_view_lexical_03.test_search_and_cognates_button`**: `"ui active transition visible dimmer"` — leftover modal dimmer. Earlier-in-test modal didn't close properly.
+
+**Fix applied** (Chunk 2 Batch 1): `with_click` in `config/globconf.py` now retries with `scrollIntoView({block: 'center'})` on `ElementClickInterceptedException`. Amortized across the family.
+
+Per-test outcome under isolation after fix:
+- `test_dashboard_create_corpus.test_add_entity`: **PASS** (confidence **A** — repro before, clean pass after; mechanism understood)
+- `test_tools_distance_map.test_back_button`: **PASS** (confidence **A** — same mechanism; scrollIntoView unblocks the intercept)
+- `test_dictionaries.test_delete_results`: click succeeds, but a subsequent assertion now fires (`"Element must stay put after 'Cancel' press"`). The click-interception was masking a deeper issue. Needs separate investigation; **no fix claimed for this test**.
+- `test_view_lexical_03.test_search_and_cognates_button`: still fails (`"ui active transition visible dimmer"` intercept). scrollIntoView doesn't help when an overlay covers the whole viewport. Needs separate fix (dismiss the stray dimmer or close the prior modal properly).
+
+**Batch 1 net:** 2 B-tests recovered, 1 partial progress (click layer fixed, deeper issue exposed), 1 unchanged. Fix is narrowly scoped and doesn't affect normal-path clicks — risk of regression to currently-passing tests is minimal.
+
+## Recommended Chunk 2 batch order
+
+1. **Batch 1 (low risk, high confidence)**: C-category analysis — confirm state-dependency hypothesis by re-running each C test with ONE predecessor. If hypothesis holds, document "requires running as a suite" for these and leave them. Small time investment, makes the 21-count residual understood.
+2. **Batch 2 (medium risk, medium confidence)**: A-category polluter-hunting. For each of the 8 A-tests, find the polluter by bisecting the test ordering. Potential recovery: 8 + however many downstream B/C tests share the same polluter.
+3. **Batch 3 (lower confidence, per-test)**: B.E ElementClickInterceptedException — write `click_with_scroll` helper, apply to the 2 pagination tests. Fix the dimmer test separately.
+4. **Batch 4 (opportunistic)**: obvious B.A fixes (valency count, count-specific starling) with user judgment on whether to bump or deepen.
+5. **Batch 5 (grind)**: the 81 B.T timeouts. No amortization obvious; accept per-test cost, start with cognate-analysis cluster since they have the most similar shape.
+6. **Deferred**: localization suite (seed-data drift), heavy non-local investigation.
+
+## Open question for user
+
+- For test_tools_valency_04 count (100 → 31): was Yakut Tubelteler corpus data intentionally reduced? Or does 31 indicate a regression in valency generation? Affects confidence of a simple test-assertion bump.
+- For localization tests: is updating the translation gist DB for the new field names in scope, or do we accept these failures?
