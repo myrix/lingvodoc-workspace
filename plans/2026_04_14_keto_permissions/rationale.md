@@ -94,6 +94,20 @@ Note: production (Jenkins) runs everything via docker-compose with separate cont
 
 Ory Keto's DSN takes any PostgreSQL database. It doesn't require its own server, just its own database (schema). Running a second PG instance would double the memory footprint and operational surface area for no benefit. The `keto` database and `lingvodoc` database coexist in the same PG server, in the same `lingvodoc-pgdata` volume — just two separate schemas.
 
+### `keto_template` — development-only scaffold
+
+During Keto plan development we maintain a `keto_template` Postgres database alongside `keto`, populated by `migrate_to_keto --reset` against a known-clean `lingvodoc` (the post-template-clone, post-alembic-upgrade dev state). It exists for one purpose: fast restore of post-migrate Keto state when development work mutates Keto in ways we want to undo (Chunk 9.5 runtime-poisoning experiments, accidentally creating drift, etc.).
+
+Restore = stop Keto daemon → `DROP DATABASE keto; CREATE DATABASE keto TEMPLATE keto_template;` → restart Keto daemon. ~5 seconds of downtime.
+
+Unlike `lingvodoc_template` (which is a permanent piece of cross-plan infrastructure documented in [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md)), `keto_template` is **scoped to this plan**:
+
+- Stable test stack uses `check_direct` (pure SQL), never touches Keto → no need for `keto_stable` parallel to `lingvodoc_stable`.
+- After Chunk 12 cutover + plan completion, the template's reason-to-exist is gone (no more Keto-state experimentation; production deploys re-migrate from canonical SQL state).
+- Keep it through plan completion; drop it as part of plan close-out (`outcome.md` cleanup step).
+
+Pairing constraint: `keto_template` is only valid against the `lingvodoc_template` it was generated from (Keto tuples encode lingvodoc object IDs). If `lingvodoc_template` ever gets refreshed (dump update), regenerate `keto_template` against the new lingvodoc state in the same step.
+
 ### SysV init in container, systemd on host
 
 - **Container:** PID 1 is `sleep infinity`; systemd is not installed. Service management goes through Debian's SysV compat layer (`/etc/init.d/<name>`, invoked via `service <name> start`). This is how postgres and redis are already started — consistency is the right choice.
