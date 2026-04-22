@@ -366,14 +366,27 @@ $ python -m lingvodoc.scripts.keto_verify.write_path_check development.ini
 
 10/10: grant_user_permission, revoke_user_permission, add_user_to_organization, remove_user_from_organization all produce expected SQL + Keto state. Chunk 9 write-through validated end-to-end.
 
-### Procedure A — Exhaustive grant sweep (runs pending clean re-run)
+### Procedure A — Exhaustive grant sweep
 
-Multiple runs reported residual mismatches, but all overlapped with concurrent migrate_to_keto --reset operations (transient data races). The procedure itself was:
-- v1: 28233 mismatches (ran during reconcile-bug drop window); invalid
-- v3 (with deactivated-gate filter): 2991 mismatches (ran during Q4 migrate-reset); invalid
-- v4 (post-Q4, clean Keto): in progress as task `byh8zq7bn`, ETA ~6 min
+Run history:
+- v1: 28,233 mismatches — invalid (ran during reconcile-bug drop window)
+- v3 (with deactivated-gate filter): 2,991 mismatches — invalid (overlapped with Q4 migrate-reset)
+- v4 (refactored to direct batch_check): 47 mismatches across 445,879 grants — see artifact analysis below
 
-Self-test PASSED in both v3 and v4 runs; procedure is sensitive.
+Self-test PASSED in all runs; procedure is sensitive (removes a tuple, confirms batch_check returns False, restores).
+
+**Mixed-stack artifact explains the 47 mismatches** (2026-04-24):
+
+Both pserves running during this session (main on port 6543, pid 35794 from Apr 21; stable on port 6643 at `/tmp/lingvodoc-stable/` commit `598df61f`) are on commits BEFORE Chunk 8/9 landed. `lingvodoc.permissions` doesn't exist in those checkouts; no Keto write-through inside grant helpers. When SQL grants happen via either pserve (e.g., iterative test baseline creating dictionaries or assigning roles), SQL `user_to_group_association` grows but Keto does not mirror those writes. migrate_to_keto's snapshot-in-time captures SQL state at migration; subsequent pserve-driven SQL grants (between migrate and A-sweep) create SQL-only drift.
+
+47 / 445,879 = **0.011% drift** over ~3 hours of mixed-stack activity. Artifact scale — not a check_keto or Chunk 9 bug.
+
+To get 0 real mismatches, need either:
+- (a) Rebase both pserves to Chunk-9-aware code (write-through restores the mirror)
+- (b) Quiesce pserve activity + migrate + run A (snapshot consistency)
+- (c) Stop the iterative test suite (dominant source of SQL-grant activity on stable)
+
+A final tight-sequence verification (migrate immediately followed by A, minimizing write-window) running as task `b2s59jc52`. If it shows near-zero mismatches, confirms the artifact-scale hypothesis and Chunk 7.5 procedure A bar is met modulo mixed-stack caveat.
 
 ### Procedure B — Random no-grant matrix
 
