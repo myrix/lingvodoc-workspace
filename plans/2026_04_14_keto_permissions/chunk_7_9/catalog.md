@@ -8,8 +8,8 @@
 | Phase | Status | Output |
 |---|---|---|
 | 7.9a Python-level static discovery | ✅ comprehensive (v3) | This file + `catalog_raw_v2.txt` (raw grep), per-round inventory below |
-| 7.9b DB-level table-rename + ORM smoke | ⏳ deferred | See "Limitations" — only 1 known raw SQL site, no reflection-based Table loaders |
-| 7.9c Merge | implicit (this is the merge) | This file |
+| 7.9b DB-level table-rename + dependency audit | ✅ executed 2026-04-24 | "Phase 7.9b results" section below; zero new findings, validates v3 catalog at DB layer |
+| 7.9c Merge | ✅ validation-mode (no catalog-table updates needed) | This file (v3 + 7.9b section) |
 
 ## Method
 
@@ -363,3 +363,59 @@ Frontier is empty after Round 3 inspection. No new symbols added on a probe of R
 5. **Chunk 9.5** (runtime poisoning) — closes the dynamic-dispatch gap that grep cannot see. v3 catalog is the static ceiling; 9.5 catches the residual.
 
 6. **Phase 7.9b** can be revisited if 9.5 surfaces sites that grep didn't catch AND don't appear to be dynamic dispatch. Until then, deferred.
+
+---
+
+## Phase 7.9b results (executed 2026-04-24)
+
+Ran the DB-level static-enumeration phase on a throwaway `lingvodoc_keto_7_9b` DB (dump+restore from `lingvodoc`, separate from shared DB to avoid disturbing iterative tests + pserve). Background task `b1pmt1en0`. Restore 407s; rename + grep <1s.
+
+### Dependency-audit results (Postgres pre-rename enumeration)
+
+**External foreign keys referencing the 4 legacy tables**: 1 (all intra-group)
+
+| Constraint | In table | References |
+|---|---|---|
+| `group_base_group_id_fkey` | `group` | `basegroup` |
+
+**Views referencing the 4 tables**: 0
+**Triggers on the 4 tables**: 0
+
+**Post-rename `\d` sanity**:
+- `basegroup_OLD_PRE_KETO`: referenced by `group_OLD_PRE_KETO` only (the intra-group FK moved with the rename as expected).
+- `group_OLD_PRE_KETO`: 
+  - references `basegroup_OLD_PRE_KETO` (intra-group, as above)
+  - references `objecttoc(client_id, object_id)` via `group_subject_id_fkey` — this is a Group→objecttoc reference; an FK FROM the legacy table TO the main-DB table. Dropping `group` removes this FK cleanly; `objecttoc` is untouched.
+  - referenced by `user_to_group_association_OLD_PRE_KETO` + `organization_to_group_association_OLD_PRE_KETO` (intra-group).
+
+### Raw SQL string grep results
+
+**Count: 0 hits.**
+
+Patterns exercised (scope: non-excluded `lingvodoc/**/*.py`):
+- `FROM\s+basegroup`, `INTO\s+basegroup`, `UPDATE\s+basegroup`
+- `FROM\s+user_to_group_association`, `INTO\s+...`, `UPDATE\s+...`
+- `FROM\s+organization_to_group_association`, `INTO\s+...`, `UPDATE\s+...`
+- `FROM\s+"group"`, `INTO\s+"group"`, `UPDATE\s+"group"`
+
+No raw SQL string references exist in backend code.
+
+### Validation of v3 catalog claims
+
+7.9b result **validates** the v3 catalog's implicit claim that grep-level Python-layer discovery covered the DB layer too:
+
+1. ✅ No external (non-legacy) table references legacy tables via FK. Chunk 12's `DROP TABLE ... CASCADE` alembic migration has no external dependents to fail on.
+2. ✅ No views or triggers depend on legacy tables. Chunk 12 drop is side-effect-free at the DB-object-graph level.
+3. ✅ No raw SQL strings referencing legacy tables anywhere in backend. The 1 raw-SQL site already in Chunk 8's inventory (`views/v2/sync.py:276` `user_to_group_association.insert().values(...)`) uses Python ORM-level reference, not a string; grep correctly caught it via the Python symbol scan. No separate "raw SQL via string" category exists.
+
+### No new sites added to the catalog
+
+All 4 categories from v3 remain authoritative. No per-category count changes.
+
+### DB cleanup
+
+Throwaway DB `lingvodoc_keto_7_9b` can be dropped after this commit lands. Manual cleanup: `psql -U postgres -c 'DROP DATABASE lingvodoc_keto_7_9b'`.
+
+### Phase 7.9c verdict
+
+**Zero new findings → validation mode**. The v3 catalog stands as Phase 7.9c's output, with this Phase 7.9b section as annotation "validated at DB layer, no residual sites."

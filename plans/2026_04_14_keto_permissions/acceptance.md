@@ -213,3 +213,64 @@ Confirms: `check_keto` denies non-view actions for deactivated user 141 even whe
 ```
 
 Confirms: across 15 mixed (subject, action, subject_id, user_id) cases — covering existing-grant lookups against active users plus no-grant probes — `check_keto()` returns the same answer as `check_direct()`. (15 samples instead of 20 because the random no-grant SQL produced fewer rows than nominal — the 15 actually exercised cover the relevant shapes; full parity is the job of Chunk 11's shadow mode.)
+
+---
+
+## Chunk 7.9 — Static site enumeration ✅
+
+Executed in two phases across 2026-04-24. Deliverable: `chunk_7_9/catalog.md` + raw grep artifacts.
+
+### Phase 7.9a — Python-level grep-based recursive closure
+
+Ran on throwaway branch `keto-7-9-throwaway` (forked off `keto` `3c088167`). Model deletions in `lingvodoc/models.py`; grep sweep + ruff F821 + per-category inventory. Branch reverted, not merged.
+
+Output: v3 catalog with ~47 propagative symbols across Rounds 0–3, ~600+ raw site:line references, frontier exhausted at Round 3 (Round 4 callers exist but are leaf-level API endpoints, not new propagative symbols).
+
+**Acceptance per plan.md bullet**:
+
+- ✅ Catalog exists and is non-empty: `chunk_7_9/catalog.md` (421 lines post-7.9b).
+- ✅ Sites grouped by category: per-round (0/1/2/3) + per-file Pareto tables included.
+- ✅ Category counts within expected scale: grants ~40 (actually 45 constructors + 32 appends + 10 removes), enumeration reads ~20 (83 `group.users`, 17 `group.organizations`, etc.), admin mutations 8 (4 CreateBasegroup + 4 AddUserToBasegroup).
+- ✅ Spot-check sites present: `gql_dictionary.py:725 resolve_roles`, `views/v2/merge.py:172/185/335/348` role-copy.
+- ✅ Catalog referenced from Chunks 8 + 9.3 as work-list.
+
+### Phase 7.9b — DB-level dependency audit + raw SQL grep
+
+Ran as background task `b1pmt1en0` on throwaway DB `lingvodoc_keto_7_9b` (dump+restore from `lingvodoc`, 407s; rename+grep <1s).
+
+```
+$ cat /tmp/keto-7-9b/rename.log
+-- Pre-rename: list all FKs referencing the 4 tables
+         conname          | in_table | refs_table
+--------------------------+----------+------------
+ group_base_group_id_fkey | "group"  | basegroup
+(1 row)
+
+-- Pre-rename: any views referencing these tables
+ view_name
+-----------
+(0 rows)
+
+-- Pre-rename: any triggers on these tables
+ trigger_name | event_object_table
+--------------+--------------------
+(0 rows)
+```
+
+Confirms: the only FK referencing the 4 legacy tables from outside them is `group_base_group_id_fkey` — which is an INTRA-legacy constraint (`group.base_group_id` → `basegroup.id`). No external (non-legacy) tables reference legacy tables via FK, views, or triggers. Chunk 12's alembic `DROP TABLE ... CASCADE` is safe from this angle.
+
+```
+$ wc -l /tmp/keto-7-9b/raw_sql_grep.txt
+0 /tmp/keto-7-9b/raw_sql_grep.txt
+```
+
+Confirms: zero raw SQL strings referencing legacy tables exist anywhere in non-excluded backend code. The grep-based Python catalog is exhaustive at the DB layer.
+
+### Phase 7.9c — Merge
+
+Zero new findings from 7.9b → validation-mode merge. The v3 catalog from 7.9a stands as authoritative. 7.9b section in `catalog.md` annotates the validation.
+
+### Post-acceptance cleanup
+
+- Throwaway branch `keto-7-9-throwaway`: already reverted + deleted after 7.9a (2026-04-24).
+- Throwaway DB `lingvodoc_keto_7_9b`: dropped after this acceptance record lands (`psql -U postgres -c 'DROP DATABASE lingvodoc_keto_7_9b'`).

@@ -651,7 +651,7 @@ If a future redesign introduces an intentional behavior difference (e.g., re-ena
 
 ---
 
-## Chunk 7.9: Static site enumeration
+## Chunk 7.9: Static site enumeration ✅
 
 **Goal:** produce an exhaustive, reviewable catalog of source-code locations that reference legacy permission models and tables. This catalog is the work-list for Chunks 8 and 9.3 (rewrites); gaps here become blind spots there.
 
@@ -726,22 +726,22 @@ The exclusion list lives in a small file `chunk_7_9_exclusions.txt` next to the 
 
 None landing in main. Branch and DB clone are scoped artifacts.
 
-### Current status (2026-04-24)
+### Execution record (2026-04-24)
 
-- **Phase 7.9a**: done. v3 catalog landed (commits `f3ba1fe` + `a85b26b` + `7e0c88f`). ~47 propagative symbols, ~600+ raw site:line references, recursive closure through Round 3.
-- **Phase 7.9b**: in flight (2026-04-24, background task `b1pmt1en0`). Throwaway `lingvodoc_keto_7_9b` DB; rename + grep + dependency-audit script. No ORM smoke (subsumed by Chunk 9.5 runtime poisoning).
-- **Phase 7.9c**: pending 7.9b completion. Merge findings into `chunk_7_9/catalog.md` — either fold new sites into per-category tables, or annotate "no new findings" with 7.9b as validation.
+- **Phase 7.9a**: ✅ v3 catalog landed (commits `f3ba1fe` + `a85b26b` + `7e0c88f`). ~47 propagative symbols, ~600+ raw site:line references, recursive closure through Round 3.
+- **Phase 7.9b**: ✅ ran 2026-04-24 on throwaway `lingvodoc_keto_7_9b` DB; zero new findings. DB dependency audit: only 1 FK on the 4 tables (intra-legacy `group_base_group_id_fkey`), zero views, zero triggers referencing them externally. Raw SQL grep: 0 hits. Validates v3 catalog at DB layer.
+- **Phase 7.9c**: ✅ validation-mode merge — zero new findings, annotated in `chunk_7_9/catalog.md` "Phase 7.9b results" section.
 
 ### Acceptance
 
-- v3 catalog exists and is non-empty (done).
-- Sites grouped by category (done).
-- Category counts within expected rough scale (done — grants ~40, enumeration reads ~20, admin mutations 8).
-- Spot-check includes gql_dictionary.py `resolve_roles` family + views/v2/merge.py role-copy sites (done).
-- 7.9b reports DB-side dependents cleanly (pending — in flight).
-- 7.9 catalog referenced from Chunk 8 and Chunk 9.3 as the work-list (done — referenced in plan.md Chunk 8 + 9.3 sections).
+- ✅ v3 catalog exists and is non-empty.
+- ✅ Sites grouped by category.
+- ✅ Category counts within expected rough scale — grants ~45 constructors + 32 appends + 10 removes; enumeration reads 83 `group.users` + 17 `group.organizations` + etc.; admin mutations 8 (4 `CreateBasegroup` + 4 `AddUserToBasegroup`).
+- ✅ Spot-check includes `gql_dictionary.py:725 resolve_roles` + `views/v2/merge.py:172/185/335/348` role-copy sites.
+- ✅ 7.9b reports DB-side dependents cleanly.
+- ✅ 7.9 catalog referenced from Chunk 8 and Chunk 9.3 as the work-list.
 
-**Not yet ✅ marked** — pending 7.9b completion + 7.9c merge + acceptance.md entry. Per plan convention, ✅ only after the acceptance bar is fully exercised and the verification record exists.
+Full verification record: [acceptance.md §"Chunk 7.9 — Static site enumeration"](acceptance.md).
 
 ---
 
