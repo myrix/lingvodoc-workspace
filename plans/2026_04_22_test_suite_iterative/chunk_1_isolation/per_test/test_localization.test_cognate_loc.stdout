@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_localization.test_cognate_loc
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_localization.py", line 72, in test_cognate_loc
+    check_localization(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 788, in check_localization
+    assert not(pure_text['gb']), f"[{comment}] These phrases are not translated: {pure_text['gb']}"
+AssertionError: [Cognate acoustic analysis] These phrases are not translated: {'Березовский мансийский на р. Сосьва (архив Миллера)', 'Чусовой мансийский', 'Слово на пелымском диалекте', 'Название на русском', 'Название на латинском'}
+
+----------------------------------------------------------------------
+Ran 1 test in 25.633s
+
+FAILED (failures=1)

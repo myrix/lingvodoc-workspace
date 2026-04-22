@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="0" failures="1" skip="0"><testcase classname="test_localization" name="test_merge_suggestions_loc" time="10.633"><failure type="builtins.AssertionError" message="[Merge suggestions] These phrases are not translated: {'A≠a', 'Neuro cognate multi-language suggestions', 'Neuro cognate suggestions', 'a.*'}"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_localization.py", line 85, in test_merge_suggestions_loc
+    check_localization(to_exclude=["//span[@class = 'lingvo-entry-content']"],
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 788, in check_localization
+    assert not(pure_text['gb']), f"[{comment}] These phrases are not translated: {pure_text['gb']}"
+AssertionError: [Merge suggestions] These phrases are not translated: {'A≠a', 'Neuro cognate multi-language suggestions', 'Neuro cognate suggestions', 'a.*'}
+]]></failure></testcase></testsuite>

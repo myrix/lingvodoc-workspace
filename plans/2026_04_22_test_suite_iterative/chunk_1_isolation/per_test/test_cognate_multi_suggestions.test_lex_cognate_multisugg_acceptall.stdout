@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_cognate_multi_suggestions.test_lex_cognate_multisugg_acceptall
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_multi_suggestions.py", line 64, in test_lex_cognate_multisugg_acceptall
+    element = waitForXpath("//h3[contains(text(), 'Analysis results')]", ANALYSIS_TIMEOUT) #183
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5cda0ef1b3ea <unknown>
+#1 0x5cda0e91a455 <unknown>
+#2 0x5cda0e96d146 <unknown>
+#3 0x5cda0e96d381 <unknown>
+#4 0x5cda0e9b8884 <unknown>
+#5 0x5cda0e9b5a1c <unknown>
+#6 0x5cda0e96078f <unknown>
+#7 0x5cda0e961551 <unknown>
+#8 0x5cda0eedeefb <unknown>
+#9 0x5cda0eee1e9d <unknown>
+#10 0x5cda0eecb588 <unknown>
+#11 0x5cda0eee2a30 <unknown>
+#12 0x5cda0eeb2000 <unknown>
+#13 0x5cda0ef084c8 <unknown>
+#14 0x5cda0ef08698 <unknown>
+#15 0x5cda0ef19e2e <unknown>
+#16 0x7e7ccd358aa4 <unknown>
+#17 0x7e7ccd3e5a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 268.290s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_06_04_53.320233_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/dictionary/652/2/perspective/652/3/view
+Failed to find visible xpath: "//h3[contains(text(), 'Analysis results')]"

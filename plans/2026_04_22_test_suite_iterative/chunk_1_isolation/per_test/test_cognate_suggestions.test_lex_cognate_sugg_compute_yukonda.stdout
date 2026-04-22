@@ -1,0 +1,48 @@
+E
+======================================================================
+ERROR: test_cognate_suggestions.test_lex_cognate_sugg_compute_yukonda
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_suggestions.py", line 40, in test_lex_cognate_sugg_compute_yukonda
+    click_button_in_dialog('Compute')
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 298, in click_button_in_dialog
+    wait_visible_click(xpath)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 125, in f_click
+    element = f(*args, **kwargs)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x588d96ed13ea <unknown>
+#1 0x588d968d0455 <unknown>
+#2 0x588d96923146 <unknown>
+#3 0x588d96923381 <unknown>
+#4 0x588d9696e884 <unknown>
+#5 0x588d9696ba1c <unknown>
+#6 0x588d9691678f <unknown>
+#7 0x588d96917551 <unknown>
+#8 0x588d96e94efb <unknown>
+#9 0x588d96e97e9d <unknown>
+#10 0x588d96e81588 <unknown>
+#11 0x588d96e98a30 <unknown>
+#12 0x588d96e68000 <unknown>
+#13 0x588d96ebe4c8 <unknown>
+#14 0x588d96ebe698 <unknown>
+#15 0x588d96ecfe2e <unknown>
+#16 0x70cedd8f6aa4 <unknown>
+#17 0x70cedd983a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 19.506s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_06_06_34.203125_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//div[@class='actions']//button[text() = 'Compute']"

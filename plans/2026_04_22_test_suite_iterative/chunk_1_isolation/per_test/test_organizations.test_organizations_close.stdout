@@ -1,0 +1,48 @@
+E
+======================================================================
+ERROR: test_organizations.test_organizations_close
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_organizations.py", line 40, in test_organizations_close
+    click_button_in_dialog('Close')
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 298, in click_button_in_dialog
+    wait_visible_click(xpath)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 125, in f_click
+    element = f(*args, **kwargs)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x63f1845da3ea <unknown>
+#1 0x63f183fd9455 <unknown>
+#2 0x63f18402c146 <unknown>
+#3 0x63f18402c381 <unknown>
+#4 0x63f184077884 <unknown>
+#5 0x63f184074a1c <unknown>
+#6 0x63f18401f78f <unknown>
+#7 0x63f184020551 <unknown>
+#8 0x63f18459defb <unknown>
+#9 0x63f1845a0e9d <unknown>
+#10 0x63f18458a588 <unknown>
+#11 0x63f1845a1a30 <unknown>
+#12 0x63f184571000 <unknown>
+#13 0x63f1845c74c8 <unknown>
+#14 0x63f1845c7698 <unknown>
+#15 0x63f1845d8e2e <unknown>
+#16 0x78b24ff9daa4 <unknown>
+#17 0x78b25002aa64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 19.371s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_06_40_51.324936_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//div[@class='actions']//button[text() = 'Close']"

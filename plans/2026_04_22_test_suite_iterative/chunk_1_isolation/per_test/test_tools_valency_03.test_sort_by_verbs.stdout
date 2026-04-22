@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_tools_valency_03.test_sort_by_verbs
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_03.py", line 36, in test_sort_by_verbs
+    waitForXpath("//label[text()='Sort by verbs']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x6160db88e3ea <unknown>
+#1 0x6160db28d455 <unknown>
+#2 0x6160db2e0146 <unknown>
+#3 0x6160db2e0381 <unknown>
+#4 0x6160db32b884 <unknown>
+#5 0x6160db328a1c <unknown>
+#6 0x6160db2d378f <unknown>
+#7 0x6160db2d4551 <unknown>
+#8 0x6160db851efb <unknown>
+#9 0x6160db854e9d <unknown>
+#10 0x6160db83e588 <unknown>
+#11 0x6160db855a30 <unknown>
+#12 0x6160db825000 <unknown>
+#13 0x6160db87b4c8 <unknown>
+#14 0x6160db87b698 <unknown>
+#15 0x6160db88ce2e <unknown>
+#16 0x74b73d85daa4 <unknown>
+#17 0x74b73d8eaa64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 19.449s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_07_26_47.697076_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//label[text()='Sort by verbs']"

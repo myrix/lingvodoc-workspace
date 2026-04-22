@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_cognate_acoustic_analysis.test_acoustic_delete_task
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_acoustic_analysis.py", line 30, in test_acoustic_delete_task
+    waitForXpath("//div[text() = '" + Cognate_acoustic_analysis + "']/..//div[text() = '(5/5) Finished']", 2000)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x574cb60773ea <unknown>
+#1 0x574cb5a76455 <unknown>
+#2 0x574cb5ac9146 <unknown>
+#3 0x574cb5ac9381 <unknown>
+#4 0x574cb5b14884 <unknown>
+#5 0x574cb5b11a1c <unknown>
+#6 0x574cb5abc78f <unknown>
+#7 0x574cb5abd551 <unknown>
+#8 0x574cb603aefb <unknown>
+#9 0x574cb603de9d <unknown>
+#10 0x574cb6027588 <unknown>
+#11 0x574cb603ea30 <unknown>
+#12 0x574cb600e000 <unknown>
+#13 0x574cb60644c8 <unknown>
+#14 0x574cb6064698 <unknown>
+#15 0x574cb6075e2e <unknown>
+#16 0x7e0e2c0d7aa4 <unknown>
+#17 0x7e0e2c164a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 2006.282s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_05_51_04.235889_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//div[text() = 'Cognate acoustic analysis']/..//div[text() = '(5/5) Finished']"

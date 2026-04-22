@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_import_starling_dict_01.test_dic_not_empty
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_import_starling_dict_01.py", line 127, in test_dic_not_empty
+    waitForXpath("(//div[text() = 'Starling dictionary conversion'])[1]/..//div[text() = '(10/10) Finished']", 90)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5681d14e63ea <unknown>
+#1 0x5681d0ee5455 <unknown>
+#2 0x5681d0f38146 <unknown>
+#3 0x5681d0f38381 <unknown>
+#4 0x5681d0f83884 <unknown>
+#5 0x5681d0f80a1c <unknown>
+#6 0x5681d0f2b78f <unknown>
+#7 0x5681d0f2c551 <unknown>
+#8 0x5681d14a9efb <unknown>
+#9 0x5681d14ace9d <unknown>
+#10 0x5681d1496588 <unknown>
+#11 0x5681d14ada30 <unknown>
+#12 0x5681d147d000 <unknown>
+#13 0x5681d14d34c8 <unknown>
+#14 0x5681d14d3698 <unknown>
+#15 0x5681d14e4e2e <unknown>
+#16 0x75f7d84d0aa4 <unknown>
+#17 0x75f7d855da64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 108.789s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_06_35_13.134733_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/import_csv
+Failed to find visible xpath: "(//div[text() = 'Starling dictionary conversion'])[1]/..//div[text() = '(10/10) Finished']"

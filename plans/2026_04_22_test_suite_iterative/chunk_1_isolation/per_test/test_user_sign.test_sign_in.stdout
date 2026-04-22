@@ -1,0 +1,46 @@
+E
+======================================================================
+ERROR: test_user_sign.test_sign_in
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_user_sign.py", line 68, in test_sign_in
+    login(user_login_01, user_pw_01)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 192, in login
+    waitForXpath("//span[@class='top_menu__signed-user']", before=1)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5f5c17d9a3ea <unknown>
+#1 0x5f5c17799455 <unknown>
+#2 0x5f5c177ec146 <unknown>
+#3 0x5f5c177ec381 <unknown>
+#4 0x5f5c17837884 <unknown>
+#5 0x5f5c17834a1c <unknown>
+#6 0x5f5c177df78f <unknown>
+#7 0x5f5c177e0551 <unknown>
+#8 0x5f5c17d5defb <unknown>
+#9 0x5f5c17d60e9d <unknown>
+#10 0x5f5c17d4a588 <unknown>
+#11 0x5f5c17d61a30 <unknown>
+#12 0x5f5c17d31000 <unknown>
+#13 0x5f5c17d874c8 <unknown>
+#14 0x5f5c17d87698 <unknown>
+#15 0x5f5c17d98e2e <unknown>
+#16 0x71577aacfaa4 <unknown>
+#17 0x71577ab5ca64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 22.829s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_07_34_21.747106_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//span[@class='top_menu__signed-user']"

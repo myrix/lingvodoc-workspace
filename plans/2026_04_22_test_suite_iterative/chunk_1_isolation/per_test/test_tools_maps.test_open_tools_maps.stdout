@@ -1,0 +1,25 @@
+E
+======================================================================
+ERROR: test_tools_maps.test_open_tools_maps
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_maps.py", line 19, in test_open_tools_maps
+    waitForXpath("//div[contains(@class, 'leaflet-marker-icon marker-cluster')]//div//span[text() = '4']", 10)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+
+
+----------------------------------------------------------------------
+Ran 1 test in 15.724s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_07_22_35.162175_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/map
+Failed to find visible xpath: "//div[contains(@class, 'leaflet-marker-icon marker-cluster')]//div//span[text() = '4']"

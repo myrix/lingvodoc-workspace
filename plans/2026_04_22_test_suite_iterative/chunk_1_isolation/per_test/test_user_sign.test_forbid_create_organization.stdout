@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_user_sign.test_forbid_create_organization
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_user_sign.py", line 61, in test_forbid_create_organization
+    assert_xpath_absents("//button[text() = 'Add organization']",
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 282, in assert_xpath_absents
+    assert not found, assert_msg
+AssertionError
+
+----------------------------------------------------------------------
+Ran 1 test in 4.861s
+
+FAILED (failures=1)

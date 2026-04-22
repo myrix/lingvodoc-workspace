@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_localization.test_merge_suggestions_loc
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_localization.py", line 85, in test_merge_suggestions_loc
+    check_localization(to_exclude=["//span[@class = 'lingvo-entry-content']"],
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 788, in check_localization
+    assert not(pure_text['gb']), f"[{comment}] These phrases are not translated: {pure_text['gb']}"
+AssertionError: [Merge suggestions] These phrases are not translated: {'A≠a', 'Neuro cognate multi-language suggestions', 'Neuro cognate suggestions', 'a.*'}
+
+----------------------------------------------------------------------
+Ran 1 test in 15.364s
+
+FAILED (failures=1)

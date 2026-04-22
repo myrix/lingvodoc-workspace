@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_tools_search_02.test_result_lexical_entry
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_search_02.py", line 37, in test_result_lexical_entry
+    search = waitForXpath("//input[@class = 'search']")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x61097065e3ea <unknown>
+#1 0x61097005d455 <unknown>
+#2 0x6109700b0146 <unknown>
+#3 0x6109700b0381 <unknown>
+#4 0x6109700fb884 <unknown>
+#5 0x6109700f8a1c <unknown>
+#6 0x6109700a378f <unknown>
+#7 0x6109700a4551 <unknown>
+#8 0x610970621efb <unknown>
+#9 0x610970624e9d <unknown>
+#10 0x61097060e588 <unknown>
+#11 0x610970625a30 <unknown>
+#12 0x6109705f5000 <unknown>
+#13 0x61097064b4c8 <unknown>
+#14 0x61097064b698 <unknown>
+#15 0x61097065ce2e <unknown>
+#16 0x79274b59caa4 <unknown>
+#17 0x79274b629a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 19.804s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_07_23_51.545354_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//input[@class = 'search']"

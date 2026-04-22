@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_corpus_convertion.tests_convert_sound_markup
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_corpus_convertion.py", line 86, in tests_convert_sound_markup
+    waitForXpath("//button[text() = 'Convert' and not(contains(@class, 'disabled'))]", 15).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x63e37b11a3ea <unknown>
+#1 0x63e37ab19455 <unknown>
+#2 0x63e37ab6c146 <unknown>
+#3 0x63e37ab6c381 <unknown>
+#4 0x63e37abb7884 <unknown>
+#5 0x63e37abb4a1c <unknown>
+#6 0x63e37ab5f78f <unknown>
+#7 0x63e37ab60551 <unknown>
+#8 0x63e37b0ddefb <unknown>
+#9 0x63e37b0e0e9d <unknown>
+#10 0x63e37b0ca588 <unknown>
+#11 0x63e37b0e1a30 <unknown>
+#12 0x63e37b0b1000 <unknown>
+#13 0x63e37b1074c8 <unknown>
+#14 0x63e37b107698 <unknown>
+#15 0x63e37b118e2e <unknown>
+#16 0x71b32d8eeaa4 <unknown>
+#17 0x71b32d97ba64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 46.559s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_06_12_27.990228_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/dictionary/3021/71/perspective/3021/75/edit?page=2
+Failed to find visible xpath: "//button[text() = 'Convert' and not(contains(@class, 'disabled'))]"

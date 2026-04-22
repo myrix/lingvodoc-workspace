@@ -1,0 +1,136 @@
+Isolation sweep: 133 failing tests to run
+START 2026-04-22T05:17:07Z
+[  1/133]     30s ERROR    B test_cognate_acoustic_analysis.test_cognate_acoustic_analysis
+[  2/133]   2007s ERROR    C test_cognate_acoustic_analysis.test_acoustic_delete_task
+[  3/133]     21s ERROR    B test_cognate_acoustic_analysis.test_delete_acoustic_task
+[  4/133]    128s ERROR    B test_cognate_analysis.test_elements_overlapping_1
+[  5/133]     36s ERROR    B test_cognate_analysis.test_elements_overlapping_2
+[  6/133]     24s ERROR    B test_cognate_analysis_02.test_select_all_dictionaries_option
+[  7/133]     32s ERROR    B test_cognate_multi_analysis.test_cognate_multi_analysis_compute
+[  8/133]     30s ERROR    B test_cognate_multi_reconstr.test_cognate_multisugg_compute
+[  9/133]    268s ERROR    B test_cognate_multi_suggestions.test_lex_cognate_multisugg_udmurt_lang_orphans_on
+[ 10/133]     21s ERROR    B test_cognate_multi_suggestions.test_lex_cognate_multisugg_udmurt_lang_orphans_off
+[ 11/133]    268s ERROR    C test_cognate_multi_suggestions.test_lex_cognate_multisugg_acceptall
+[ 12/133]     26s ERROR    B test_cognate_performance_01.test_cognate_performance
+[ 13/133]     28s ERROR    B test_cognate_reconstruction.test_cognate_reconst_compute
+[ 14/133]     27s ERROR    B test_cognate_suggest_match_off.test_lex_cognate_sugg_unselect_match
+[ 15/133]     20s ERROR    B test_cognate_suggestions.test_lex_cognate_sugg_compute_yukonda
+[ 16/133]     20s ERROR    B test_cognate_suggestions.test_lex_cognate_sugg_connect
+[ 17/133]     20s ERROR    B test_cognate_suggestions.test_selection_lags
+[ 18/133]    230s ERROR    B test_cognate_suggestions.test_compute_nizyam_pagination
+[ 19/133]     12s PASS     A test_cognate_suggestions.test_cognate_sugg_unauth_user
+[ 20/133]     25s ERROR    B test_corpus_convertion.test_corpus_convert
+[ 21/133]     47s ERROR    B test_corpus_convertion.tests_convert_sound_markup
+[ 22/133]    506s ERROR    C test_corpus_convertion.test_verify_task
+[ 23/133]     21s ERROR    C test_corpus_convertion.test_dictionary_update
+[ 24/133]    507s ERROR    C test_corpus_convertion.test_update_task
+[ 25/133]     51s ERROR    C test_corpus_convertion.test_remove_corpus
+[ 26/133]     15s ERROR    B test_dashboard_create_corpus.test_delete_created_corpus
+[ 27/133]      8s ERROR    B test_dashboard_create_corpus.test_add_entity
+[ 28/133]      0s ?        C <nose.suite.ContextSuite context=test_db_dictionaries_all>:setup
+[ 29/133]     24s ERROR    B test_dictionaries.test_undo_remove_perspective
+[ 30/133]     16s ERROR    B test_dictionaries.test_undo_remove_dictionary
+[ 31/133]     67s PASS     A test_dictionaries.test_dicts_ordering
+[ 32/133]      7s FAIL     C test_dictionaries.test_header_on_scrolling
+[ 33/133]      9s ERROR    B test_dictionaries.test_delete_results
+[ 34/133]      6s PASS     A test_dictionaries.test_dictionary_perspective_mismatch
+[ 35/133]      7s PASS     A test_dictionaries.test_dictionary_context
+[ 36/133]      6s FAIL     B test_import_starling_dict_01.test_add_csv_file
+[ 37/133]      6s FAIL     B test_import_starling_dict_01.test_remove_uploaded_file
+[ 38/133]    109s ERROR    B test_import_starling_dict_01.test_dic_not_empty
+[ 39/133]      6s FAIL     B test_import_starling_dict_02.test_import_starling_dict
+[ 40/133]     20s ERROR    B test_import_starling_dict_02.test_starling_delete_task
+[ 41/133]     31s ERROR    B test_import_starling_dict_02.test_columns_verification
+[ 42/133]     22s ERROR    B test_import_starling_dict_02.test_remove_uploaded_file
+[ 43/133]     37s ERROR    B test_language.test_to_rus
+[ 44/133]     17s FAIL     B test_localization.test_map_search_loc
+[ 45/133]     60s FAIL     B test_localization.test_create_corpus_loc
+[ 46/133]     13s FAIL     B test_localization.test_view_dict_loc
+[ 47/133]     26s FAIL     B test_localization.test_cognate_loc
+[ 48/133]     15s FAIL     B test_localization.test_merge_suggestions_loc
+[ 49/133]      5s ERROR    B test_localization.test_localization_lag
+[ 50/133]     25s ERROR    B test_my_files.test_open_uploaded_file
+[ 51/133]     21s ERROR    B test_organizations.test_dictionaries_organizations
+[ 52/133]     20s ERROR    B test_organizations.test_organizations_request_link
+[ 53/133]     20s ERROR    B test_organizations.test_organizations_close
+[ 54/133]     16s ERROR    B test_organizations.test_requests_reject_request
+[ 55/133]     22s ERROR    B test_organizations.test_requests_accept_request
+[ 56/133]     20s ERROR    B test_parser_reparsing.test_remove_from_markup
+[ 57/133]     20s ERROR    C test_parser_reparsing.test_redo_parser_execution
+[ 58/133]     20s ERROR    C test_parser_reparsing.test_delete_tasks
+[ 59/133]     20s ERROR    C test_parser_reparsing.test_verify_redo
+[ 60/133]     21s ERROR    B test_parser_reparsing.test_upload_and_apply_parser_yakut
+[ 61/133]     25s ERROR    B test_parser_reparsing.test_upload_and_apply_parser_komi
+[ 62/133]     20s ERROR    B test_parser_reparsing.test_update_valency_data
+[ 63/133]     23s ERROR    C test_parser_sah.test_text_markup_word_01
+[ 64/133]     21s ERROR    C test_parser_sah.test_user_defined_variant_dialog
+[ 65/133]     20s ERROR    C test_parser_sah.test_variant_edition
+[ 66/133]     20s ERROR    C test_parser_sah.test_discard_markup
+[ 67/133]     17s ERROR    C test_parser_sah.test_save_markup
+[ 68/133]     52s ERROR    C test_parser_sah.test_delete_created_dictionary
+[ 69/133]     21s ERROR    B test_phonemic_analysis.test_phonemic_compute
+[ 70/133]   1007s ERROR    B test_phonological_statistic_distance_02.test_result_verification
+[ 71/133]     50s PASS     A test_phonology.test_phonology
+[ 72/133]    306s ERROR    B test_phonology_02.test_phonology_verify_results
+[ 73/133]    506s ERROR    B test_phonology_png.test_phonology_verify_results
+[ 74/133]     51s ERROR    B test_publish.test_delete_created_dictionary
+[ 75/133]     21s ERROR    C test_publish.test_cell_checkboxes
+[ 76/133]     20s ERROR    C test_publish.test_unauthorized_open_dictionary
+[ 77/133]     19s ERROR    B test_save_dictionary.test_saving_task_xlsx
+[ 78/133]     20s ERROR    B test_support_version.test_backend_version
+[ 79/133]     51s ERROR    B test_tools_classification.test_delete_language
+[ 80/133]     31s ERROR    B test_tools_distance_map.test_select_1_dictionary_map_admin
+[ 81/133]     25s ERROR    B test_tools_distance_map.test_back_button
+[ 82/133]     23s FAIL     B test_tools_distance_map.test_select_dictionary
+[ 83/133]     16s ERROR    B test_tools_maps.test_open_tools_maps
+[ 84/133]     20s ERROR    B test_tools_search.test_view_lexical_entry
+[ 85/133]     18s ERROR    B test_tools_search.test_export_to_xlsx_02
+[ 86/133]     10s PASS     A test_tools_search.test_get_link_to_search_results
+[ 87/133]      8s PASS     A test_tools_search.test_xlsx_exported_search_results
+[ 88/133]     20s ERROR    B test_tools_search_02.test_result_lexical_entry
+[ 89/133]      9s FAIL     B test_tools_search_03.test_ignore_diacritics
+[ 90/133]     19s ERROR    B test_tools_translations.test_translation_all
+[ 91/133]     21s ERROR    B test_tools_translations.test_change_language_translation
+[ 92/133]     39s ERROR    B test_tools_valency_01.test_select_perspective
+[ 93/133]      5s ERROR    B test_tools_valency_01.test_select_sort_by
+[ 94/133]      4s FAIL     B test_tools_valency_01.test_hover_over
+[ 95/133]     20s ERROR    B test_tools_valency_01.test_accept_reject_01
+[ 96/133]     20s ERROR    B test_tools_valency_01.test_accept_reject_all
+[ 97/133]     20s ERROR    B test_tools_valency_03.test_sort_by_acceptance
+[ 98/133]     19s ERROR    B test_tools_valency_03.test_sort_by_verbs
+[ 99/133]     21s ERROR    B test_tools_valency_03.test_sort_by_cases
+[100/133]     21s FAIL     B test_tools_valency_04.test_create_valency_data_02
+[101/133]     39s ERROR    B test_tools_valency_04.test_create_valency_data_03
+[102/133]     21s FAIL     B test_tools_valency_04.test_create_valency_data_04
+[103/133]     39s ERROR    B test_tools_valency_04.test_create_valency_data_05
+[104/133]     20s ERROR    B test_tools_valency_05.test_sort_by_verbs
+[105/133]     20s ERROR    B test_tools_valency_05.test_accept
+[106/133]     20s ERROR    B test_tools_valency_05.test_sort_by_cases
+[107/133]     20s ERROR    B test_tools_valency_05.test_sort_by_acceptance
+[108/133]     20s ERROR    B test_tools_valency_05.test_reject
+[109/133]     35s ERROR    B test_tools_valency_06.test_non_existing_verb_prefix
+[110/133]     36s ERROR    B test_tools_valency_06.test_sort_by_verbs_01
+[111/133]     33s ERROR    B test_tools_valency_06.test_sort_by_verbs_02
+[112/133]     37s ERROR    B test_tools_valency_06.test_selected_by_default
+[113/133]      5s FAIL     B test_tools_valency_06.test_pagination
+[114/133]     39s ERROR    B test_tools_valency_07_update.test_create_valency_data
+[115/133]      5s FAIL     B test_user_sign.test_forbid_create_organization
+[116/133]     23s ERROR    B test_user_sign.test_sign_in
+[117/133]      7s ERROR    B test_user_sign.test_right_login
+[118/133]     20s ERROR    B test_view_lexical.test_lexical_body
+[119/133]     16s ERROR    B test_view_lexical.test_order_meaning
+[120/133]     72s ERROR    B test_view_lexical_02.test_cognates_add_connection_default_search_01
+[121/133]     24s ERROR    B test_view_lexical_03.test_cognates_button
+[122/133]     14s ERROR    B test_view_lexical_03.test_search_and_cognates_button
+[123/133]     11s PASS     A test_view_lexical_03.test_cognates_add_connection_default_search_02
+[124/133]     34s ERROR    C test_view_lexical_03.test_cognates_add_connection_search_performance
+[125/133]      5s ERROR    B test_view_lexical_03.test_perspective_info_loading
+[126/133]     14s FAIL     B test_view_lexical_merge_suggestions.test_merge_on_several_pages
+[127/133]     26s ERROR    B test_view_lexical_new_perspective.test_create_new_perspective
+[128/133]     25s ERROR    B test_view_lexical_properties.test_properties_location
+[129/133]     16s ERROR    B test_view_lexical_roles.test_remove_user
+[130/133]     20s ERROR    B test_view_lexical_roles.test_add_user
+[131/133]     19s ERROR    C test_view_paradigms.test_paradigms_view_order
+[132/133]     20s ERROR    B test_view_published_convertion.test_properties_for_converted_dict
+[133/133]     20s ERROR    B test_view_published_convertion.test_remove_dictionary
+END 2026-04-22T07:40:24Z

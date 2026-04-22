@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_import_starling_dict_02.test_starling_delete_task
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_import_starling_dict_02.py", line 120, in test_starling_delete_task
+    waitForXpath("//div[text() = 'Starling dictionary conversion']/..//button[contains(@class, 'lingvo-task__delete')]", 15).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5eb73c6833ea <unknown>
+#1 0x5eb73c082455 <unknown>
+#2 0x5eb73c0d5146 <unknown>
+#3 0x5eb73c0d5381 <unknown>
+#4 0x5eb73c120884 <unknown>
+#5 0x5eb73c11da1c <unknown>
+#6 0x5eb73c0c878f <unknown>
+#7 0x5eb73c0c9551 <unknown>
+#8 0x5eb73c646efb <unknown>
+#9 0x5eb73c649e9d <unknown>
+#10 0x5eb73c633588 <unknown>
+#11 0x5eb73c64aa30 <unknown>
+#12 0x5eb73c61a000 <unknown>
+#13 0x5eb73c6704c8 <unknown>
+#14 0x5eb73c670698 <unknown>
+#15 0x5eb73c681e2e <unknown>
+#16 0x7a00a4330aa4 <unknown>
+#17 0x7a00a43bda64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 19.605s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_06_35_39.169762_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//div[text() = 'Starling dictionary conversion']/..//button[contains(@class, 'lingvo-task__delete')]"

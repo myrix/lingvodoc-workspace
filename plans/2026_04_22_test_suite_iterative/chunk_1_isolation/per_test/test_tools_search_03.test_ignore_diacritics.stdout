@@ -1,0 +1,15 @@
+F
+======================================================================
+FAIL: test_tools_search_03.test_ignore_diacritics
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_search_03.py", line 293, in test_ignore_diacritics
+    assert bool(re.search('[1-9]', fnd_text)) is is_found,\
+AssertionError: [OR mode] Found some entries but would not or vice versa
+
+----------------------------------------------------------------------
+Ran 1 test in 8.128s
+
+FAILED (failures=1)

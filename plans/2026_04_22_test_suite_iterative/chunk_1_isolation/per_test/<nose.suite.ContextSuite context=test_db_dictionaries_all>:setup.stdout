@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/bin/nosetests", line 8, in <module>
+    sys.exit(run_exit())
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/core.py", line 118, in __init__
+    unittest.TestProgram.__init__(
+  File "/usr/lib/python3.10/unittest/main.py", line 100, in __init__
+    self.parseArgs(argv)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/core.py", line 179, in parseArgs
+    self.createTests()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/core.py", line 193, in createTests
+    self.test = self.testLoader.loadTestsFromNames(self.testNames)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/loader.py", line 481, in loadTestsFromNames
+    return unittest.TestLoader.loadTestsFromNames(self, names, module)
+  File "/usr/lib/python3.10/unittest/loader.py", line 220, in loadTestsFromNames
+    suites = [self.loadTestsFromName(name, module) for name in names]
+  File "/usr/lib/python3.10/unittest/loader.py", line 220, in <listcomp>
+    suites = [self.loadTestsFromName(name, module) for name in names]
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/loader.py", line 378, in loadTestsFromName
+    addr = TestAddress(name, workingDir=self.workingDir)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/selector.py", line 222, in __init__
+    self.filename, self.module, self.call = split_test_name(name)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/util.py", line 375, in split_test_name
+    file_part, fn = tail.split(':')
+ValueError: too many values to unpack (expected 2)

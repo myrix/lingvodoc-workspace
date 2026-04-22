@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_tools_search.test_export_to_xlsx_02
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_search.py", line 90, in test_export_to_xlsx_02
+    waitForXpath("//div[text() = 'Khanty']/../div[1]", 10).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x587668bfb3ea <unknown>
+#1 0x5876685fa455 <unknown>
+#2 0x58766864d146 <unknown>
+#3 0x58766864d381 <unknown>
+#4 0x587668698884 <unknown>
+#5 0x587668695a1c <unknown>
+#6 0x58766864078f <unknown>
+#7 0x587668641551 <unknown>
+#8 0x587668bbeefb <unknown>
+#9 0x587668bc1e9d <unknown>
+#10 0x587668bab588 <unknown>
+#11 0x587668bc2a30 <unknown>
+#12 0x587668b92000 <unknown>
+#13 0x587668be84c8 <unknown>
+#14 0x587668be8698 <unknown>
+#15 0x587668bf9e2e <unknown>
+#16 0x7e8d76296aa4 <unknown>
+#17 0x7e8d76323a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 17.816s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_07_23_13.017788_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/map_search
+Failed to find visible xpath: "//div[text() = 'Khanty']/../div[1]"

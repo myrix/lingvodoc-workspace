@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_tools_valency_05.test_reject
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_05.py", line 64, in test_reject
+    waitForXpath("//div[@class = 'ui header' and text() = '" + word_01 + "']/../div[4]//button[text()='Reject']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5a8eb55183ea <unknown>
+#1 0x5a8eb4f17455 <unknown>
+#2 0x5a8eb4f6a146 <unknown>
+#3 0x5a8eb4f6a381 <unknown>
+#4 0x5a8eb4fb5884 <unknown>
+#5 0x5a8eb4fb2a1c <unknown>
+#6 0x5a8eb4f5d78f <unknown>
+#7 0x5a8eb4f5e551 <unknown>
+#8 0x5a8eb54dbefb <unknown>
+#9 0x5a8eb54dee9d <unknown>
+#10 0x5a8eb54c8588 <unknown>
+#11 0x5a8eb54dfa30 <unknown>
+#12 0x5a8eb54af000 <unknown>
+#13 0x5a8eb55054c8 <unknown>
+#14 0x5a8eb5505698 <unknown>
+#15 0x5a8eb5516e2e <unknown>
+#16 0x74b61ce69aa4 <unknown>
+#17 0x74b61cef6a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 19.767s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_07_30_48.178124_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//div[@class = 'ui header' and text() = 'эскелямс']/../div[4]//button[text()='Reject']"

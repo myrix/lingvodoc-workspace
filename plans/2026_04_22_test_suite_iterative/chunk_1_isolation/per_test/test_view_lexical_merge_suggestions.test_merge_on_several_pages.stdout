@@ -1,0 +1,17 @@
+F
+======================================================================
+FAIL: test_view_lexical_merge_suggestions.test_merge_on_several_pages
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_merge_suggestions.py", line 70, in test_merge_on_several_pages
+    merge_first_unmerged_group()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_merge_suggestions.py", line 32, in merge_first_unmerged_group
+    assert False, "Cannot find group to merge"
+AssertionError: Cannot find group to merge
+
+----------------------------------------------------------------------
+Ran 1 test in 13.554s
+
+FAILED (failures=1)

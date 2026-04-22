@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="1" failures="0" skip="0"><testcase classname="test_view_lexical_02" name="test_cognates_add_connection_default_search_01" time="67.784"><error type="selenium.common.exceptions.TimeoutException" message="Message: &#10;Stacktrace:&#10;#0 0x611df38af3ea &lt;unknown&gt;&#10;#1 0x611df32ae455 &lt;unknown&gt;&#10;#2 0x611df3301146 &lt;unknown&gt;&#10;#3 0x611df3301381 &lt;unknown&gt;&#10;#4 0x611df334c884 &lt;unknown&gt;&#10;#5 0x611df3349a1c &lt;unknown&gt;&#10;#6 0x611df32f478f &lt;unknown&gt;&#10;#7 0x611df32f5551 &lt;unknown&gt;&#10;#8 0x611df3872efb &lt;unknown&gt;&#10;#9 0x611df3875e9d &lt;unknown&gt;&#10;#10 0x611df385f588 &lt;unknown&gt;&#10;#11 0x611df3876a30 &lt;unknown&gt;&#10;#12 0x611df3846000 &lt;unknown&gt;&#10;#13 0x611df389c4c8 &lt;unknown&gt;&#10;#14 0x611df389c698 &lt;unknown&gt;&#10;#15 0x611df38ade2e &lt;unknown&gt;&#10;#16 0x799474878aa4 &lt;unknown&gt;&#10;#17 0x799474905a64 __clone&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_02.py", line 24, in test_cognates_add_connection_default_search_01
+    check_text_of_element(xpath="//a[starts-with(text(),'Paradigms')]",
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 365, in check_text_of_element
+    element = waitForXpath(xpath, timeout)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x611df38af3ea <unknown>
+#1 0x611df32ae455 <unknown>
+#2 0x611df3301146 <unknown>
+#3 0x611df3301381 <unknown>
+#4 0x611df334c884 <unknown>
+#5 0x611df3349a1c <unknown>
+#6 0x611df32f478f <unknown>
+#7 0x611df32f5551 <unknown>
+#8 0x611df3872efb <unknown>
+#9 0x611df3875e9d <unknown>
+#10 0x611df385f588 <unknown>
+#11 0x611df3876a30 <unknown>
+#12 0x611df3846000 <unknown>
+#13 0x611df389c4c8 <unknown>
+#14 0x611df389c698 <unknown>
+#15 0x611df38ade2e <unknown>
+#16 0x799474878aa4 <unknown>
+#17 0x799474905a64 __clone
+
+]]></error><system-out><![CDATA[Screenshot is taken: ./Screenshots/2026_04_22_07_36_16.726122_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/dictionary/743/127938/perspective/743/127939/edit
+Failed to find visible xpath: "//a[starts-with(text(),'Paradigms')]"
+]]></system-out></testcase></testsuite>

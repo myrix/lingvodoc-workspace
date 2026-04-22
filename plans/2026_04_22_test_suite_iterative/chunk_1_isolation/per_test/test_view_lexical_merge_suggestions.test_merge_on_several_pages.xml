@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="0" failures="1" skip="0"><testcase classname="test_view_lexical_merge_suggestions" name="test_merge_on_several_pages" time="9.278"><failure type="builtins.AssertionError" message="Cannot find group to merge"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_merge_suggestions.py", line 70, in test_merge_on_several_pages
+    merge_first_unmerged_group()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_merge_suggestions.py", line 32, in merge_first_unmerged_group
+    assert False, "Cannot find group to merge"
+AssertionError: Cannot find group to merge
+]]></failure></testcase></testsuite>

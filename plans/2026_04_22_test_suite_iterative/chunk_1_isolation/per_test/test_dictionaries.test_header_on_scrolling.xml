@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="0" failures="1" skip="0"><testcase classname="test_dictionaries" name="test_header_on_scrolling" time="2.011"><failure type="builtins.AssertionError" message="Top buttons and/or table head are moved on scrolling"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dictionaries.py", line 292, in test_header_on_scrolling
+    assert top_y == (btns.rect['y'], head.rect['y']), 'Top buttons and/or table head are moved on scrolling'
+AssertionError: Top buttons and/or table head are moved on scrolling
+]]></failure><system-out><![CDATA[(487.4375, 533.4375) (-1466.5625, -1420.5625)
+]]></system-out></testcase></testsuite>

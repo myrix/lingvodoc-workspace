@@ -1,0 +1,49 @@
+E
+======================================================================
+ERROR: test_dictionaries.test_delete_results
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dictionaries.py", line 356, in test_delete_results
+    wait_clickable_click(to_del)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 126, in f_click
+    element.click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <i class="lingvo-icon lingvo-icon_delete2"></i> is not clickable at point (1081, 932). Other element would receive the click: <div class="lingvo-pagination-block lingvo-pagination-block_perspective">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x55867fbc63ea <unknown>
+#1 0x55867f5c5455 <unknown>
+#2 0x55867f61f3fb <unknown>
+#3 0x55867f61d032 <unknown>
+#4 0x55867f61a579 <unknown>
+#5 0x55867f619677 <unknown>
+#6 0x55867f60d682 <unknown>
+#7 0x55867f60cfc7 <unknown>
+#8 0x55867f660a1c <unknown>
+#9 0x55867f60b78f <unknown>
+#10 0x55867f60c551 <unknown>
+#11 0x55867fb89efb <unknown>
+#12 0x55867fb8ce9d <unknown>
+#13 0x55867fb76588 <unknown>
+#14 0x55867fb8da30 <unknown>
+#15 0x55867fb5d000 <unknown>
+#16 0x55867fbb34c8 <unknown>
+#17 0x55867fbb3698 <unknown>
+#18 0x55867fbc4e2e <unknown>
+#19 0x70a514408aa4 <unknown>
+#20 0x70a514495a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 8.713s
+
+FAILED (errors=1)

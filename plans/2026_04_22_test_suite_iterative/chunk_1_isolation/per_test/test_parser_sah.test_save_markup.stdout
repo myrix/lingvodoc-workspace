@@ -1,0 +1,97 @@
+
+======================================================================
+!! setup_module FAILED (module=config)
+!! Tests in this file will be errored with setup failure.
+======================================================================
+Traceback (most recent call last):
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 106, in setup_module
+    driver.get(server_url)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 357, in get
+    self.execute(Command.GET, {"url": url})
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: timeout: Timed out receiving message from renderer: 15.993
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x60fb496993ea <unknown>
+#1 0x60fb49098455 <unknown>
+#2 0x60fb4907fd1b <unknown>
+#3 0x60fb4907fa04 <unknown>
+#4 0x60fb4907d741 <unknown>
+#5 0x60fb4907e0cf <unknown>
+#6 0x60fb4908d0e0 <unknown>
+#7 0x60fb490a6e47 <unknown>
+#8 0x60fb490ad97b <unknown>
+#9 0x60fb4907e81f <unknown>
+#10 0x60fb490a6bdd <unknown>
+#11 0x60fb49133d2c <unknown>
+#12 0x60fb490de78f <unknown>
+#13 0x60fb490df551 <unknown>
+#14 0x60fb4965cefb <unknown>
+#15 0x60fb4965fe9d <unknown>
+#16 0x60fb49649588 <unknown>
+#17 0x60fb49660a30 <unknown>
+#18 0x60fb49630000 <unknown>
+#19 0x60fb496864c8 <unknown>
+#20 0x60fb49686698 <unknown>
+#21 0x60fb49697e2e <unknown>
+#22 0x731ccaf20aa4 <unknown>
+#23 0x731ccafada64 __clone
+
+======================================================================
+E
+======================================================================
+ERROR: test suite for <module 'test_parser_sah' from '/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py'>
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/suite.py", line 210, in run
+    self.setUp()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/suite.py", line 293, in setUp
+    self.setupContext(ancestor)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/suite.py", line 316, in setupContext
+    try_run(context, names)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/util.py", line 471, in try_run
+    return func()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 106, in setup_module
+    driver.get(server_url)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 357, in get
+    self.execute(Command.GET, {"url": url})
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: timeout: Timed out receiving message from renderer: 15.993
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x60fb496993ea <unknown>
+#1 0x60fb49098455 <unknown>
+#2 0x60fb4907fd1b <unknown>
+#3 0x60fb4907fa04 <unknown>
+#4 0x60fb4907d741 <unknown>
+#5 0x60fb4907e0cf <unknown>
+#6 0x60fb4908d0e0 <unknown>
+#7 0x60fb490a6e47 <unknown>
+#8 0x60fb490ad97b <unknown>
+#9 0x60fb4907e81f <unknown>
+#10 0x60fb490a6bdd <unknown>
+#11 0x60fb49133d2c <unknown>
+#12 0x60fb490de78f <unknown>
+#13 0x60fb490df551 <unknown>
+#14 0x60fb4965cefb <unknown>
+#15 0x60fb4965fe9d <unknown>
+#16 0x60fb49649588 <unknown>
+#17 0x60fb49660a30 <unknown>
+#18 0x60fb49630000 <unknown>
+#19 0x60fb496864c8 <unknown>
+#20 0x60fb49686698 <unknown>
+#21 0x60fb49697e2e <unknown>
+#22 0x731ccaf20aa4 <unknown>
+#23 0x731ccafada64 __clone
+
+
+----------------------------------------------------------------------
+Ran 0 tests in 16.841s
+
+FAILED (errors=1)

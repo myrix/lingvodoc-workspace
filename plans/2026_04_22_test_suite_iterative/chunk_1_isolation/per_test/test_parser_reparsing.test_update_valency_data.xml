@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="1" failures="0" skip="0"><testcase classname="&lt;nose.suite" name="ContextSuite context=test_parser_reparsing&gt;:setup" time="0.000"><error type="selenium.common.exceptions.TimeoutException" message="Message: &#10;Stacktrace:&#10;#0 0x57fa4ace53ea &lt;unknown&gt;&#10;#1 0x57fa4a6e4455 &lt;unknown&gt;&#10;#2 0x57fa4a737146 &lt;unknown&gt;&#10;#3 0x57fa4a737381 &lt;unknown&gt;&#10;#4 0x57fa4a782884 &lt;unknown&gt;&#10;#5 0x57fa4a77fa1c &lt;unknown&gt;&#10;#6 0x57fa4a72a78f &lt;unknown&gt;&#10;#7 0x57fa4a72b551 &lt;unknown&gt;&#10;#8 0x57fa4aca8efb &lt;unknown&gt;&#10;#9 0x57fa4acabe9d &lt;unknown&gt;&#10;#10 0x57fa4ac95588 &lt;unknown&gt;&#10;#11 0x57fa4acaca30 &lt;unknown&gt;&#10;#12 0x57fa4ac7c000 &lt;unknown&gt;&#10;#13 0x57fa4acd24c8 &lt;unknown&gt;&#10;#14 0x57fa4acd2698 &lt;unknown&gt;&#10;#15 0x57fa4ace3e2e &lt;unknown&gt;&#10;#16 0x778482c5baa4 &lt;unknown&gt;&#10;#17 0x778482ce8a64 __clone&#10;"><![CDATA[Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/suite.py", line 210, in run
+    self.setUp()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/suite.py", line 293, in setUp
+    self.setupContext(ancestor)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/suite.py", line 316, in setupContext
+    try_run(context, names)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/util.py", line 471, in try_run
+    return func()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 109, in setup_module
+    login(init_login)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 192, in login
+    waitForXpath("//span[@class='top_menu__signed-user']", before=1)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x57fa4ace53ea <unknown>
+#1 0x57fa4a6e4455 <unknown>
+#2 0x57fa4a737146 <unknown>
+#3 0x57fa4a737381 <unknown>
+#4 0x57fa4a782884 <unknown>
+#5 0x57fa4a77fa1c <unknown>
+#6 0x57fa4a72a78f <unknown>
+#7 0x57fa4a72b551 <unknown>
+#8 0x57fa4aca8efb <unknown>
+#9 0x57fa4acabe9d <unknown>
+#10 0x57fa4ac95588 <unknown>
+#11 0x57fa4acaca30 <unknown>
+#12 0x57fa4ac7c000 <unknown>
+#13 0x57fa4acd24c8 <unknown>
+#14 0x57fa4acd2698 <unknown>
+#15 0x57fa4ace3e2e <unknown>
+#16 0x778482c5baa4 <unknown>
+#17 0x778482ce8a64 __clone
+
+]]></error><system-out><![CDATA[Screenshot is taken: ./Screenshots/2026_04_22_06_43_54.744953_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//span[@class='top_menu__signed-user']"
+]]></system-out><system-err><![CDATA[
+======================================================================
+!! setup_module FAILED (module=config)
+!! Tests in this file will be errored with setup failure.
+======================================================================
+Traceback (most recent call last):
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 109, in setup_module
+    login(init_login)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 192, in login
+    waitForXpath("//span[@class='top_menu__signed-user']", before=1)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x57fa4ace53ea <unknown>
+#1 0x57fa4a6e4455 <unknown>
+#2 0x57fa4a737146 <unknown>
+#3 0x57fa4a737381 <unknown>
+#4 0x57fa4a782884 <unknown>
+#5 0x57fa4a77fa1c <unknown>
+#6 0x57fa4a72a78f <unknown>
+#7 0x57fa4a72b551 <unknown>
+#8 0x57fa4aca8efb <unknown>
+#9 0x57fa4acabe9d <unknown>
+#10 0x57fa4ac95588 <unknown>
+#11 0x57fa4acaca30 <unknown>
+#12 0x57fa4ac7c000 <unknown>
+#13 0x57fa4acd24c8 <unknown>
+#14 0x57fa4acd2698 <unknown>
+#15 0x57fa4ace3e2e <unknown>
+#16 0x778482c5baa4 <unknown>
+#17 0x778482ce8a64 __clone
+
+======================================================================
+]]></system-err></testcase></testsuite>

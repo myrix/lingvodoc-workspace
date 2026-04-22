@@ -1,0 +1,15 @@
+F
+======================================================================
+FAIL: test_tools_distance_map.test_select_dictionary
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_distance_map.py", line 134, in test_select_dictionary
+    assert len(dicts) == len(select_en) == len(select_ru), "Not every dictionary has 'Select' button"
+AssertionError: Not every dictionary has 'Select' button
+
+----------------------------------------------------------------------
+Ran 1 test in 23.238s
+
+FAILED (failures=1)

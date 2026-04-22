@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_cognate_analysis.test_elements_overlapping_1
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_analysis.py", line 64, in test_elements_overlapping_1
+    waitForXpath("//h3[text() = 'Analysis results']", 120)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x638e5950e3ea <unknown>
+#1 0x638e58f0d455 <unknown>
+#2 0x638e58f60146 <unknown>
+#3 0x638e58f60381 <unknown>
+#4 0x638e58fab884 <unknown>
+#5 0x638e58fa8a1c <unknown>
+#6 0x638e58f5378f <unknown>
+#7 0x638e58f54551 <unknown>
+#8 0x638e594d1efb <unknown>
+#9 0x638e594d4e9d <unknown>
+#10 0x638e594be588 <unknown>
+#11 0x638e594d5a30 <unknown>
+#12 0x638e594a5000 <unknown>
+#13 0x638e594fb4c8 <unknown>
+#14 0x638e594fb698 <unknown>
+#15 0x638e5950ce2e <unknown>
+#16 0x77d4dbb30aa4 <unknown>
+#17 0x77d4dbbbda64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 128.222s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_05_53_33.304892_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/dictionary/2059/5674/perspective/2059/5675/view
+Failed to find visible xpath: "//h3[text() = 'Analysis results']"

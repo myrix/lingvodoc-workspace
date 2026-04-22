@@ -35,7 +35,7 @@ Improve the regression bar by raising the pass count or sharpening the diagnosis
 
 ---
 
-## Chunk 1: Isolation runner + categorization (draft)
+## Chunk 1: Isolation runner + categorization ✅
 
 **Goal:** for each failing test in the post-stability baseline, run it ALONE on a fresh chromedriver session against the stable stack. Record outcome.
 
@@ -61,6 +61,22 @@ Wall-time estimate: O(failing_tests × ~30s) = 113 errors × ~30s = ~1h for the 
 
 - Per-test categorization recorded in `acceptance.md` and/or `findings.md`. Counts per category. Per-A test: noted as "isolation-pass; suspect ordering."
 - Methodology reproducible (script committed if it grows beyond a one-liner).
+
+### Result
+
+Ran 2026-04-22 05:17–07:40 UTC (2h23m). 133 failing tests sequenced one-at-a-time against stable stack (`:3300`/`:6643`), fresh chromedriver each.
+
+- **A** (passes-isolated, cascade-victim): **8**
+- **B** (fails-isolated, same error): **104**
+- **C** (fails-isolated, different error / flaky): **21**
+
+Artifacts archived under `chunk_1_isolation/`:
+- `summary.tsv` — per-test baseline_type / iso_outcome / iso_type / elapsed / category
+- `categorization.txt` — category counts
+- `log.txt` — sequential progress log
+- `targets.tsv` — input test list
+- `isolation-runner.sh` — the runner script (snapshot)
+- `per_test/*.xml` + `per_test/*.stdout` — per-test xunit + captured output (reference for Chunk 2 diagnosis)
 
 ---
 

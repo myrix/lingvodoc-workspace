@@ -1,0 +1,48 @@
+E
+======================================================================
+ERROR: test_cognate_multi_suggestions.test_lex_cognate_multisugg_udmurt_lang_orphans_off
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_multi_suggestions.py", line 38, in test_lex_cognate_multisugg_udmurt_lang_orphans_off
+    close_dialog_x()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 287, in close_dialog_x
+    wait_visible_click(xpath)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 125, in f_click
+    element = f(*args, **kwargs)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5f63294f83ea <unknown>
+#1 0x5f6328ef7455 <unknown>
+#2 0x5f6328f4a146 <unknown>
+#3 0x5f6328f4a381 <unknown>
+#4 0x5f6328f95884 <unknown>
+#5 0x5f6328f92a1c <unknown>
+#6 0x5f6328f3d78f <unknown>
+#7 0x5f6328f3e551 <unknown>
+#8 0x5f63294bbefb <unknown>
+#9 0x5f63294bee9d <unknown>
+#10 0x5f63294a8588 <unknown>
+#11 0x5f63294bfa30 <unknown>
+#12 0x5f632948f000 <unknown>
+#13 0x5f63294e54c8 <unknown>
+#14 0x5f63294e5698 <unknown>
+#15 0x5f63294f6e2e <unknown>
+#16 0x711ea642aaa4 <unknown>
+#17 0x711ea64b7a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 19.923s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_06_00_24.874888_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//i[contains(@class, 'close icon')]"

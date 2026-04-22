@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="1" failures="0" skip="0"><testcase classname="test_tools_distance_map" name="test_back_button" time="20.493"><error type="selenium.common.exceptions.ElementClickInterceptedException" message='Message: element click intercepted: Element &lt;button class="ui button lingvo-button-basic-black lingvo-button-basic-black_small" style="margin: 24px 20px 0px 0px;"&gt;...&lt;/button&gt; is not clickable at point (424, 927). Other element would receive the click: &lt;div class="sc-fFeiMQ jGaqJe"&gt;...&lt;/div&gt;&#10;  (Session info: chrome=147.0.7727.101)&#10;Stacktrace:&#10;#0 0x60b3c23b13ea &lt;unknown&gt;&#10;#1 0x60b3c1db0455 &lt;unknown&gt;&#10;#2 0x60b3c1e0a3fb &lt;unknown&gt;&#10;#3 0x60b3c1e08032 &lt;unknown&gt;&#10;#4 0x60b3c1e05579 &lt;unknown&gt;&#10;#5 0x60b3c1e04677 &lt;unknown&gt;&#10;#6 0x60b3c1df8682 &lt;unknown&gt;&#10;#7 0x60b3c1df7fc7 &lt;unknown&gt;&#10;#8 0x60b3c1e4ba1c &lt;unknown&gt;&#10;#9 0x60b3c1df678f &lt;unknown&gt;&#10;#10 0x60b3c1df7551 &lt;unknown&gt;&#10;#11 0x60b3c2374efb &lt;unknown&gt;&#10;#12 0x60b3c2377e9d &lt;unknown&gt;&#10;#13 0x60b3c2361588 &lt;unknown&gt;&#10;#14 0x60b3c2378a30 &lt;unknown&gt;&#10;#15 0x60b3c2348000 &lt;unknown&gt;&#10;#16 0x60b3c239e4c8 &lt;unknown&gt;&#10;#17 0x60b3c239e698 &lt;unknown&gt;&#10;#18 0x60b3c23afe2e &lt;unknown&gt;&#10;#19 0x7d44088aaaa4 &lt;unknown&gt;&#10;#20 0x7d4408937a64 __clone&#10;'><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_distance_map.py", line 106, in test_back_button
+    wait_visible_click("//button[text() = 'Back']")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 126, in f_click
+    element.click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <button class="ui button lingvo-button-basic-black lingvo-button-basic-black_small" style="margin: 24px 20px 0px 0px;">...</button> is not clickable at point (424, 927). Other element would receive the click: <div class="sc-fFeiMQ jGaqJe">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x60b3c23b13ea <unknown>
+#1 0x60b3c1db0455 <unknown>
+#2 0x60b3c1e0a3fb <unknown>
+#3 0x60b3c1e08032 <unknown>
+#4 0x60b3c1e05579 <unknown>
+#5 0x60b3c1e04677 <unknown>
+#6 0x60b3c1df8682 <unknown>
+#7 0x60b3c1df7fc7 <unknown>
+#8 0x60b3c1e4ba1c <unknown>
+#9 0x60b3c1df678f <unknown>
+#10 0x60b3c1df7551 <unknown>
+#11 0x60b3c2374efb <unknown>
+#12 0x60b3c2377e9d <unknown>
+#13 0x60b3c2361588 <unknown>
+#14 0x60b3c2378a30 <unknown>
+#15 0x60b3c2348000 <unknown>
+#16 0x60b3c239e4c8 <unknown>
+#17 0x60b3c239e698 <unknown>
+#18 0x60b3c23afe2e <unknown>
+#19 0x7d44088aaaa4 <unknown>
+#20 0x7d4408937a64 __clone
+
+]]></error></testcase></testsuite>

@@ -1,0 +1,47 @@
+E
+======================================================================
+ERROR: test_view_lexical_03.test_search_and_cognates_button
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_03.py", line 98, in test_search_and_cognates_button
+    wait_clickable_click("//a[starts-with(text(), 'starling_source')]", 15).click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <a class="sc-eCImPb hGOftX">...</a> is not clickable at point (478, 479). Other element would receive the click: <div class="ui active transition visible dimmer" style="min-height: 15vh; background: none; display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x5f157870b3ea <unknown>
+#1 0x5f157810a455 <unknown>
+#2 0x5f15781643fb <unknown>
+#3 0x5f1578162032 <unknown>
+#4 0x5f157815f579 <unknown>
+#5 0x5f157815e677 <unknown>
+#6 0x5f1578152682 <unknown>
+#7 0x5f1578151fc7 <unknown>
+#8 0x5f15781a5a1c <unknown>
+#9 0x5f157815078f <unknown>
+#10 0x5f1578151551 <unknown>
+#11 0x5f15786ceefb <unknown>
+#12 0x5f15786d1e9d <unknown>
+#13 0x5f15786bb588 <unknown>
+#14 0x5f15786d2a30 <unknown>
+#15 0x5f15786a2000 <unknown>
+#16 0x5f15786f84c8 <unknown>
+#17 0x5f15786f8698 <unknown>
+#18 0x5f1578709e2e <unknown>
+#19 0x70627bccfaa4 <unknown>
+#20 0x70627bd5ca64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 14.581s
+
+FAILED (errors=1)

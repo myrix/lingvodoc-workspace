@@ -1,0 +1,15 @@
+F
+======================================================================
+FAIL: test_import_starling_dict_02.test_import_starling_dict
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_import_starling_dict_02.py", line 60, in test_import_starling_dict
+    assert_equal(len(get_elements("//table/tbody/tr")), 1, "we should have only 1 match in the table")
+AssertionError: 2 != 1 : we should have only 1 match in the table
+
+----------------------------------------------------------------------
+Ran 1 test in 6.102s
+
+FAILED (failures=1)

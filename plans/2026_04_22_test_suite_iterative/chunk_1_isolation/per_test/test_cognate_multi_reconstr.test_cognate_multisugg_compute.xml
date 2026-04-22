@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="1" failures="0" skip="0"><testcase classname="test_cognate_multi_reconstr" name="test_cognate_multisugg_compute" time="25.544"><error type="selenium.common.exceptions.TimeoutException" message="Message: &#10;Stacktrace:&#10;#0 0x5f4f182213ea &lt;unknown&gt;&#10;#1 0x5f4f17c20455 &lt;unknown&gt;&#10;#2 0x5f4f17c73146 &lt;unknown&gt;&#10;#3 0x5f4f17c73381 &lt;unknown&gt;&#10;#4 0x5f4f17cbe884 &lt;unknown&gt;&#10;#5 0x5f4f17cbba1c &lt;unknown&gt;&#10;#6 0x5f4f17c6678f &lt;unknown&gt;&#10;#7 0x5f4f17c67551 &lt;unknown&gt;&#10;#8 0x5f4f181e4efb &lt;unknown&gt;&#10;#9 0x5f4f181e7e9d &lt;unknown&gt;&#10;#10 0x5f4f181d1588 &lt;unknown&gt;&#10;#11 0x5f4f181e8a30 &lt;unknown&gt;&#10;#12 0x5f4f181b8000 &lt;unknown&gt;&#10;#13 0x5f4f1820e4c8 &lt;unknown&gt;&#10;#14 0x5f4f1820e698 &lt;unknown&gt;&#10;#15 0x5f4f1821fe2e &lt;unknown&gt;&#10;#16 0x7379aec67aa4 &lt;unknown&gt;&#10;#17 0x7379aecf4a64 __clone&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_multi_reconstr.py", line 53, in test_cognate_multisugg_compute
+    wait_for_compute_results(3500, COMPUTE_TIMEOUT)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 598, in wait_for_compute_results
+    wait_clickable_click("//button[text() = 'Compute']", timeout_compute)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 125, in f_click
+    element = f(*args, **kwargs)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 136, in wait_clickable
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5f4f182213ea <unknown>
+#1 0x5f4f17c20455 <unknown>
+#2 0x5f4f17c73146 <unknown>
+#3 0x5f4f17c73381 <unknown>
+#4 0x5f4f17cbe884 <unknown>
+#5 0x5f4f17cbba1c <unknown>
+#6 0x5f4f17c6678f <unknown>
+#7 0x5f4f17c67551 <unknown>
+#8 0x5f4f181e4efb <unknown>
+#9 0x5f4f181e7e9d <unknown>
+#10 0x5f4f181d1588 <unknown>
+#11 0x5f4f181e8a30 <unknown>
+#12 0x5f4f181b8000 <unknown>
+#13 0x5f4f1820e4c8 <unknown>
+#14 0x5f4f1820e698 <unknown>
+#15 0x5f4f1821fe2e <unknown>
+#16 0x7379aec67aa4 <unknown>
+#17 0x7379aecf4a64 __clone
+
+]]></error><system-out><![CDATA[Screenshot is taken: ./Screenshots/2026_04_22_05_55_36.600497_wait_clickable_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find clickable xpath: "//button[text() = 'Compute']"
+]]></system-out></testcase></testsuite>

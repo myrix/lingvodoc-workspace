@@ -1,0 +1,46 @@
+E
+======================================================================
+ERROR: test_parser_sah.test_delete_created_dictionary
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 192, in test_delete_created_dictionary
+    delete_dictionary(dictionary_name)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 325, in delete_dictionary
+    waitForXpath(xpath_to_dic, 35)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x564e1831e3ea <unknown>
+#1 0x564e17d1d455 <unknown>
+#2 0x564e17d70146 <unknown>
+#3 0x564e17d70381 <unknown>
+#4 0x564e17dbb884 <unknown>
+#5 0x564e17db8a1c <unknown>
+#6 0x564e17d6378f <unknown>
+#7 0x564e17d64551 <unknown>
+#8 0x564e182e1efb <unknown>
+#9 0x564e182e4e9d <unknown>
+#10 0x564e182ce588 <unknown>
+#11 0x564e182e5a30 <unknown>
+#12 0x564e182b5000 <unknown>
+#13 0x564e1830b4c8 <unknown>
+#14 0x564e1830b698 <unknown>
+#15 0x564e1831ce2e <unknown>
+#16 0x7bb7edc0caa4 <unknown>
+#17 0x7bb7edc99a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 52.434s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_06_46_28.587013_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/dictionaries
+Failed to find visible xpath: "//div[@class = 'divider text' and text() = 'Test_sah_parser5168']"

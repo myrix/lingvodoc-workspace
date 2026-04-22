@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="0" failures="1" skip="0"><testcase classname="test_tools_valency_04" name="test_create_valency_data_02" time="16.541"><failure type="builtins.AssertionError" message="'Instances (1-25/31):' != 'Instances (1-25/100):'&#10;- Instances (1-25/31):&#10;?                 -&#10;+ Instances (1-25/100):&#10;?                  ++&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_04.py", line 37, in test_create_valency_data_02
+    assert_equal(text_to_verify, 'Instances (1-25/100):')
+  File "/usr/lib/python3.10/unittest/case.py", line 845, in assertEqual
+    assertion_func(first, second, msg=msg)
+  File "/usr/lib/python3.10/unittest/case.py", line 1226, in assertMultiLineEqual
+    self.fail(self._formatMessage(msg, standardMsg))
+  File "/usr/lib/python3.10/unittest/case.py", line 675, in fail
+    raise self.failureException(msg)
+AssertionError: 'Instances (1-25/31):' != 'Instances (1-25/100):'
+- Instances (1-25/31):
+?                 -
++ Instances (1-25/100):
+?                  ++
+
+]]></failure></testcase></testsuite>

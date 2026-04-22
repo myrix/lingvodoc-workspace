@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="1" failures="0" skip="0"><testcase classname="test_parser_sah" name="test_variant_edition" time="15.130"><error type="selenium.common.exceptions.TimeoutException" message="Message: &#10;Stacktrace:&#10;#0 0x55dc192af3ea &lt;unknown&gt;&#10;#1 0x55dc18cae455 &lt;unknown&gt;&#10;#2 0x55dc18d01146 &lt;unknown&gt;&#10;#3 0x55dc18d01381 &lt;unknown&gt;&#10;#4 0x55dc18d4c884 &lt;unknown&gt;&#10;#5 0x55dc18d49a1c &lt;unknown&gt;&#10;#6 0x55dc18cf478f &lt;unknown&gt;&#10;#7 0x55dc18cf5551 &lt;unknown&gt;&#10;#8 0x55dc19272efb &lt;unknown&gt;&#10;#9 0x55dc19275e9d &lt;unknown&gt;&#10;#10 0x55dc1925f588 &lt;unknown&gt;&#10;#11 0x55dc19276a30 &lt;unknown&gt;&#10;#12 0x55dc19246000 &lt;unknown&gt;&#10;#13 0x55dc1929c4c8 &lt;unknown&gt;&#10;#14 0x55dc1929c698 &lt;unknown&gt;&#10;#15 0x55dc192ade2e &lt;unknown&gt;&#10;#16 0x7df17ff84aa4 &lt;unknown&gt;&#10;#17 0x7df180011a64 __clone&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 139, in test_variant_edition
+    value = waitForXpath("//div[contains(@class,'visible active')]//label[text() = 'Gr']/..//input").get_attribute("value")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x55dc192af3ea <unknown>
+#1 0x55dc18cae455 <unknown>
+#2 0x55dc18d01146 <unknown>
+#3 0x55dc18d01381 <unknown>
+#4 0x55dc18d4c884 <unknown>
+#5 0x55dc18d49a1c <unknown>
+#6 0x55dc18cf478f <unknown>
+#7 0x55dc18cf5551 <unknown>
+#8 0x55dc19272efb <unknown>
+#9 0x55dc19275e9d <unknown>
+#10 0x55dc1925f588 <unknown>
+#11 0x55dc19276a30 <unknown>
+#12 0x55dc19246000 <unknown>
+#13 0x55dc1929c4c8 <unknown>
+#14 0x55dc1929c698 <unknown>
+#15 0x55dc192ade2e <unknown>
+#16 0x7df17ff84aa4 <unknown>
+#17 0x7df180011a64 __clone
+
+]]></error><system-out><![CDATA[Screenshot is taken: ./Screenshots/2026_04_22_06_44_59.240880_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//div[contains(@class,'visible active')]//label[text() = 'Gr']/..//input"
+]]></system-out></testcase></testsuite>

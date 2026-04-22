@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_save_dictionary.test_saving_task_xlsx
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_save_dictionary.py", line 54, in test_saving_task_xlsx
+    waitForXpath("//div[@class='pushable']//div[contains(text(),'Saving dictionary (with unpublished)')]")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5a6fe80063ea <unknown>
+#1 0x5a6fe7a05455 <unknown>
+#2 0x5a6fe7a58146 <unknown>
+#3 0x5a6fe7a58381 <unknown>
+#4 0x5a6fe7aa3884 <unknown>
+#5 0x5a6fe7aa0a1c <unknown>
+#6 0x5a6fe7a4b78f <unknown>
+#7 0x5a6fe7a4c551 <unknown>
+#8 0x5a6fe7fc9efb <unknown>
+#9 0x5a6fe7fcce9d <unknown>
+#10 0x5a6fe7fb6588 <unknown>
+#11 0x5a6fe7fcda30 <unknown>
+#12 0x5a6fe7f9d000 <unknown>
+#13 0x5a6fe7ff34c8 <unknown>
+#14 0x5a6fe7ff3698 <unknown>
+#15 0x5a6fe8004e2e <unknown>
+#16 0x7a3a99d91aa4 <unknown>
+#17 0x7a3a99e1ea64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 19.743s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_07_19_49.750933_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//div[@class='pushable']//div[contains(text(),'Saving dictionary (with unpublished)')]"

@@ -1,0 +1,20 @@
+F
+======================================================================
+FAIL: test_tools_valency_04.test_create_valency_data_02
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_04.py", line 37, in test_create_valency_data_02
+    assert_equal(text_to_verify, 'Instances (1-25/100):')
+AssertionError: 'Instances (1-25/31):' != 'Instances (1-25/100):'
+- Instances (1-25/31):
+?                 -
++ Instances (1-25/100):
+?                  ++
+
+
+----------------------------------------------------------------------
+Ran 1 test in 20.845s
+
+FAILED (failures=1)

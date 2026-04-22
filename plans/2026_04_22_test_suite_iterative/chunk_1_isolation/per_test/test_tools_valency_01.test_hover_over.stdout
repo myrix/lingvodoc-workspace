@@ -1,0 +1,15 @@
+F
+======================================================================
+FAIL: test_tools_valency_01.test_hover_over
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_01.py", line 48, in test_hover_over
+    assert_equal(len(get_elements("//span[text() = '" + word_01 + "']")), 1, "there should be 1 item")
+AssertionError: 0 != 1 : there should be 1 item
+
+----------------------------------------------------------------------
+Ran 1 test in 4.305s
+
+FAILED (failures=1)

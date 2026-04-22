@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_tools_valency_06.test_sort_by_verbs_02
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_06.py", line 66, in test_sort_by_verbs_02
+    instances1 = waitForXpath("//p[starts-with(., 'Instances (1-')]").text
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5f1b5620f3ea <unknown>
+#1 0x5f1b55c0e455 <unknown>
+#2 0x5f1b55c61146 <unknown>
+#3 0x5f1b55c61381 <unknown>
+#4 0x5f1b55cac884 <unknown>
+#5 0x5f1b55ca9a1c <unknown>
+#6 0x5f1b55c5478f <unknown>
+#7 0x5f1b55c55551 <unknown>
+#8 0x5f1b561d2efb <unknown>
+#9 0x5f1b561d5e9d <unknown>
+#10 0x5f1b561bf588 <unknown>
+#11 0x5f1b561d6a30 <unknown>
+#12 0x5f1b561a6000 <unknown>
+#13 0x5f1b561fc4c8 <unknown>
+#14 0x5f1b561fc698 <unknown>
+#15 0x5f1b5620de2e <unknown>
+#16 0x723f30e21aa4 <unknown>
+#17 0x723f30eaea64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 33.496s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_07_32_32.622775_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/valency
+Failed to find visible xpath: "//p[starts-with(., 'Instances (1-')]"

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="1" failures="0" skip="0"><testcase classname="test_parser_sah" name="test_discard_markup" time="15.173"><error type="selenium.common.exceptions.TimeoutException" message="Message: &#10;Stacktrace:&#10;#0 0x5c87c5d3c3ea &lt;unknown&gt;&#10;#1 0x5c87c573b455 &lt;unknown&gt;&#10;#2 0x5c87c578e146 &lt;unknown&gt;&#10;#3 0x5c87c578e381 &lt;unknown&gt;&#10;#4 0x5c87c57d9884 &lt;unknown&gt;&#10;#5 0x5c87c57d6a1c &lt;unknown&gt;&#10;#6 0x5c87c578178f &lt;unknown&gt;&#10;#7 0x5c87c5782551 &lt;unknown&gt;&#10;#8 0x5c87c5cffefb &lt;unknown&gt;&#10;#9 0x5c87c5d02e9d &lt;unknown&gt;&#10;#10 0x5c87c5cec588 &lt;unknown&gt;&#10;#11 0x5c87c5d03a30 &lt;unknown&gt;&#10;#12 0x5c87c5cd3000 &lt;unknown&gt;&#10;#13 0x5c87c5d294c8 &lt;unknown&gt;&#10;#14 0x5c87c5d29698 &lt;unknown&gt;&#10;#15 0x5c87c5d3ae2e &lt;unknown&gt;&#10;#16 0x7d4ddf15aaa4 &lt;unknown&gt;&#10;#17 0x7d4ddf1e7a64 __clone&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 161, in test_discard_markup
+    click_button_in_dialog("Close")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 298, in click_button_in_dialog
+    wait_visible_click(xpath)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 125, in f_click
+    element = f(*args, **kwargs)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5c87c5d3c3ea <unknown>
+#1 0x5c87c573b455 <unknown>
+#2 0x5c87c578e146 <unknown>
+#3 0x5c87c578e381 <unknown>
+#4 0x5c87c57d9884 <unknown>
+#5 0x5c87c57d6a1c <unknown>
+#6 0x5c87c578178f <unknown>
+#7 0x5c87c5782551 <unknown>
+#8 0x5c87c5cffefb <unknown>
+#9 0x5c87c5d02e9d <unknown>
+#10 0x5c87c5cec588 <unknown>
+#11 0x5c87c5d03a30 <unknown>
+#12 0x5c87c5cd3000 <unknown>
+#13 0x5c87c5d294c8 <unknown>
+#14 0x5c87c5d29698 <unknown>
+#15 0x5c87c5d3ae2e <unknown>
+#16 0x7d4ddf15aaa4 <unknown>
+#17 0x7d4ddf1e7a64 __clone
+
+]]></error><system-out><![CDATA[Screenshot is taken: ./Screenshots/2026_04_22_06_45_19.020996_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find visible xpath: "//div[@class='actions']//button[text() = 'Close']"
+]]></system-out></testcase></testsuite>

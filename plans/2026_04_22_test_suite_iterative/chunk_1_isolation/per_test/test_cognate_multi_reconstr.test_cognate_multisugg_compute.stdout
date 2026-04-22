@@ -1,0 +1,48 @@
+E
+======================================================================
+ERROR: test_cognate_multi_reconstr.test_cognate_multisugg_compute
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_multi_reconstr.py", line 53, in test_cognate_multisugg_compute
+    wait_for_compute_results(3500, COMPUTE_TIMEOUT)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 598, in wait_for_compute_results
+    wait_clickable_click("//button[text() = 'Compute']", timeout_compute)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 125, in f_click
+    element = f(*args, **kwargs)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 136, in wait_clickable
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5f4f182213ea <unknown>
+#1 0x5f4f17c20455 <unknown>
+#2 0x5f4f17c73146 <unknown>
+#3 0x5f4f17c73381 <unknown>
+#4 0x5f4f17cbe884 <unknown>
+#5 0x5f4f17cbba1c <unknown>
+#6 0x5f4f17c6678f <unknown>
+#7 0x5f4f17c67551 <unknown>
+#8 0x5f4f181e4efb <unknown>
+#9 0x5f4f181e7e9d <unknown>
+#10 0x5f4f181d1588 <unknown>
+#11 0x5f4f181e8a30 <unknown>
+#12 0x5f4f181b8000 <unknown>
+#13 0x5f4f1820e4c8 <unknown>
+#14 0x5f4f1820e698 <unknown>
+#15 0x5f4f1821fe2e <unknown>
+#16 0x7379aec67aa4 <unknown>
+#17 0x7379aecf4a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 29.894s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_05_55_36.600497_wait_clickable_chrome.png
+Failed on URL http://localhost:3300/
+Failed to find clickable xpath: "//button[text() = 'Compute']"

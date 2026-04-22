@@ -1,0 +1,44 @@
+E
+======================================================================
+ERROR: test_cognate_performance_01.test_cognate_performance
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_performance_01.py", line 29, in test_cognate_performance
+    waitForXpath("//div[@class = 'header' and text() = 'Grouping tag']", 10)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x63fb64a853ea <unknown>
+#1 0x63fb64484455 <unknown>
+#2 0x63fb644d7146 <unknown>
+#3 0x63fb644d7381 <unknown>
+#4 0x63fb64522884 <unknown>
+#5 0x63fb6451fa1c <unknown>
+#6 0x63fb644ca78f <unknown>
+#7 0x63fb644cb551 <unknown>
+#8 0x63fb64a48efb <unknown>
+#9 0x63fb64a4be9d <unknown>
+#10 0x63fb64a35588 <unknown>
+#11 0x63fb64a4ca30 <unknown>
+#12 0x63fb64a1c000 <unknown>
+#13 0x63fb64a724c8 <unknown>
+#14 0x63fb64a72698 <unknown>
+#15 0x63fb64a83e2e <unknown>
+#16 0x76ed78009aa4 <unknown>
+#17 0x76ed78096a64 __clone
+
+
+----------------------------------------------------------------------
+Ran 1 test in 25.479s
+
+FAILED (errors=1)
+Screenshot is taken: ./Screenshots/2026_04_22_06_05_18.971495_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/dictionary/2639/4200/perspective/2639/4204/edit
+Failed to find visible xpath: "//div[@class = 'header' and text() = 'Grouping tag']"

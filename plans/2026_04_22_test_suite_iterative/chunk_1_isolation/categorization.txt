@@ -1,0 +1,4 @@
+=== CATEGORIZATION ===
+A: 8
+B: 104
+C: 21

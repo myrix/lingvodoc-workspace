@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuite name="nosetests" tests="1" errors="1" failures="0" skip="0"><testcase classname="test_dashboard_create_corpus" name="test_delete_created_corpus" time="10.491"><error type="selenium.common.exceptions.TimeoutException" message="Message: &#10;Stacktrace:&#10;#0 0x628c971913ea &lt;unknown&gt;&#10;#1 0x628c96b90455 &lt;unknown&gt;&#10;#2 0x628c96be3146 &lt;unknown&gt;&#10;#3 0x628c96be3381 &lt;unknown&gt;&#10;#4 0x628c96c2e884 &lt;unknown&gt;&#10;#5 0x628c96c2ba1c &lt;unknown&gt;&#10;#6 0x628c96bd678f &lt;unknown&gt;&#10;#7 0x628c96bd7551 &lt;unknown&gt;&#10;#8 0x628c97154efb &lt;unknown&gt;&#10;#9 0x628c97157e9d &lt;unknown&gt;&#10;#10 0x628c97141588 &lt;unknown&gt;&#10;#11 0x628c97158a30 &lt;unknown&gt;&#10;#12 0x628c97128000 &lt;unknown&gt;&#10;#13 0x628c9717e4c8 &lt;unknown&gt;&#10;#14 0x628c9717e698 &lt;unknown&gt;&#10;#15 0x628c9718fe2e &lt;unknown&gt;&#10;#16 0x7d003e3d0aa4 &lt;unknown&gt;&#10;#17 0x7d003e45da64 __clone&#10;"><![CDATA[Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/case.py", line 59, in testPartExecutor
+    yield
+  File "/usr/lib/python3.10/unittest/case.py", line 591, in run
+    self._callTestMethod(testMethod)
+  File "/usr/lib/python3.10/unittest/case.py", line 549, in _callTestMethod
+    method()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dashboard_create_corpus.py", line 150, in test_delete_created_corpus
+    delete_corpus(corpus_name_01)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 353, in delete_corpus
+    open_corpora()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 347, in open_corpora
+    waitForXpath(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 169, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x628c971913ea <unknown>
+#1 0x628c96b90455 <unknown>
+#2 0x628c96be3146 <unknown>
+#3 0x628c96be3381 <unknown>
+#4 0x628c96c2e884 <unknown>
+#5 0x628c96c2ba1c <unknown>
+#6 0x628c96bd678f <unknown>
+#7 0x628c96bd7551 <unknown>
+#8 0x628c97154efb <unknown>
+#9 0x628c97157e9d <unknown>
+#10 0x628c97141588 <unknown>
+#11 0x628c97158a30 <unknown>
+#12 0x628c97128000 <unknown>
+#13 0x628c9717e4c8 <unknown>
+#14 0x628c9717e698 <unknown>
+#15 0x628c9718fe2e <unknown>
+#16 0x7d003e3d0aa4 <unknown>
+#17 0x7d003e45da64 __clone
+
+]]></error><system-out><![CDATA[Screenshot is taken: ./Screenshots/2026_04_22_06_30_48.333204_waitForXpath_chrome.png
+Failed on URL http://localhost:3300/corpora
+Failed to find visible xpath: "//div[contains(@class, 'active tab lingvo-tab__pane')]/div/div/div[@role = 'list' and count(./div[@role = 'listitem']) > 0]"
+]]></system-out></testcase></testsuite>
