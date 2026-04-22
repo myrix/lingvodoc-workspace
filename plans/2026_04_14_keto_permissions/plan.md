@@ -651,7 +651,7 @@ If a future redesign introduces an intentional behavior difference (e.g., re-ena
 
 ---
 
-## Chunk 7.9: Static site enumeration (draft)
+## Chunk 7.9: Static site enumeration
 
 **Goal:** produce an exhaustive, reviewable catalog of source-code locations that reference legacy permission models and tables. This catalog is the work-list for Chunks 8 and 9.3 (rewrites); gaps here become blind spots there.
 
@@ -678,43 +678,33 @@ Output: structured catalog (`chunk_7_9/catalog.md` summary + `catalog_raw.txt` r
 
 ### Phase 7.9b — DB-level static discovery
 
-On a **throwaway DB clone** (fresh `/tmp/lingvodoc-keto-7-9-clone` — see [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md) for the template; must not disturb the existing stable-stack clone):
+On a **throwaway DB clone** (separate DB on the shared Postgres, `lingvodoc_keto_7_9b`, populated via `pg_dump lingvodoc | psql lingvodoc_keto_7_9b`; must not disturb the shared `lingvodoc` DB used by pserve + iterative tests):
 
-1. Rename legacy tables:
+1. Rename legacy tables + capture Postgres dependency output:
    ```sql
+   -- Pre-rename: enumerate FKs, views, and triggers referencing the 4 tables
+   -- Then perform:
    ALTER TABLE basegroup RENAME TO basegroup_OLD_PRE_KETO;
    ALTER TABLE "group"   RENAME TO group_OLD_PRE_KETO;
    ALTER TABLE user_to_group_association         RENAME TO user_to_group_association_OLD_PRE_KETO;
    ALTER TABLE organization_to_group_association RENAME TO organization_to_group_association_OLD_PRE_KETO;
    ```
 
-   **Rename, don't drop**: reversible via inverse `ALTER`, zero data loss, multi-day discovery is safe. Postgres's own error output for each RENAME lists DB-side dependents (foreign keys, views, triggers) — this is free signal.
+   **Rename, don't drop**: reversible via inverse `ALTER`, zero data loss, multi-day discovery is safe. Postgres RENAME preserves FK/view/trigger dependencies (they move along with the renamed table) but the pre-rename enumeration of dependencies IS the valuable signal — it shows what other DB objects refer to these 4 tables.
 
-2. Run ORM smoke (app startup + a brief test-suite run) against the renamed DB. Execute-time failures name the call sites via `psycopg2.errors.UndefinedTable: relation "basegroup" does not exist`.
+2. `rg` for raw SQL table-name references in backend code (scope: `FROM basegroup`, `INTO basegroup`, `UPDATE basegroup`, same for other 3 tables, careful about English word "group" via SQL context gates).
 
-3. `rg -n '\b(basegroup|user_to_group_association|organization_to_group_association)\b' lingvodoc/ --include='*.py' --type py` — a grep backstop for raw SQL strings, careful about the English word "group" (scope to SQL contexts: `FROM`, `INTO`, `UPDATE`, etc.).
+3. **Optional: ORM smoke** — start a pserve against the renamed DB, run a brief test-suite fragment. Execute-time failures name call sites via `psycopg2.errors.UndefinedTable`. **Deferred in practice** since Chunk 9.5 runtime poisoning subsumes it (exercises code paths dynamically); the grep + dependency-audit deliverables are the unique 7.9b value.
 
-Output: list of file:line references from SQL-layer signal (table names in strings, ORM reflection paths, FK-dependent DB objects).
+Output: `chunk_7_9/catalog.md` Phase 7.9b section with DB-dependency listing + raw SQL grep results.
 
 ### Phase 7.9c — merge
 
-Union the 7.9a and 7.9b outputs into `chunk_7_9_catalog.md` under the plan dir. Structure:
+Union 7.9a (Python grep catalog) + 7.9b (DB-layer findings) into `chunk_7_9/catalog.md`. If 7.9b surfaces references not in 7.9a's catalog, fold them into the per-category tables. If zero new findings, amend the catalog's "Limitations" section noting 7.9b validated no additional sites exist at the DB layer.
 
-```markdown
-## Catalog (generated YYYY-MM-DD)
+### Phase 7.9c — merge (structure reference)
 
-### By file
-- lingvodoc/schema/gql_dictionary.py:746 — `for user in group.users` (Python/static)
-- lingvodoc/schema/gql_dictionary.py:748 — `for org in group.organizations` (Python/static)
-- ...
-
-### By category
-- Enumeration reads (resolve_roles family): N sites
-- Grant writes (.users.append): N sites
-- Revocations (.users.remove): N sites
-- Admin mutations (CreateBasegroup, AddUserToBasegroup): N sites
-- Raw SQL strings: N sites
-```
+Union the 7.9a and 7.9b outputs into `chunk_7_9/catalog.md` under the plan dir. The existing catalog.md v3 already has the structure; 7.9b findings get appended as a dedicated section.
 
 ### Script exclusion filter
 
@@ -736,14 +726,22 @@ The exclusion list lives in a small file `chunk_7_9_exclusions.txt` next to the 
 
 None landing in main. Branch and DB clone are scoped artifacts.
 
+### Current status (2026-04-24)
+
+- **Phase 7.9a**: done. v3 catalog landed (commits `f3ba1fe` + `a85b26b` + `7e0c88f`). ~47 propagative symbols, ~600+ raw site:line references, recursive closure through Round 3.
+- **Phase 7.9b**: in flight (2026-04-24, background task `b1pmt1en0`). Throwaway `lingvodoc_keto_7_9b` DB; rename + grep + dependency-audit script. No ORM smoke (subsumed by Chunk 9.5 runtime poisoning).
+- **Phase 7.9c**: pending 7.9b completion. Merge findings into `chunk_7_9/catalog.md` — either fold new sites into per-category tables, or annotate "no new findings" with 7.9b as validation.
+
 ### Acceptance
 
-- Catalog exists and is non-empty.
-- Catalog sites grouped by category (enumeration read, grant write, revocation, admin mutation, raw SQL, other).
-- Each category's counts match expected rough scale (grants ~40 sites per Chunk 8's existing inventory; enumeration reads unknown until catalog produced but expected in the 10–20 range based on `resolve_roles` family).
-- Spot-check: the sites catalog includes the gql_dictionary.py `resolve_roles` family and the views/v2/merge.py role-copy sites.
-- 7.9b reports DB-side dependents cleanly (any foreign keys or views that reference legacy tables are named).
-- 7.9 catalog referenced from Chunk 8 and Chunk 9.3 as the work-list.
+- v3 catalog exists and is non-empty (done).
+- Sites grouped by category (done).
+- Category counts within expected rough scale (done — grants ~40, enumeration reads ~20, admin mutations 8).
+- Spot-check includes gql_dictionary.py `resolve_roles` family + views/v2/merge.py role-copy sites (done).
+- 7.9b reports DB-side dependents cleanly (pending — in flight).
+- 7.9 catalog referenced from Chunk 8 and Chunk 9.3 as the work-list (done — referenced in plan.md Chunk 8 + 9.3 sections).
+
+**Not yet ✅ marked** — pending 7.9b completion + 7.9c merge + acceptance.md entry. Per plan convention, ✅ only after the acceptance bar is fully exercised and the verification record exists.
 
 ---
 

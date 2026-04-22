@@ -1088,3 +1088,70 @@ Full file-by-file impact + the dual-format handshake documented in `chunk_9_3_ap
 - Migration timeline pressure requiring minimum-surface-change shipping — B is faster-to-ship but leaves the detour debt.
 
 None of these apply as of 2026-04-24.
+
+## Chunk 7.9b — do now vs defer
+
+### Context
+
+The v3 catalog (commits `f3ba1fe` + `a85b26b` + `7e0c88f`) landed as the Phase 7.9a deliverable. At that time I recommended **deferring Phase 7.9b** in the catalog's own "Limitations" section with reasoning:
+
+- The 1 known raw SQL site (`views/v2/sync.py:276`) was already in Chunk 8's inventory — grep caught the specific site.
+- SQLAlchemy reflection-based `Table(autoload_with=...)` patterns are not used in this codebase (verified).
+- Any remaining DB-layer references would surface during Chunk 9.5 runtime poisoning or Chunk 7.5 pre-prod parity sweeps.
+
+### User reconsideration 2026-04-24
+
+User asked "if it can give us any amount of additional useful info and we can do it now, why not do it?" and asked me to remind them of the deferral context and reconsider.
+
+### Alternatives
+
+**A. Defer 7.9b indefinitely** (original decision, superseded).
+- Pros: saves ~30-60 min of work + DB clone setup. Downstream Chunks (9.5, 7.5) catch most residual.
+- Cons: gives up modest additional signal (DB-side dependents, unusual SQL-string shapes). Doesn't validate that the grep catalog is exhaustive at the DB layer.
+- Verdict: acceptable baseline but not optimal.
+
+**B. Do 7.9b now, parallel to ongoing iterative test baseline** (selected 2026-04-24).
+- Pros:
+  - Postgres RENAME's dependency-enumeration output is signal grep CANNOT produce — lists all FK constraints, views, triggers referencing the 4 legacy tables. This is net-new info regardless of what's in application code.
+  - Adds one more defense layer on top of grep + 9.5 + 7.5. Cheap insurance.
+  - Validates the grep catalog's implicit claim "these are all the references at the DB layer too."
+  - If no new findings: catalog strengthens with a documented "7.9b validated zero DB-layer residual" note.
+  - If new findings: they get caught now rather than during cutover smoke (cheaper location to catch them).
+- Cons:
+  - ~30-60 min setup (dump + restore; DB clone isolation to avoid disturbing iterative baseline).
+  - Slightly complicates the Phase 7.9c merge step (another output to integrate).
+  - ORM smoke step originally in the plan is skipped — Chunk 9.5 subsumes it (running-tests-with-poisoned-models is strictly more thorough than starting-pserve-against-renamed-DB).
+- Verdict: low cost, positive EV on additional signal. Do it.
+
+**C. Do full 7.9b including ORM smoke and pserve startup** (rejected).
+- Pros: maximum thoroughness.
+- Cons: pserve-startup smoke adds setup complexity (custom .ini, background pserve lifecycle) for signal that Chunk 9.5 catches more completely via poisoned models running through the actual test suite. Diminishing returns.
+- Verdict: not worth the setup overhead; defer ORM smoke to 9.5.
+
+### Decision
+
+**Selected: Alternative B**. Phase 7.9b runs now in background:
+- Dedicated throwaway DB (`lingvodoc_keto_7_9b`), fully isolated from the shared `lingvodoc` DB used by iterative tests + pserve.
+- Three operations: dump+restore, rename tables + pre-rename dependency enumeration, grep raw SQL strings.
+- No pserve / ORM smoke (deferred to Chunk 9.5).
+- Output: `/tmp/keto-7-9b/` with progress.log, rename.log, raw_sql_grep.txt, dump_restore.log.
+- Cleanup: `DROP DATABASE lingvodoc_keto_7_9b` after 7.9c merge is done.
+
+### Why this doesn't violate earlier deferral reasoning
+
+The deferral reasoning was "lower priority," not "zero value." The priority ordering made sense when Keto execution was unstarted and 7.9a was the load-bearing gate. Now that Chunk 8 execution has started (commits `537c9b39`, `8bf19518`, `2b9815eb`), 7.9b's modest additional signal is worth obtaining before later chunks commit further downstream — if DB-layer dependents exist that would break Chunk 12's alembic drop migration, we'd rather know now than during Chunk 12 execution.
+
+### Acceptance criterion for 7.9b
+
+- Background script finishes cleanly (exit 0).
+- Pre-rename enumeration shows any FK / view / trigger dependents of the 4 legacy tables.
+- Raw SQL grep produces a file:line list (expected: near-zero since the 1 known site is in Chunk 8 inventory).
+- Findings folded into `chunk_7_9/catalog.md` as a dedicated section (zero new findings → annotated validation; non-zero → amended per-category tables).
+- DB clone dropped after merge.
+
+### Reconsideration triggers
+
+Would revisit 7.9b's scope if:
+- Chunk 9.5 surfaces dynamic-dispatch sites suggesting grep missed patterns 7.9b could have caught (would argue for ORM smoke addition).
+- Chunk 12 alembic migration fails on unknown DB dependents (would argue for rerunning dependency-enumeration with broader scope).
+- Additional legacy tables identified beyond the 4 initial ones (extends 7.9b scope).
