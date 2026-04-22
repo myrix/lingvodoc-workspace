@@ -564,7 +564,7 @@ Tested in a Python REPL inside the running container with the dev DB seeded and 
 
 ---
 
-## Chunk 7.5: Pre-rollout parity sweeps (draft)
+## Chunk 7.5: Pre-rollout parity sweeps
 
 **Goal:** strong pre-production correctness assurance for `check_keto()` vs `check_direct()`. Designed to land BEFORE the deployment plan that does production rollout (which is a future, separate plan), and run NOW against current data + later against the latest production-data snapshot before the actual rollout decision.
 
@@ -747,7 +747,7 @@ None landing in main. Branch and DB clone are scoped artifacts.
 
 ---
 
-## Chunk 8: Grant-write refactor + dead code removal (draft)
+## Chunk 8: Grant-write refactor + dead code removal
 
 **Pure SQL-path refactor.** No Keto involvement — Chunk 9 adds that on top as a separate, reviewable change. Goal: consolidate ~50 scattered grant-write sites into a small family of designated helpers so Chunk 9 has one place to add Keto writes.
 
@@ -871,7 +871,7 @@ Total: 11 files modified, 1 added.
 
 ---
 
-## Chunk 9: Keto write-through on grant helpers (draft)
+## Chunk 9: Keto write-through on grant helpers
 
 Mechanical follow-on to Chunk 8. Add eager synchronous Keto tuple writes inside each of the 5 grant helpers introduced by Chunk 8. No call-site changes — only the helpers' bodies gain Keto mirroring.
 
@@ -971,7 +971,7 @@ Full reasoning (alternatives: queued before-commit hook, transactional outbox, c
 
 ---
 
-## Chunk 9.3: Enumeration-reads refactor + role catalog decision (draft)
+## Chunk 9.3: Enumeration-reads refactor + role catalog decision
 
 **Goal:** rewrite all **permission enumeration read** sites (as opposed to check sites handled in Chunks 7+10 and grant-write sites in Chunks 8+9) to use Keto's `/relation-tuples` API instead of walking legacy ORM relationships (`group.users`, `user.groups`, `org.groups`, direct `dbGroup` / `dbBaseGroup` queries).
 
@@ -1069,7 +1069,7 @@ Per 7.9 catalog enumeration-reads category. Expected: ~8-12 files across `schema
 
 ---
 
-## Chunk 9.5: Runtime poisoning verification (draft)
+## Chunk 9.5: Runtime poisoning verification
 
 **Goal:** catch references that Chunk 7.9's static discovery + Chunks 8/9/9.3's rewrites together missed. Specifically: dynamic dispatch (`getattr`), reflection, late-bound queries (`DBSession.query(cls_var)`), test-coverage blind spots for code paths that are exercised but don't match static patterns.
 
@@ -1138,7 +1138,7 @@ Use poisoning as the primary technique (harder to ignore); use instrumentation a
 
 ---
 
-## Chunk 10: Cutover (draft)
+## Chunk 10: Cutover
 
 Small atomic change — the prep was the hard part. Once Chunks 6, 7, 8, 9 are all in place and Keto is populated via `migrate_to_keto.py --reset` (run against the target DB), flip the 3 `check_direct()` call sites to `check_keto()`.
 
@@ -1239,7 +1239,7 @@ Permissions live in Keto. SQL `user_to_group_association` and friends are not co
 
 ---
 
-## Chunk 11: Shadow mode + reconciliation script (draft)
+## Chunk 11: Shadow mode + reconciliation script
 
 Two related responsibilities bundled because they share the same Keto-tuple-iteration plumbing and the same operational concern (Keto-vs-DB drift detection).
 
@@ -1333,7 +1333,7 @@ For each namespace in [`namespaces.ts`]:
 
 ---
 
-## Chunk 12: Backup setup (post-cutover) (draft)
+## Chunk 12: Backup setup (post-cutover)
 
 Operationalise the backup strategy locked in earlier (see "Locked-in decisions" → "Backup strategy"). Separate `pg_dump` of the Keto Postgres database added to the existing main-DB dump cron, restore procedure documented end-to-end with reconciliation as a step.
 
