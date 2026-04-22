@@ -133,6 +133,10 @@ After this, the password `G59TVXu2unvbtg` works for:
 - DB seeding from `data/*.sql.xz` happens in `99-lingvodoc.sh` on first start (sentinel-gated; `rm` the sentinel inside `/var/lib/postgresql/data/.lingvodoc_seeded` and restart to re-seed).
 - The venv setup, deps install, and alembic upgrade are **not yet** automated in container init — run them manually after first attach. (Future work: a `40-lingvodoc-venv.sh` recipe that idempotently provisions the venv and runs alembic.)
 
+## Running a second isolated stack
+
+For parallel development, perf experiments, or long test investigations alongside the main stack, see [reference/parallel_stack_isolation.md](parallel_stack_isolation.md). It covers what to isolate (Redis db, `/tmp/` storage path, storage prefix port, optionally separate worktrees for source) and what's safe to share (Postgres, Keto, Apertium, dedoc, MinIO temp).
+
 ## Holes / open items
 
 - No automated venv/deps init recipe yet (see above).
