@@ -191,24 +191,93 @@ All edits land in the stable worktree source first (`/tmp/lingvodoc-stable/...`)
 
 ---
 
-## Chunk 6: Teardown + integration (draft)
+## Chunk 6: Language-tree N+1 collapse (draft)
 
-**Goal:** land the fix permanently; tear down the parallel stack; update the revival plan's Baseline 4 entry to note the resolution.
+**Goal:** eliminate the ~4000-query language-traversal burst identified in Chunk 5's residual investigation — the second of two cascade-class N+1 bugs surfaced by the stability work. See [acceptance.md §Residual investigation](acceptance.md) for the pyramid.log evidence and [rationale.md §Hard scope boundary after Chunk 6](rationale.md) for why this is the last in-scope fix and what we're NOT doing.
 
-### Steps
+**Root cause** (recap, full detail in the investigation notes):
 
-1. Merge validated `config.py` changes into the test repo's main working tree.
-2. Run ONE full baseline against the main stack (`:6543` + `:3200`) for confirmation: numbers in the stable 220-245 band, `MaxRetryError` count < 5.
-3. `git worktree remove /tmp/lingvodoc-stable`; kill the stable-venv pserve and port 3300 frontend.
-4. Optionally delete `~/.local/lingvodoc-stable-venv/` if it's no longer useful. Keep if a second stack is still handy for other purposes.
-5. Update [../2026_04_20_test_suite_revival/acceptance.md](../2026_04_20_test_suite_revival/acceptance.md) §Baseline 4 §Optional future work with a note pointing here: "resolved; see plans/2026_04_21_test_stability/".
-6. Archive the confirmation run as `baselines/post-stability-fix-results.xml` under the revival plan dir (that's where all baselines live).
+`Language.resolve_tree()` at `gql_language.py:411-420` walks up the parent chain with `iteritem.parent` attribute-access in a Python loop — each access is a SQLAlchemy lazy-load SELECT. For many languages resolved in one GraphQL request with a cold identity-map cache, this becomes M × avg_depth queries (observed: ~4000 in a 4-5s burst). A disabled CTE path above (`if False:`, lines 325-404) was rejected as slower for many-language queries due to the same cache argument; the correct fix is neither path in isolation but **upfront batch preload at the point where many dictionaries are returned**.
+
+### Approach
+
+Preload all ancestor languages in one recursive CTE, in `Query.resolve_dictionaries` (`query.py:2145`) and `Language.resolve_dictionaries` (`gql_language.py:147`), AFTER the dbdicts list is gathered but BEFORE return. Populate SQLAlchemy's identity map via `DBSession.query(dbLanguage).from_statement(cte.select()).all()`. Downstream `Language.resolve_tree` `.parent` walks then hit the identity map with no SQL.
+
+**Gated by GraphQL AST inspection.** Follow the pattern used by `Language_Resolver` (`gql_language.py:1474`) — walk `info.field_asts`, inspect the requested subfields of each returned Dictionary, and trigger preload only if the query asks for `language { tree }` or `language { parent }` (anything that forces ancestor resolution). Other queries pay zero overhead. The codebase already has this idiom, and this makes the fix self-limiting — no cost when tree/parent isn't requested.
+
+### Distinct-ancestor-set CTE shape
+
+```python
+parent_ids = {(d.parent_client_id, d.parent_object_id)
+              for d in dbdicts if d.parent_client_id is not None}
+if not parent_ids:
+    return dictionaries_list
+
+ancestor_cte = (
+    DBSession
+        .query(dbLanguage)
+        .filter(tuple_(dbLanguage.client_id, dbLanguage.object_id)
+                .in_(list(parent_ids)))
+        .cte(recursive=True))
+ancestor_cte = ancestor_cte.union(
+    DBSession
+        .query(dbLanguage)
+        .filter(
+            dbLanguage.client_id == ancestor_cte.c.parent_client_id,
+            dbLanguage.object_id == ancestor_cte.c.parent_object_id))
+# Materializing populates identity map; return value discarded.
+DBSession.query(dbLanguage).from_statement(ancestor_cte.select()).all()
+```
+
+(Exact SQLAlchemy syntax verified against the shape at `gql_language.py:351` which already does this; may need small adjustments.)
+
+### Smoke test
+
+Mirrors Chunk 5's smoke-test discipline. Before/after comparison on a known perspective/language-set, asserting:
+1. Tree-resolution returns the same Language ancestors for each test language, in the same order.
+2. Backend pyramid.log shows "~1 recursive CTE query, zero single-row `SELECT language WHERE object_id AND client_id` lookups" replacing the prior ~4000-query burst.
+
+Results recorded in acceptance.md; script committed alongside if clean.
+
+### Out of scope for Chunk 6 — see [rationale.md §Hard scope boundary](rationale.md)
+
+- `Dictionary_Resolver` class refactor (symmetric with Language_Resolver). Future work.
+- Full DataLoader infrastructure. Future work.
+- `Language.resolve_dictionaries` (`gql_language.py:268`) nested language-tree patterns inside resolve_language_tree. If the same preload applies cleanly, touch it; otherwise note + defer.
+- Anything else surfaced during implementation. **HARD STOP. See scope-boundary section of rationale.md.**
 
 ### Acceptance
 
-- `lingvodoc-tests/frontend/config/config.py` in main branch has the fix.
-- Confirmation baseline XML archived; numbers documented in this plan's acceptance.md and cross-referenced from revival acceptance.md.
-- Parallel stack torn down; no stale processes on `:6643` or `:3300`.
+- After subset run (same glob as Chunk 5's validation, positions 0-19): `SELECT language` query count in pyramid.log during cascade-window test drops from ~4000 to <100.
+- No `setup_module FAILED` banner in stdout for positions 18-19 under the 15s login timeout.
+- Smoke test equivalence-before-after recorded in acceptance.md.
+- Commits: one in `lingvodoc` keto (the preload + AST inspection), referenced back here.
+
+---
+
+## Chunk 7: Final confirmation baseline + handoff to iterative plan (draft)
+
+**Goal:** record the post-fix confirmation baseline and hand the stable stack off to the iterative-improvement plan. **No teardown** — the stable stack (worktree + stable-venv + pserve :6643 + npm :3300) stays up as the testing harness for [plans/2026_04_22_test_suite_iterative/](../2026_04_22_test_suite_iterative/) where it'll be the isolated playground for the categorize-fix loop. See [rationale.md §Why we're not tearing down the stable stack](rationale.md).
+
+### Steps
+
+1. Run ONE full baseline against the **stable stack** (`:6643` + `:3300`, with Chunk 5 + 6 fixes) for confirmation: expect 220-245+ passes, `MaxRetryError` count 0, setup_module-timeout count 0.
+2. Archive the confirmation xunit under `plans/2026_04_20_test_suite_revival/baselines/post-stability-fix-results.xml` (baselines all live in one place for cross-comparability).
+3. Cross-reference the result from [../2026_04_20_test_suite_revival/acceptance.md](../2026_04_20_test_suite_revival/acceptance.md) §Baseline 4 §Optional future work: "resolved; see plans/2026_04_21_test_stability/".
+4. Record post-baseline state + handoff note in this plan's acceptance.md.
+5. Mark plan ✅; create [plans/2026_04_22_test_suite_iterative/](../2026_04_22_test_suite_iterative/) directory with its own plan + rationale stubs for the next workstream to build on.
+
+Explicitly NOT doing:
+- `git worktree remove /tmp/lingvodoc-stable` — worktree stays for iterative plan.
+- Killing `~/.local/lingvodoc-stable-venv/` pserve on :6643 — stays up.
+- Killing frontend on :3300 — stays up.
+- Any merging between keto-branch committed fixes and stable worktree (stable worktree stays at `5c2630c0` with edits replicated from what's now committed to keto; for iterative plan it may be advanced to latest keto tip so the worktree's pserve serves committed code).
+
+### Acceptance
+
+- Confirmation baseline xunit archived; numbers + delta vs revival Baseline 3/4 documented in this plan's acceptance.md.
+- Revival plan's Baseline 4 entry cross-references this plan's resolution.
+- Iterative-improvement plan dir created with plan.md/rationale.md stubs; handoff points explicitly named (stable stack at :6643/:3300, reproducer is full-suite loop on stable stack, baseline-for-comparison is `post-stability-fix-results.xml`).
 
 ---
 

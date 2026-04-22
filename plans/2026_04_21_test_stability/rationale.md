@@ -134,6 +134,47 @@ The N+1 fix's correctness proof is the ad-hoc smoke test documented in acceptanc
 
 For the current fix, the inline smoke test is enough to prove correctness; the subset re-run proves it holds end-to-end. If someone later decides to rebuild backend unit tests, the smoke snippet in acceptance.md is a reasonable seed for a regression test.
 
+## Why we're not tearing down the stable stack
+
+Original plan.md Chunk 6 (now Chunk 7) said "teardown the parallel stack" as the final step. User note 2026-04-22 course-corrected: the stable stack is valuable as the isolated testing harness for the planned iterative-improvement plan. Tearing it down at Chunk 7's end would just mean re-standing-it-up for the iterative plan's Chunk 1, wasting time + venv-rebuild churn.
+
+So Chunk 7 is explicitly NOT teardown. It's: final baseline + cross-reference + handoff. The stable stack (worktree at `/tmp/lingvodoc-stable` detached at `5c2630c0`, stable venv, pserve on :6643, second npm dev server on :3300) stays running. The iterative plan picks it up as-is.
+
+Two small caveats for the handoff:
+- The stable worktree diverges from keto tip after Chunks 5 + 6 land their commits on keto — the edits were applied in the worktree for isolated testing. Simpler: advance the worktree to new keto tip via `git -C /tmp/lingvodoc-stable fetch && git checkout <new-keto-tip>`, then restart the stable pserve so setup.py develop serves committed code. Done in the handoff step.
+- Long-running stable pserve accumulates pyramid.log rotation (2GB cap per our Chunk 5 adjustment). If the iterative plan needs a FRESH log for an investigation, rotate via kill-and-restart; otherwise the existing rolling log covers it.
+
+## Hard scope boundary after Chunk 6
+
+**Commitment recorded 2026-04-22.** The language-tree N+1 fix (Chunk 6) is the LAST in-scope backend optimization in this stability plan. After it, Chunk 7 is strictly teardown + confirmation baseline. No more "while we're here" additions.
+
+### Why this boundary
+
+1. **Conceptual closure.** The stability investigation surfaced two concrete N+1 bugs of the same class (parserresult, then language-tree). Landing both is a clean narrative: "the cascade mechanism was driven by backend queries queuing behind per-row loops; both instances found in this investigation are fixed." A third or fourth would shift the plan from "fix the cascade" to "optimize the backend," which is a different program with different discipline.
+2. **Diminishing reliability of repro.** Chunk 3's deterministic reproducer (subset positions 0-19) was tuned specifically to force the original cascade. After the language-tree fix, we'll be past the original cascade's symptoms — any further "opportunistic" optimizations would rely on secondary pyramid.log evidence from increasingly synthetic workloads. That's a slippery slope toward chasing noise.
+3. **Plan velocity debt.** Chunk 5 landed in hours. Chunk 6 is similarly scoped. If we allow Chunk 6 to expand into Chunk 6a, 6b, 6c, the plan's closure time blows out, the stable worktree occupies disk + resources longer, the parallel Keto work stream's "no backend source edits during investigation" gate extends unnecessarily.
+4. **Iterative-improvement plan exists for exactly this.** [plans/2026_04_22_test_suite_iterative/](../2026_04_22_test_suite_iterative/) (to be created after this plan's Chunk 7) is the designated home for further backend fixes, isolation-runner categorization, UI-drift repairs, and anything else that improves the measuring stick. Dumping extra work into this plan instead of the iterative plan would retroactively blur both plans' goals.
+
+### What "out of scope" means concretely
+
+**Not touching in Chunk 6** (even if it would be convenient while we're in the same file):
+
+- The `Dictionary_Resolver` class refactor (symmetric with `Language_Resolver`). The current fix uses manual AST inspection at two call sites — slightly more verbose than having a Dictionary_Resolver would be, but isolates the change and preserves the existing resolver shape. Full refactor lands in the iterative plan if it pays off.
+- Full DataLoader infrastructure. Would give generic batching for all similar N+1s but is significant new architecture; iterative plan.
+- Other N+1s that may surface in pyramid.log during Chunk 6 smoke testing. If we notice them, they go in the iterative plan's backlog, not this plan.
+- Any optimization of `Language.resolve_tree` or the `if False:` CTE path — the preload at `resolve_dictionaries` level makes the existing iteration efficient (cache hits), so the downstream code stays untouched.
+- Enabling the sibling N+1 collapse at `query.py:8705` (already noted as deferred in Chunk 5 rationale).
+
+### Self-citation instructions if scope drifts
+
+If this scope boundary gets challenged in future turns ("while we're here, could we also fix Y?"), I should:
+
+1. Cite this section explicitly by link and quote the relevant rationale point.
+2. Note the iterative-improvement plan as the proper home for Y.
+3. Ask the user to confirm an explicit scope-change decision before acting — this boundary isn't user-overridable by ambient pressure, only by an explicit "yes, expand the scope" that we then re-justify.
+
+User 2026-04-22 quote for grounding: *"let's hard commit to this specific fix being the last in the plan, and if I would waver in this later, please remind me why we hard committed, with all the reasoning, need to contain the scope."*
+
 ## Stop criterion
 
 Pursue this plan to Chunk 4's acceptance bar (cascade rate ≤ 10% of Chunk 3 baseline, full-suite `MaxRetryError` < 5). If after landing a plausible fix the cascade rate is only marginally reduced (e.g., 50% → 40%) and no further hypothesis is well-supported by the Chunk 2 logs, **stop and document the residual as "best-effort; noise floor is what it is"**. The revival plan's ±25 tolerance on Keto Chunk 11 already handles that case; we don't need chromedriver perfection, just a demonstrable improvement.
