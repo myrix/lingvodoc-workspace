@@ -21,7 +21,25 @@ Migrating from a custom ReBAC-like permission system (BaseGroup/Group/user_to_gr
   - [merge.py:499](../../lingvodoc/lingvodoc/views/v2/merge.py#L499) (`create` on `lexical_entries_and_entities`)
   - [merge.py:502](../../lingvodoc/lingvodoc/views/v2/merge.py#L502) (`delete` on `lexical_entries_and_entities`)
 - **Migrate:** all basegroup permission data — 33 basegroup rows, ~197k group rows, ~440k user_to_group_association rows.
-- **Not touched:** `check()`, `groupfinder()`, anything outside `check_direct` call sites.
+- **Replace (enumeration reads):** all code sites that READ permissions via legacy models (`.users`, `.groups`, `dbGroup`, `dbBaseGroup`, etc.) must switch to Keto-backed reads. Sites catalogued by Chunk 7.9; rewrites happen in Chunk 9.3.
+- **Not touched:** `check()`, `groupfinder()`, anything outside `check_direct` call sites (for checks) and outside the 7.9 catalog (for enumeration reads).
+
+## Script scope (global across chunks)
+
+**Excluded from Keto-awareness work entirely** — these scripts do not need rewrites, must be filtered out of 7.9 / 9.5 discovery sweeps via path filter:
+
+- `lingvodoc/scripts/migrate/` — legacy 2→3 migration; one-off; never re-run.
+- `lingvodoc/scripts/restore_entities_fields/` — one-off restore utility.
+- `lingvodoc/scripts/migrate_to_keto.py` — the Keto-population script itself; by design reads legacy models.
+- Any new Keto-era scripts added during Chunks 6–12 (enumerate explicitly as added).
+
+**IN scope (not excluded, deserve attention):**
+
+- `lingvodoc/scripts/initializedb.py` — runs on every fresh DB provisioning; seeds admin user + admin's legacy basegroups. Disposition handled in Chunk 12 per option (d) — see [rationale.md §"initializedb.py disposition"](rationale.md).
+- `lingvodoc/scripts/convert_five_tiers.py` — conversion utility; not one-shot in the sense of irrelevance.
+- `lingvodoc/scripts/dictionary_dialeqt_converter.py` — similar.
+
+**Rule:** anything under `lingvodoc/scripts/` NOT on the excluded list is in scope. Excluded list lives here (auditable in review), not only in tooling filters.
 
 ---
 
@@ -550,11 +568,22 @@ Tested in a Python REPL inside the running container with the dev DB seeded and 
 
 ### Procedures
 
-Six independent verification procedures, each with its own self-test and acceptance bar. Run-time-bounded so each can be invoked for "as long as we have." Implemented as scripts under `lingvodoc/scripts/keto_verify/`.
+Eight independent verification procedures (six check-parity + two list-parity), each with its own self-test and acceptance bar. Run-time-bounded so each can be invoked for "as long as we have." Implemented as scripts under `lingvodoc/scripts/keto_verify/`.
+
+**Symmetric check-parity + list-parity**: check- and list-parity have symmetric broad scope. Per [rationale.md §"D5 — list-parity symmetric with cross-verification"](rationale.md), they are not mathematically redundant:
+- Check uses Keto's `/check` API + our `check_direct` code path.
+- List uses Keto's `/relation-tuples` API + our legacy-ORM enumeration code path.
+- Different code paths on BOTH sides. A bug on either side (Keto cache incoherence between check and list APIs, OR asymmetry in our helpers) surfaces only under cross-verification.
+
+**Cross-verification mandate**: at least 30% of tuples exercised in procedure A (check-parity) MUST also be exercised in procedure C (list-parity) on the same (user, object) or (user, namespace) scope. Same underlying data, two API paths, two code paths — any disagreement is a load-bearing finding.
 
 **A. Exhaustive grant-row sweep + self-test.** Iterate every `(user_id, basegroup, subject, subject_id)` grant in SQL via `user_to_group_association`/`group_to_basegroup_association`. For each, assert `check_keto(user, action, subject, subject_id) == True` for the action implied by the basegroup. **Self-test before the real sweep**: deliberately introduce a known mismatch (e.g., synthetic Keto tuple removed for one hand-picked grant) and confirm the tool catches it; if self-test passes, trust the tool's output for the real sweep. Catches migration encoding bugs on positive cases.
 
 **B. Random no-grant matrix sweep.** Sample N perspectives × M users × all actions. For each combination NOT covered by an SQL grant row, assert `check_keto(...) == check_direct(...) == False`. Random sampling — runtime-bounded (`--samples=N` arg). Catches false positives in `check_keto()` (returning True where it shouldn't).
+
+**C. Object-level list-parity sweep.** For each sampled object (perspective, dictionary, organization, ... — across all 15 resource namespaces): `list_keto(namespace, object)` returns relation tuples via Keto's `/relation-tuples` API; `list_direct(namespace, object)` walks the legacy ORM (`Group` filter by subject + users). Assert `set(keto_tuples) == set(direct_tuples)` grouped by `{subject_id → [relations]}`. Sample breadth: same population scope as A (broad across all namespaces). Cross-verification targets: at least 30% overlap with A's sampled tuples. Runtime-bounded (`--samples=N` or `--duration=Ns`). Catches: missed enumeration rewrites (Chunk 9.3), Keto cache incoherence between check and list APIs, asymmetric drift in our helpers that only shows on enumeration paths.
+
+**D. Per-user list-parity sweep.** For each sampled user: `list_permissions_of_user_keto(user_id)` vs a legacy-ORM equivalent that walks `user_to_group_association` → `Group` → `BaseGroup`. Assert same `{namespace → object → [relations]}` structure. Smaller sample than C (users << objects); covers the "all my permissions" UX path (e.g., admin user lookup, user profile permission view).
 
 **E. Semantic edge-case assertions.** Small dedicated test script (~10-20 assertions) that hits documented quirks with explicit expected outcomes:
 - Anonymous user + Published perspective → allow.
@@ -587,6 +616,8 @@ If a future redesign introduces an intentional behavior difference (e.g., re-ena
 
 - `lingvodoc/lingvodoc/scripts/keto_verify/exhaustive_grant_sweep.py` (procedure A)
 - `lingvodoc/lingvodoc/scripts/keto_verify/no_grant_matrix.py` (procedure B)
+- `lingvodoc/lingvodoc/scripts/keto_verify/object_list_parity.py` (procedure C)
+- `lingvodoc/lingvodoc/scripts/keto_verify/user_list_parity.py` (procedure D)
 - `lingvodoc/lingvodoc/scripts/keto_verify/semantic_edge_cases.py` (procedure E)
 - `lingvodoc/lingvodoc/scripts/keto_verify/property_fuzz.py` (procedure F)
 - `lingvodoc/lingvodoc/scripts/keto_verify/write_path_check.py` (procedure G)
@@ -595,10 +626,13 @@ If a future redesign introduces an intentional behavior difference (e.g., re-ena
 
 ### Acceptance
 
-- All six procedures runnable + self-test passes for A.
-- Run on the current pre-Keto data snapshot (after Chunks 6+7+8+9 are in place):
+- All eight procedures runnable + self-test passes for A and C (C's self-test: synthetically extra tuple on one object in Keto → parity must flag).
+- Run on the current pre-Keto data snapshot (after Chunks 6+7+8+9+9.3 are in place):
   - A: 100% positive parity over the entire grant set, exit 0.
   - B: zero false positives over a configured sample size (recommended initial: 1000 perspectives × 50 users × all actions ≈ 750K checks).
+  - C: zero divergences over a configured object-sample size (recommended initial: 5000 objects stratified across all 15 namespaces).
+  - D: zero divergences over a configured user sample (recommended initial: 500 users stratified by permission count).
+  - Cross-verification: at least 30% of A's sampled tuples also exercised in C.
   - E: all assertions pass.
   - F: zero mismatches over the configured runtime (recommended initial: 60 minutes).
   - G: parity preserved after grant operations.
@@ -610,6 +644,98 @@ If a future redesign introduces an intentional behavior difference (e.g., re-ena
 - Does not switch any production reads to `check_keto()` (Chunk 10).
 - Does not require shadow mode (Chunk 11) to be active.
 - Does not address production-rollout operational concerns — those go to the future deployment plan.
+
+---
+
+## Chunk 7.9: Static site enumeration (draft)
+
+**Goal:** produce an exhaustive, reviewable catalog of source-code locations that reference legacy permission models and tables. This catalog is the work-list for Chunks 8 and 9.3 (rewrites); gaps here become blind spots there.
+
+**Analysis-only chunk**. Nothing lands in main from this work. Performed on a throwaway branch + throwaway DB clone; output is a single markdown catalog.
+
+**Why static (not only runtime)**: Python's dynamic dispatch means `ruff` and grep miss some call sites; but many references surface statically if the referenced symbol disappears. Static discovery catches everything that names the symbol, regardless of test coverage. Runtime discovery (Chunk 9.5) complements by covering dynamic cases the tests exercise. Both together approach exhaustiveness.
+
+**Why no alembic step**: DB is at HEAD. `alembic upgrade head` is a no-op; it won't surface any references to legacy tables. Concerns about alembic migration correctness live in Chunk 12 (the drop migration), not here. See [rationale.md §"Why Chunk 7.9 static site enumeration"](rationale.md) for full reasoning.
+
+### Phase 7.9a — Python-level static discovery
+
+On a throwaway branch of `lingvodoc` backend:
+
+1. Delete from `models.py`: the `BaseGroup`, `Group`, `user_to_group_association`, `organization_to_group_association` class/table definitions. Delete all related relationships that reference these (e.g., `User.groups`, `Group.users`, `Organization.groups`).
+2. Run `ruff check --select=F821 lingvodoc/ --exclude <excluded-script-paths>` — flags every undefined-name reference across the codebase, including inside function bodies.
+3. Run `python -c "import lingvodoc.SUBMODULE"` for every submodule — catches import-time references (module-top-level, decorators, class-body refs, default args).
+4. Revert the branch (don't merge; don't commit the deletions).
+
+Output: list of file:line references to legacy symbols, aggregated per source file.
+
+### Phase 7.9b — DB-level static discovery
+
+On a **throwaway DB clone** (fresh `/tmp/lingvodoc-keto-7-9-clone` — see [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md) for the template; must not disturb the existing stable-stack clone):
+
+1. Rename legacy tables:
+   ```sql
+   ALTER TABLE basegroup RENAME TO basegroup_OLD_PRE_KETO;
+   ALTER TABLE "group"   RENAME TO group_OLD_PRE_KETO;
+   ALTER TABLE user_to_group_association         RENAME TO user_to_group_association_OLD_PRE_KETO;
+   ALTER TABLE organization_to_group_association RENAME TO organization_to_group_association_OLD_PRE_KETO;
+   ```
+
+   **Rename, don't drop**: reversible via inverse `ALTER`, zero data loss, multi-day discovery is safe. Postgres's own error output for each RENAME lists DB-side dependents (foreign keys, views, triggers) — this is free signal.
+
+2. Run ORM smoke (app startup + a brief test-suite run) against the renamed DB. Execute-time failures name the call sites via `psycopg2.errors.UndefinedTable: relation "basegroup" does not exist`.
+
+3. `rg -n '\b(basegroup|user_to_group_association|organization_to_group_association)\b' lingvodoc/ --include='*.py' --type py` — a grep backstop for raw SQL strings, careful about the English word "group" (scope to SQL contexts: `FROM`, `INTO`, `UPDATE`, etc.).
+
+Output: list of file:line references from SQL-layer signal (table names in strings, ORM reflection paths, FK-dependent DB objects).
+
+### Phase 7.9c — merge
+
+Union the 7.9a and 7.9b outputs into `chunk_7_9_catalog.md` under the plan dir. Structure:
+
+```markdown
+## Catalog (generated YYYY-MM-DD)
+
+### By file
+- lingvodoc/schema/gql_dictionary.py:746 — `for user in group.users` (Python/static)
+- lingvodoc/schema/gql_dictionary.py:748 — `for org in group.organizations` (Python/static)
+- ...
+
+### By category
+- Enumeration reads (resolve_roles family): N sites
+- Grant writes (.users.append): N sites
+- Revocations (.users.remove): N sites
+- Admin mutations (CreateBasegroup, AddUserToBasegroup): N sites
+- Raw SQL strings: N sites
+```
+
+### Script exclusion filter
+
+Per "Script scope" in plan.md preamble, exclude from both 7.9a and 7.9b:
+- `lingvodoc/scripts/migrate/`
+- `lingvodoc/scripts/restore_entities_fields/`
+- `lingvodoc/scripts/migrate_to_keto.py`
+- Any Keto-era scripts introduced by this plan
+
+The exclusion list lives in a small file `chunk_7_9_exclusions.txt` next to the runner script, so both phases use the same filter.
+
+### Files added by this chunk
+
+- `plans/2026_04_14_keto_permissions/chunk_7_9_catalog.md` — the output catalog.
+- `plans/2026_04_14_keto_permissions/chunk_7_9_exclusions.txt` — path-filter list.
+- (The throwaway branch is not merged; the throwaway DB clone is discarded.)
+
+### Files modified by this chunk
+
+None landing in main. Branch and DB clone are scoped artifacts.
+
+### Acceptance
+
+- Catalog exists and is non-empty.
+- Catalog sites grouped by category (enumeration read, grant write, revocation, admin mutation, raw SQL, other).
+- Each category's counts match expected rough scale (grants ~40 sites per Chunk 8's existing inventory; enumeration reads unknown until catalog produced but expected in the 10–20 range based on `resolve_roles` family).
+- Spot-check: the sites catalog includes the gql_dictionary.py `resolve_roles` family and the views/v2/merge.py role-copy sites.
+- 7.9b reports DB-side dependents cleanly (any foreign keys or views that reference legacy tables are named).
+- 7.9 catalog referenced from Chunk 8 and Chunk 9.3 as the work-list.
 
 ---
 
@@ -627,7 +753,12 @@ Fresh inventory (against current `heavy_refactor` / `keto` branches, April 2026 
 | `.users.remove(user)` revocations | **10** | `schema/gql_organization.py`, `views/v2/{organization,merge,dictionary}.py`, `utils/creation.py` |
 | Organization membership writes — `organization.users.append(user)` | **5** | `schema/{gql_userrequest,gql_organization}.py`, `views/v2/organization.py`, `views/v2/userrequests.py` |
 
-(Script-dir sites — `scripts/convert_five_tiers.py`, `scripts/migrate/__init__.py`, `scripts/initializedb.py` — excluded as one-shot / bootstrap code; not runtime grant paths.)
+**Scope informed by Chunk 7.9 catalog**: the site inventory above reflects the pre-catalog state; final site list is the intersection of this inventory with Chunk 7.9's `chunk_7_9_catalog.md` grant-write category. Additional sites surfaced by 7.9 are added; sites in this inventory but not in 7.9's catalog are investigated (either the catalog missed something — file an amendment — or the inventory is stale).
+
+**Script-dir note**: `scripts/convert_five_tiers.py`, `scripts/migrate/__init__.py`, `scripts/initializedb.py`, `scripts/dictionary_dialeqt_converter.py` all DO grant-writes via direct ORM, but are NOT in this chunk's helper-refactor scope (one-shot / bootstrap code, not runtime grant paths). Their Keto-awareness is handled separately:
+- `migrate/` + `restore_entities_fields/` + `migrate_to_keto.py`: excluded globally per "Script scope" in plan preamble.
+- `initializedb.py`: Chunk 12 per option (d) — see [rationale.md §"initializedb.py disposition"](rationale.md).
+- `convert_five_tiers.py`, `dictionary_dialeqt_converter.py`: keep in scope; add Keto-aware grant paths alongside the existing SQL writes (mirrors the Chunk 9 pattern at the call-site level, without using the Chunk 8 helpers).
 
 ### Helper API
 
@@ -829,6 +960,173 @@ Full reasoning (alternatives: queued before-commit hook, transactional outbox, c
 - Same pattern for `revoke_user_permission` — both SQL row and Keto tuple gone after the call.
 - Same pattern for `add_user_to_organization` / `remove_user_from_organization` via the `organization` namespace + `members` relation.
 - Keto-unavailable smoke: stop Keto (`sudo service keto stop`), call `grant_user_permission` — SQL row still appears, warning logged, helper returns successfully. `service keto start` afterwards.
+
+---
+
+## Chunk 9.3: Enumeration-reads refactor + role catalog decision (draft)
+
+**Goal:** rewrite all **permission enumeration read** sites (as opposed to check sites handled in Chunks 7+10 and grant-write sites in Chunks 8+9) to use Keto's `/relation-tuples` API instead of walking legacy ORM relationships (`group.users`, `user.groups`, `org.groups`, direct `dbGroup` / `dbBaseGroup` queries).
+
+**Scope driven by 7.9 catalog** (enumeration-reads category). Known major sites:
+
+- `schema/gql_dictionary.py:725` `resolve_roles` (Dictionary GraphQL roles field) + `:98` sibling shape
+- `schema/gql_dictionaryperspective.py:1628` `resolve_roles`
+- `schema/gql_holders.py:1126/1129` `UserAndOrganizationsRoles.resolve_roles_*`
+- `views/v2/dictionary.py:776/779` roles listing
+- `schema/query.py:2238` `for group in user.groups` (all-permissions-of-user; the `TODO: LOOK AT ME this is really bad` site)
+- `views/v2/merge.py:172, 185, 335, 348` role copy during merge
+- `views/v2/userrequests.py:348, 523` + `schema/gql_userrequest.py:394, 513` grant/revoke flows
+- `acl.py:130` `for group in org.groups` (inside legacy check logic; may be gone after Chunk 10, but catalog will tell)
+- `views/v2/views.py:fix_groups` (D3 resolution: convert to Keto-equivalent no-op)
+
+### Step 1: D1 API survey (role-ID shape decision)
+
+Before writing code, enumerate every output shape and input shape that currently carries `basegroup_id` (integer) to frontend / REST consumers:
+
+1. GraphQL types returning `basegroup_id` lists: `UserAndOrganizationsRoles.roles_users`/`roles_organizations`, any similar on perspective/language.
+2. GraphQL mutations accepting `basegroup_id` inputs: grant-role, revoke-role, merge-role-copy.
+3. REST endpoints: `views/v2/` role-listing, role-grant shapes.
+4. Frontend usage pattern — inspect `lingvodoc-react` to determine if IDs are used as:
+   - (i) opaque handles (display-lookup keys) → switch payloads to Keto relation names; NO bidirectional catalog needed.
+   - (ii) display-lookup keys only → same as (i).
+   - (iii) semantic checks (`if id == 5 then owner`) → bidirectional catalog REQUIRED for API compat.
+
+**Output of survey**: a short section in `chunk_9_3_api_survey.md` recording which category each shape falls into, and the decision: **catalog needed (yes/no)**.
+
+### Step 2: Keto-read helpers
+
+Add to `lingvodoc/keto_client.py` or sibling module:
+
+```python
+def list_permissions_on_object(namespace, object_id) -> dict[int, list[str]]:
+    """
+    Return {user_id: [relations...]} for all tuples matching the object.
+    Paginated transparently.
+    """
+
+def list_permissions_of_user(user_id) -> dict[str, dict[str, list[str]]]:
+    """
+    Return {namespace: {object_id: [relations...]}} for all tuples with subject_id=User:<user_id>.
+    """
+
+def copy_all_relations(src_namespace, src_object, dst_namespace, dst_object):
+    """
+    Merge-flow helper: list all tuples on src, create identical tuples on dst.
+    Single round-trip via Keto's batch patch API.
+    """
+```
+
+### Step 3: Role catalog (conditional on D1 outcome)
+
+If D1 survey returns "catalog needed" (category iii found anywhere):
+
+- Add `lingvodoc/permissions.py::ROLE_CATALOG` — bidirectional map. Populated by reading the existing `basegroup` table at module import (migration-era safety) or by hand-curated static constants (post-migration cleanliness). Decision: hand-curated static constants (constants don't decay with DB changes; basegroup is frozen anyway).
+- Shape: `ROLE_CATALOG = {'owner': 5, 'can_edit': 7, ...}` and inverse `ROLE_ID_TO_NAME`.
+- Used by enumeration output sites that must preserve basegroup_id API shape.
+
+If D1 returns "not needed": skip this step, rewrite outputs to use Keto relation names directly. Document in the survey file.
+
+### Step 4: Call-site rewrites (driven by 7.9 catalog)
+
+Per catalog, convert each enumeration-read site:
+
+- `resolve_roles` family → `list_permissions_on_object(namespace, object) → UserAndOrganizationsRoles(...)` with ROLE_CATALOG mapping if needed.
+- `for group in user.groups` → `list_permissions_of_user(user.id)` → same shape.
+- Merge role-copy → `copy_all_relations(src, dst)`.
+- `fix_groups` endpoint (D3 resolution): convert body to `return {}` with a docstring + single log line "no-op: Keto does not accumulate duplicate group rows." Route and auth preserved.
+
+### Files added
+
+- `lingvodoc/lingvodoc/permissions.py` (extend with ROLE_CATALOG if D1 requires)
+- `plans/2026_04_14_keto_permissions/chunk_9_3_api_survey.md` — D1 survey output
+- Keto-read helpers in `keto_client.py` (or a new `lingvodoc/keto_reads.py` if volume warrants)
+
+### Files modified
+
+Per 7.9 catalog enumeration-reads category. Expected: ~8-12 files across `schema/gql_*.py` and `views/v2/*.py`.
+
+### What this chunk does NOT do
+
+- Does not change grant-write sites (Chunks 8 + 9 already cover).
+- Does not delete the legacy relationship definitions on `User`/`Group` (Chunk 12). Old code that still reads via `group.users` will continue to work until the legacy model is removed.
+- Does not flip the check sites (Chunk 10).
+
+### Acceptance
+
+- D1 survey file exists; per-shape category recorded; decision (catalog yes/no) logged.
+- Every site in 7.9 catalog's enumeration-reads category: EITHER rewritten here OR explicitly marked deletion-candidate (with Chunk-12 linkage) OR marked stuck-with-reason-X (expected small number).
+- Smoke: a GraphQL query that hits `Dictionary.roles` returns the same shape pre- and post-rewrite (pick a dictionary with known roles, compare output JSON).
+- `fix_groups` endpoint returns `{}` on call; legacy dedup path is gone; log line fires.
+- Grep confirms: no remaining `for user in group.users` or `for group in user.groups` in production (non-excluded) Python code.
+
+---
+
+## Chunk 9.5: Runtime poisoning verification (draft)
+
+**Goal:** catch references that Chunk 7.9's static discovery + Chunks 8/9/9.3's rewrites together missed. Specifically: dynamic dispatch (`getattr`), reflection, late-bound queries (`DBSession.query(cls_var)`), test-coverage blind spots for code paths that are exercised but don't match static patterns.
+
+**Timing**: runs AFTER Chunks 8 + 9 + 9.3 have landed in main. All known sites rewritten; this chunk catches "what was missed."
+
+**Method**: poison legacy classes rather than delete them. Poisoning is strictly superior to deletion for diagnostic purposes — deletion halts imports before you see downstream failures, while poisoning produces one stack trace per access site in a single test run.
+
+### Mechanism
+
+On a short-lived branch:
+
+1. Replace `BaseGroup`, `Group`, `user_to_group_association`, `organization_to_group_association` class bodies with poisoned versions:
+
+   ```python
+   class PostKetoTrapError(RuntimeError):
+       pass
+
+   class BaseGroup:  # was: SQLAlchemy model
+       _legacy_model = 'BaseGroup'
+
+       def __init__(self, *a, **kw):
+           import traceback
+           raise PostKetoTrapError(
+               f"legacy BaseGroup() instantiation (post-Keto removal)\n"
+               + "".join(traceback.format_stack()))
+
+       def __getattribute__(self, name):
+           # Allow class-level metadata access (e.g. _legacy_model, __name__)
+           # but trap all instance attribute access.
+           if name.startswith('_legacy') or name.startswith('__'):
+               return object.__getattribute__(self, name)
+           raise PostKetoTrapError(...)
+   ```
+
+   Similar for the other three models. Relationship attributes (`User.groups`, `Group.users`, `Organization.groups`) are replaced with properties that raise PostKetoTrapError on get.
+
+2. Run the full test suite AND any admin-endpoint smoke scripts (the latter covers paths the test suite misses).
+
+3. For each PostKetoTrapError: inspect the stack trace → file:line → decide:
+   - **Missed rewrite**: add to Chunks 8/9/9.3 scope and rewrite. Re-run 9.5.
+   - **Intentionally-legacy code path**: flag for deletion in Chunk 12 (e.g., if code path is exclusively legacy-only and non-Keto-equivalent, delete it rather than rewrite).
+
+4. Exit criterion: full test suite + smoke runs clean — zero PostKetoTrapError fires — with poisoned legacy models.
+
+### Scope boundaries
+
+- Poisoning is ONLY on a throwaway branch. Chunk 12 does the committed removal afterward.
+- Excluded scripts (migrate/, restore_entities_fields/, migrate_to_keto.py) are expected to crash under poisoning — they reach into legacy models by design. Skip them via path filter or test-runner exclusion during 9.5.
+
+### Diagnostic instrumentation (optional)
+
+An alternative or complement to poisoning: instrument the legacy models with logging hooks BEFORE 9.5. Every access on `user.groups`, every query on `BaseGroup` etc. produces a log line. Run the full test suite; the log is a superset of "sites exercised." Pair with grep-diff against 7.9 catalog to identify sites grep found but tests don't exercise.
+
+Use poisoning as the primary technique (harder to ignore); use instrumentation as a softer complement if poisoning's hard failures are disruptive to test infrastructure.
+
+### Files added / modified
+
+- Branch-local only. No changes land in main from this chunk (9.5 catches gaps; actual fixes land in 8/9/9.3 retroactively).
+- If new rewrites surface: amend the relevant chunk's acceptance.md entry + commit the fix to main under that chunk.
+
+### Acceptance
+
+- Test suite runs clean with poisoned legacy models (zero PostKetoTrapError).
+- Any sites surfaced during 9.5 are fixed in main (under Chunks 8/9/9.3, retroactively amended) before 9.5 is marked ✅.
+- Documentation: append to `chunk_7_9_catalog.md` a "9.5 additions" section listing sites surfaced dynamically, for audit trail.
 
 ---
 
@@ -1073,13 +1371,18 @@ Documented in `reference/restore_from_backup.md` (new doc). Step sequence:
 
 ### Files modified by this chunk
 
-- None in-repo. Server-side production cron script gets the one-line addition. (If the production cron eventually moves into the repo, that's a separate refactor.)
+- `lingvodoc/lingvodoc/scripts/initializedb.py` — per option (d), decouple schema setup from permission seeding. Before this chunk: initializedb seeds admin user + admin's legacy basegroups. After: initializedb does schema setup only; permission seeding lives in a separate step (admin's Keto relations). Pre-Chunk-12 both legacy and Keto seeding coexist; Chunk 12 removes the legacy block. See [rationale.md §"initializedb.py disposition"](rationale.md) for options a/b/c/d analysis and why (d) was selected.
+- **Alembic migration**: a new migration under `lingvodoc/alembic/versions/` that `DROP TABLE basegroup CASCADE`, same for `group`, `user_to_group_association`, `organization_to_group_association`. Must be verified on BOTH the at-HEAD upgrade path (drops current tables) AND on a from-empty rebuild (the full migration chain from scratch goes create-evolve-drop without error). Latter matters for CI fresh-DB provisioning and DR restores from old dumps.
+- No other in-repo changes for the backup cron — server-side production cron script gets the one-line addition. (If the production cron eventually moves into the repo, that's a separate refactor.)
 
 ### Acceptance
 
 - Restore runbook walks through dump → restore → reconcile → start, end-to-end, on a staging environment. Permission checks post-restore behave as expected.
 - Cron addition lands on prod, both dump files appear in `/backup/` after the next nightly run, both restore cleanly when re-applied.
 - Reconcile script (Chunk 11) integrates as the runbook's step 5 without surprises.
+- Alembic drop migration passes: `alembic upgrade head` on a current DB runs cleanly and removes the 4 tables; `alembic downgrade -1` is a no-op (drops are one-way; document this in the migration docstring).
+- Fresh-DB rebuild test: `createdb test_fresh && alembic -c alembic.ini upgrade head` against empty DB runs all migrations including the drop without error; initializedb.py (Keto-seeding path per option d) runs cleanly against the resulting empty schema.
+- After Chunk 12 lands, `grep -rn "BaseGroup\|user_to_group_association" lingvodoc/lingvodoc/ --include='*.py' --exclude-dir=migrate --exclude-dir=restore_entities_fields --exclude=migrate_to_keto.py` returns only alembic migration history + the `_OLD_PRE_KETO` references if kept for posterity — no live production code uses legacy symbols.
 
 ### What this chunk does NOT do
 

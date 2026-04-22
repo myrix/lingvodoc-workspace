@@ -847,3 +847,169 @@ The deployment plan owns the final form. The Keto plan establishes the structure
 
 These are deployment decisions, but the structure above gives the deployment-plan author a starting outline.
 
+## Deployment-plan production-shadow framing (D7)
+
+The production-shadow recommendation above is strong but not a hard requirement — the deployment plan cannot be gated on something that may not be operationally feasible at deployment time. The deployment plan SHOULD structure its procedure as one of two variants, explicit about the trade-offs:
+
+**Variant A (with production shadow)** — primary recommendation:
+- Shadow mode enabled for a fixed window (e.g., 24 hours, 7 days) post-cutover.
+- Mismatch logs reviewed; zero-mismatch criterion before disabling shadow.
+- Benefits: catches bug classes pre-prod cannot (production user distribution, production load patterns, production-only config combinations); validates cutover timing empirically; produces reconciliation data if residual drift exists.
+- Cost: the shadow window's wall time + the infrastructure to review mismatches (already built per Chunk 11).
+
+**Variant B (without production shadow)** — acknowledged alternative if A is operationally infeasible:
+- Compensating controls: extended pre-prod soak time with broader parity sweeps (Chunk 7.5 over a week instead of a day); more aggressive cutover canary (flip flag for 1% of traffic first, verify, then 10%, then 100%); faster rollback drill as a gated deployment step.
+- Explicit risk acknowledgment: the pre-prod-only approach leaves a known gap on production-only bug classes.
+
+Choice belongs to the deployment-plan authoring. Record the chosen variant + compensations clearly in the deployment plan's approval record.
+
+## Why Chunk 7.9 static site enumeration
+
+The existing plan had no explicit catalog step before the refactor chunks (8, 9, 9.3). Without one, scope is defined by grep + recall, which reliably misses dynamic and near-dynamic call sites in a Python codebase.
+
+### Static vs runtime discovery — complementary, not redundant
+
+Static discovery (Chunk 7.9) and runtime poisoning (Chunk 9.5) catch different subsets of sites:
+
+| | Static (7.9) catches | Runtime (9.5) catches |
+|---|---|---|
+| Named references in source text | ✓ | ✓ if test-exercised |
+| References inside untested branches | ✓ | ✗ |
+| `getattr(obj, dynamic_name)` | ✗ | ✓ if test-exercised |
+| Reflection / metaclass-generated | ✗ | ✓ if test-exercised |
+| Query args where the class is a variable (`DBSession.query(cls_var)`) | ✗ | ✓ if test-exercised |
+| Admin scripts not in test suite | ✓ | ✗ |
+
+Either alone leaves a class of misses. Together, coverage approaches "every reference in grep-reachable or test-reachable code."
+
+### Why two phases (Python + DB) instead of one
+
+Python-level static tools (`ruff --select=F821`, `python -c 'import ...'`) read the source text. They find every named reference to `BaseGroup`, `Group`, etc. They DON'T find:
+
+- Raw SQL strings: `session.execute(text("SELECT ... FROM basegroup"))`. String content is opaque to Python static analysis.
+- SQLAlchemy `Table(name, meta, autoload_with=engine)` definitions that reference tables by reflection. These resolve at reflection time, not import time.
+- Alembic migrations — reference tables by string (`op.add_column("basegroup", ...)`), not by class.
+
+DB-level discovery (rename tables, observe failures) catches all of these. Postgres's own RENAME error output even lists DB-side dependents (foreign keys, views, triggers) for free — no extra tooling.
+
+### Why no `alembic upgrade head` step
+
+If the DB is already at HEAD, `alembic upgrade head` is a no-op (all migrations marked applied; no SQL runs). It therefore cannot surface any references to legacy tables. Running it during 7.9b would add time without signal.
+
+Alembic-migration concerns are real but belong to Chunk 12 (which ships the drop migration and verifies it on both at-HEAD and from-empty paths). Not to 7.9.
+
+### Why rename instead of drop
+
+`ALTER TABLE basegroup RENAME TO basegroup_OLD_PRE_KETO` is reversible via the inverse RENAME. `DROP TABLE basegroup CASCADE` is not — recovery needs a fresh restore from dump. Rename produces the same forcing function (any access fails with "relation basegroup does not exist") without the recovery cost. Multi-day 7.9b discovery is practical.
+
+## D5 — list-parity symmetric with cross-verification
+
+Original draft: check-parity (broad) + edge-case list-parity (narrow). Rationale: list-parity on an object subsumes check-parity on that object (check is a subset of tuple presence; list returns all tuples), so broad list-parity "covers" check-parity at lower cost.
+
+### Why this was wrong
+
+**Cross-verification catches bugs that symmetric coverage alone cannot.** Check and list go through different APIs on BOTH sides:
+
+- Keto side: `/check` uses its permission-evaluation path (may use cached rewrites, subject-set expansion, etc.). `/relation-tuples` is a raw tuple query.
+- Our side: `check_direct` walks the group graph (joins BaseGroup + Group + user_to_group_association). `list_direct` enumerates different shapes (iterates groups for an object; iterates user's group memberships).
+
+A bug on either side — Keto cache incoherence between its two APIs, OR an asymmetry in our own helpers — only surfaces if both paths are exercised over the same data. If list-parity alone is "broad" and check-parity is only "edge cases," you miss the cross-verification coverage on the >>edge-case population.
+
+### What symmetric broad coverage buys
+
+Running BOTH check-parity and list-parity over the same sampled (user, object) population ensures:
+
+- Check-only bugs (Keto cache stale, our check_direct off-by-one) surface in A vs B.
+- List-only bugs (Keto list pagination, our list_direct enumeration wrong) surface in C vs D.
+- Asymmetric bugs (divergence between check and list on same tuple) surface ONLY under overlap — the 30% cross-verification mandate.
+
+### Production-ratio tilt
+
+Production uses checks >> lists (every GraphQL field → one or more checks; lists are rare). A check-only bug slipping through has higher production impact than a list-only bug. So within symmetric broad coverage, check gets proportionally more runtime budget — not scope, but volume of samples and configured runtime of fuzz procedures. Not a big tilt (20-30%); the symmetric base remains.
+
+### What "time allocated roughly equal" means operationally
+
+If the full pre-rollout-sweep budget is 4 hours:
+- A (check exhaustive grant sweep): 45 min.
+- B (check random no-grant): 45 min.
+- C (list parity objects): 60 min.
+- D (list parity users): 30 min.
+- E (semantic edge cases): 5 min.
+- F (fuzz): 30-60 min.
+- G, H: 10 min each.
+
+Check procedures (A + B) = 90 min ≈ List procedures (C + D) = 90 min. Production-ratio tilt achieved through the `--samples` parameters of A and B being higher than C and D per unit of wall time.
+
+## initializedb.py disposition (Chunk 12)
+
+Post-Chunk-12, the legacy permission tables are dropped via alembic migration. `initializedb.py` (which seeds admin user + admin's legacy basegroups on fresh DB provisioning) becomes either broken or gutted. How to handle?
+
+### The conundrum
+
+`initializedb.py` is effectively a zeroth alembic migration: it populates the seed data that the alembic chain then evolves. If it writes to tables that later migrations DROP, two failure modes:
+
+1. Crash: `initializedb.py` runs before the drop migration on a fresh DB, writes to basegroup, then the drop migration removes those rows. No harm, but brittle.
+2. Incompatible chain: `initializedb.py` assumes tables that the drop migration removes. On fresh provisioning, the `alembic upgrade head` → drop happens → initializedb runs → crash trying to write to dropped table.
+
+Either way, the from-empty rebuild path breaks.
+
+### Mitigating observation
+
+The real DB state is defined by the production DB snapshot, not by `initializedb.py + alembic upgrade`. Production is never rebuilt from empty. So this is a CI / dev-environment concern, not a production concern.
+
+### Four options
+
+**(a) Rewrite to Keto-only.** Post-Chunk-12, `initializedb.py` seeds admin via Keto write API (`RelationshipApi.patch_relationships`). Fresh-from-empty stays functional. Pros: maintains the capability. Cons: adds Keto-specific seeding code; coupling between CI-provisioning path and Keto.
+
+**(b) Gut to stub.** Strip the permission-seeding code. `initializedb.py` does schema setup only. Document that fresh environments must restore from a prod dump (which has admin seeded). Pros: simplest. Cons: loses from-empty capability; every dev has to get a prod dump before anything works.
+
+**(c) Parallel script.** Keep `initializedb.py` as legacy-era only (frozen). Create new `initializedb_keto.py`. Runtime picks one based on some flag. Pros: surgical; no shared code. Cons: code duplication; two paths to maintain.
+
+**(d) Decoupled schema-setup + separate seeding step.** `initializedb.py` does schema setup. A new step (could be inside `initializedb.py` or a sibling `seed_permissions.py`) writes the permission seed. Pre-Chunk-12 both legacy and Keto seeding coexist; Chunk 12's removal only touches the legacy block. Pros: clean decoupling; minimal churn; coexistence-during-migration is natural. Cons: two-step provisioning where it was one-step.
+
+### Decision: (d) — committed 2026-04-24
+
+Reasoning:
+- Coexistence during the migration window matters — pre-Chunk-12 environments still need legacy seeding to work.
+- Chunk 12's removal is surgical: delete the legacy block, leave the Keto seeding.
+- From-empty CI rebuild stays functional throughout; no per-environment surprises.
+- Code-ownership clarity: one file for schema, one file (or section) for permissions — mirrors the schema-vs-data separation Alembic already assumes.
+
+One coupling to track: if Chunk 8b's role catalog renames relations, the Keto-seeding step's relation names must track. Flagged in the Chunk 12 acceptance checklist.
+
+Not a hard-locked decision — if Chunk 12 authoring surfaces a concern (e.g., the admin user's seed permissions are themselves dynamic and need runtime flags), revisit (c) as a fallback. (a) and (b) are unlikely to become preferred; they've been analyzed and don't win on any dimension.
+
+## Cross-chunk dependency graph (D6)
+
+The chunk numbering is mostly linear, but dependencies between chunks are not always sequential. Explicit graph:
+
+```
+Chunk 1  (Wildcards decision)        : no deps
+Chunk 2  (Deployment/install) ✅     : no deps (Keto binary + config installable standalone)
+Chunk 3  (namespaces.ts)             : depends on 2 (Keto daemon running, parses config)
+Chunk 4  (keto.yml)                  : depends on 2
+Chunk 5  (keto_client.py)            : depends on 2 (runtime Keto endpoints exist)
+Chunk 6  (migrate_to_keto.py) ✅     : depends on 1, 2, 3, 4, 5
+Chunk 7  (check_keto function) ✅   : depends on 1, 2, 3, 4, 5
+Chunk 7.5 (pre-rollout parity)       : depends on 7 (+ Keto populated via 6)
+Chunk 7.9 (static site enum)         : NO deps — pure source-code analysis
+Chunk 8  (grant-write refactor)      : depends on 7.9 catalog
+Chunk 9  (Keto write-through)        : depends on 5, 8
+Chunk 9.3 (enumeration reads)        : depends on 5, 7.9 catalog + D1 API survey
+Chunk 9.5 (runtime poisoning)        : depends on 8, 9, 9.3
+Chunk 10 (cutover)                   : depends on 7.5 passing + 9.5 clean
+Chunk 11 (shadow + reconciliation)   : depends on 7, 8, 9 (infra built); shadow window runs between 10 and 12
+Chunk 12 (alembic drop + init-db)    : depends on 11 clean + "no-legacy-access" criterion (7.9 catalog + 9.5 clean)
+```
+
+### Parallelism implications
+
+- Chunk 7.5 can run concurrently with 7.9 → 8 → 9 → 9.3 → 9.5 (7.5 only needs check_keto + Keto populated; it doesn't need the refactor work).
+- Chunks 3, 4, 5 can run in parallel once 2 is done.
+- Chunk 11's infrastructure build can overlap with 8/9/9.3; only the shadow WINDOW sequentially depends on 10.
+
+### Execution ordering implications
+
+- **Cutover (Chunk 10) depends on both** 7.5 passing AND 9.5 clean. Neither alone is sufficient: 7.5 verifies Keto data parity; 9.5 verifies no remaining legacy reads in code.
+- **Chunk 12 depends on 11's shadow being clean** (real-traffic verification) AND on the "no-legacy-access" criterion (7.9 + 9.5 together). If any post-cutover code path still reads legacy, dropping the tables breaks it.
+
