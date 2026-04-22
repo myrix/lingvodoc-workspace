@@ -120,6 +120,48 @@ B3's original framing (bisect external polluter per A-test by running with each 
 
 External-polluter analysis remains relevant for `test_phonology` specifically and potentially for tests at pos 1 of their file that still fail (polluter must be fully external). Small residual.
 
+---
+
+## Batch 2 in-progress notes (2026-04-24)
+
+### `test_dictionaries.test_undo_remove_perspective` — partial fix, confidence B
+
+**Root cause identified**: UI drift. `lingvodoc-react` added a "Favorite dictionaries" tab (Dashboard/index.js:614 gated by `showFavorite`). It's the new default active tab on `/dictionaries`. Tests historically assumed "My dictionaries" was the default (`test_undo_remove_perspective`, `delete_dictionary` helper's comment at config.py:324).
+
+**Fix applied** (`lingvodoc-tests` commit `ad80780`): `open_dictionaries()` now clicks the "My dictionaries" tab explicitly after navigation. Semantic-ui Tab renders menu items as `<a class="item">Text</a>` — xpath uses direct text match.
+
+**Remaining blocker**: after tab-click, `test_undo_remove_perspective` still fails because the Krasnoslobodskoy Moksha dictionary (2998/3361) isn't visible in the rendered "My dictionaries" slice. DB confirms the dictionary exists and isn't marked for deletion. Likely pagination / scrolling / "collapsed language tree" issue. Requires additional investigation (manual UI session to confirm rendering behavior).
+
+**Cascade impact of the partial fix**:
+- Any test using `open_dictionaries()` now lands on the correct tab — potential recovery across broader test surface beyond just `test_dictionaries.py`. Worth a re-baseline after this lands.
+- `test_undo_remove_perspective` itself still blocked; 3 downstream A-tests in `test_dictionaries.py` also still blocked until the visibility/pagination layer is addressed.
+
+### `test_tools_search.test_view_lexical_entry` — layered issue, no fix landed
+
+Diagnosed via isolation + whole-file stdout comparison:
+- **Isolation mode**: fails at line 30 (`Uralic` span), URL = root `/`. Test is not self-sufficient — depends on `test_search_01` having done a search first.
+- **Whole-file mode**: reaches line 33 (`Permian` span) before failing — so Uralic IS visible (test_search_01 set up search state), but the first Expand click at line 32 didn't reveal Permian.
+
+Two independent issues:
+1. Test not self-sufficient (would need to do its own search to run in isolation)
+2. Expand button xpath `//div/button[@aria-label='Expand'][1]` is fragile — `[1]` takes the first on-page Expand, which may not be Uralic's in current DOM
+
+**Defer**: both require a live-debug session to fix reliably. Not landing a fix in this batch. Marked as a noted blocker.
+
+### `test_cognate_suggestions.test_lex_cognate_sugg_compute_yukonda` — not yet investigated
+
+Earliest in-file failure in `test_cognate_suggestions.py` (position 3). If fixed, cascades to `test_cognate_sugg_unauth_user` (A-test at position 8) and other downstream. Deferred to next batch.
+
+### `test_view_lexical_03.test_cognates_button` — not yet investigated
+
+Earliest in-file failure in `test_view_lexical_03.py` (position 5). If fixed, cascades to `test_cognates_add_connection_default_search_02` (A-test at position 7). Deferred to next batch.
+
+---
+
+## Key learning from Batch 2
+
+UI-drift fixes can be NARROW (tab-click helper) but test-specific fixes often hit LAYERED issues — fixing one timeout reveals another. Each test may need multiple small fixes. Strategy: land narrow helper-level fixes where they amortize (like `open_dictionaries()` tab-click), defer test-specific deep dives to batched focused sessions. Flag confidence as B (narrow helper correct) when test still fails on later layer.
+
 ## Recommended Chunk 2 batch order
 
 1. **Batch 1 (low risk, high confidence)**: C-category analysis — confirm state-dependency hypothesis by re-running each C test with ONE predecessor. If hypothesis holds, document "requires running as a suite" for these and leave them. Small time investment, makes the 21-count residual understood.
