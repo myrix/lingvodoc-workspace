@@ -542,6 +542,77 @@ Tested in a Python REPL inside the running container with the dev DB seeded and 
 
 ---
 
+## Chunk 7.5: Pre-rollout parity sweeps (draft)
+
+**Goal:** strong pre-production correctness assurance for `check_keto()` vs `check_direct()`. Designed to land BEFORE the deployment plan that does production rollout (which is a future, separate plan), and run NOW against current data + later against the latest production-data snapshot before the actual rollout decision.
+
+**Why this chunk** (full reasoning in [rationale.md §"Why pre-rollout parity sweeps"](rationale.md)): we have no guarantee of production shadow mode at deployment time. Whatever assurance we want has to come from pre-production verification on production-derived data. This chunk packages all the procedures that don't fit naturally elsewhere into one batch — designed once, reused at multiple time points (now, before deployment-plan rollout, after any related design change).
+
+### Procedures
+
+Six independent verification procedures, each with its own self-test and acceptance bar. Run-time-bounded so each can be invoked for "as long as we have." Implemented as scripts under `lingvodoc/scripts/keto_verify/`.
+
+**A. Exhaustive grant-row sweep + self-test.** Iterate every `(user_id, basegroup, subject, subject_id)` grant in SQL via `user_to_group_association`/`group_to_basegroup_association`. For each, assert `check_keto(user, action, subject, subject_id) == True` for the action implied by the basegroup. **Self-test before the real sweep**: deliberately introduce a known mismatch (e.g., synthetic Keto tuple removed for one hand-picked grant) and confirm the tool catches it; if self-test passes, trust the tool's output for the real sweep. Catches migration encoding bugs on positive cases.
+
+**B. Random no-grant matrix sweep.** Sample N perspectives × M users × all actions. For each combination NOT covered by an SQL grant row, assert `check_keto(...) == check_direct(...) == False`. Random sampling — runtime-bounded (`--samples=N` arg). Catches false positives in `check_keto()` (returning True where it shouldn't).
+
+**E. Semantic edge-case assertions.** Small dedicated test script (~10-20 assertions) that hits documented quirks with explicit expected outcomes:
+- Anonymous user + Published perspective → allow.
+- Anonymous user + WiP perspective → deny.
+- Deactivated user (e.g. `user_id=141`) + view action with grant → allow.
+- Deactivated user + edit action with grant → deny.
+- `approve_entities` subject bypass for admin.
+- Wildcard `subject_override=True` precedence over specific grants.
+- Org-mediated grant queries → deny (currently zero org grants in data; both `check_direct` and `check_keto` correctly return False).
+
+These assertions are reviewer-readable: a human can confirm each is the desired semantic in 5 minutes. Catches semantic errors in `check_keto()` body (Chunk 7) that other procedures might miss because they sample at low coverage.
+
+**F. Property-based fuzz.** Generate random plausible (user_id, action, subject, subject_id) tuples — both within and outside the granted set — and assert parity between `check_keto` and `check_direct`. Runtime-bounded (`--duration=Ns`). Catches boundary bugs that deterministic procedures might miss (subject_id encoding edge cases, wildcard logic corners).
+
+**G. Write-path verification.** Sequence of live grant operations through the Chunk-9 grant helpers, then re-run procedure A's parity sweep. Verifies grants made through the new path land correctly in BOTH SQL and Keto, not just verifies pre-existing grants. Can piggyback on the test-suite differential — `test_*_roles` tests exercise grant operations.
+
+**H. Keto daemon schema health check.** Independent of the permission verification proper:
+- Keto daemon loads `namespaces.ts` without warnings or errors in its own log.
+- Synthetic per-namespace test: write a tuple, read it back via `check`, assert shape matches expected. Verifies Keto-daemon-level roundtrip for each namespace.
+
+Catches Keto config bugs (wrong relation type, wrong subject shape) that produce silent-wrong-answers from `check_keto`.
+
+### Notes on intentional divergences
+
+Verification expects EXACT parity between `check_keto` and `check_direct`. There is currently no documented intentional divergence in observable behavior (the documented "no by-organization fallback" difference is unobservable: `organization_to_group_association` has zero rows, so both functions return False for org-grant queries vacuously). Any divergence found by these procedures is a real bug.
+
+If a future redesign introduces an intentional behavior difference (e.g., re-enables org-mediated grants), that redesign moment includes redesigning the verification procedures to match. There is no general "exclusion rules" mechanism — that would risk masking the exact bug class these procedures exist to find.
+
+### Files added by this chunk
+
+- `lingvodoc/lingvodoc/scripts/keto_verify/exhaustive_grant_sweep.py` (procedure A)
+- `lingvodoc/lingvodoc/scripts/keto_verify/no_grant_matrix.py` (procedure B)
+- `lingvodoc/lingvodoc/scripts/keto_verify/semantic_edge_cases.py` (procedure E)
+- `lingvodoc/lingvodoc/scripts/keto_verify/property_fuzz.py` (procedure F)
+- `lingvodoc/lingvodoc/scripts/keto_verify/write_path_check.py` (procedure G)
+- `lingvodoc/lingvodoc/scripts/keto_verify/schema_health.py` (procedure H)
+- `lingvodoc/lingvodoc/scripts/keto_verify/README.md` (how to invoke each, recommended run-time budget per environment)
+
+### Acceptance
+
+- All six procedures runnable + self-test passes for A.
+- Run on the current pre-Keto data snapshot (after Chunks 6+7+8+9 are in place):
+  - A: 100% positive parity over the entire grant set, exit 0.
+  - B: zero false positives over a configured sample size (recommended initial: 1000 perspectives × 50 users × all actions ≈ 750K checks).
+  - E: all assertions pass.
+  - F: zero mismatches over the configured runtime (recommended initial: 60 minutes).
+  - G: parity preserved after grant operations.
+  - H: Keto daemon healthy, all namespaces roundtrip cleanly.
+- Run-time budgets per procedure documented in the script README so the deployment plan knows how long each takes for sizing.
+
+### What this chunk does NOT do
+
+- Does not switch any production reads to `check_keto()` (Chunk 10).
+- Does not require shadow mode (Chunk 11) to be active.
+- Does not address production-rollout operational concerns — those go to the future deployment plan.
+
+---
+
 ## Chunk 8: Grant-write refactor + dead code removal (draft)
 
 **Pure SQL-path refactor.** No Keto involvement — Chunk 9 adds that on top as a separate, reviewable change. Goal: consolidate ~50 scattered grant-write sites into a small family of designated helpers so Chunk 9 has one place to add Keto writes.
@@ -803,10 +874,36 @@ In the **lingvodoc backend repo**:
 
 ### Rollback
 
-If shadow mode or smoke surfaces problems post-cutover:
-- Revert the 3-line commit.
-- Re-deploy; `check_direct` is untouched in code, so rollback is a pure revert.
-- Investigate via shadow-mode logs. Fix. Re-cut.
+**Architecture: config-flag-driven, not code-driven.** Per [rationale.md §"Why config-flag rollback"](rationale.md), the 3 call sites do NOT directly call `check_keto()`. They call a thin dispatcher:
+
+```python
+# in lingvodoc/lingvodoc/acl.py (added in this chunk)
+def check(*args, **kwargs):
+    if settings.get('keto.enabled', False):
+        return check_keto(*args, **kwargs)
+    return check_direct(*args, **kwargs)
+```
+
+The 3 call sites flip from `check_direct` to `check` (the dispatcher). The `[keto] enabled = true|false` setting in `development.ini` (or production equivalent) controls runtime behaviour.
+
+**Rollback procedure** if shadow mode or smoke surfaces problems post-cutover:
+
+1. Set `[keto] enabled = false` in the deployed ini.
+2. Restart pserve (or whatever production server uses) — sub-minute on most setups.
+3. Behaviour reverts to `check_direct` immediately on next request. No code revert, no redeploy cycle.
+4. Investigate via shadow-mode logs (if Chunk 11 active) or per-request post-mortem. Fix. Flip flag back to `true`.
+
+The 3-line dispatcher pattern survives the cleanup chunk that eventually deletes `check_direct()` — at that point the dispatcher becomes a thin pass-through that can be inlined OR kept for future similar feature flags. Decision deferred to that cleanup time.
+
+**Compared to commit-revert + redeploy:**
+
+| Step | Code-revert + redeploy | Config-flag flip |
+|---|---|---|
+| Time to mitigation | minutes (build + deploy cycle) | sub-minute (ini edit + restart) |
+| Risk during rollback | non-zero (deploy cycle issues) | very low (text edit + signal) |
+| Forward fix path | redeploy fix | re-flip flag after fix lands |
+
+The architectural delta is a couple dozen lines plus one ini setting; well worth the rollback-time saving when production shadow isn't available.
 
 ---
 
@@ -839,6 +936,16 @@ Permissions live in Keto. SQL `user_to_group_association` and friends are not co
 ## Chunk 11: Shadow mode + reconciliation script (draft)
 
 Two related responsibilities bundled because they share the same Keto-tuple-iteration plumbing and the same operational concern (Keto-vs-DB drift detection).
+
+### Scope of shadow mode
+
+This Keto plan is **preparation**; actual production rollout is a separate future deployment plan. Production shadow mode is **NOT GUARANTEED** — it depends on operational decisions made at deployment time, which may follow the project's established practice of cold-cutover (no shadow window in prod) or may grant a shadow exception given the blast-radius of permission systems.
+
+This chunk's scope:
+
+- **In:** the shadow-mode wrapper, ini setting, and reconciliation script. Built as infrastructure usable in BOTH pre-production AND production.
+- **In:** **pre-production** shadow mode validation — running `check_shadow()` during the test suite + Chunk 7.5 procedures, on a production-data snapshot.
+- **NOT in this plan:** the deployment plan's decision on whether to enable shadow on production. **STRONGLY RECOMMENDED in rationale.md** as the ultimate assurance for this class of change; the deployment plan SHOULD reconsider the cold-cutover default for permission systems specifically. But that's a deployment-plan decision, not a Keto-plan decision.
 
 ### Shadow mode — what + why
 

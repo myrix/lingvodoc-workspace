@@ -687,4 +687,163 @@ Rejected because:
 
 ## Open questions / deferred decisions
 
-- Whether to run a dual-write "shadow mode" period comparing old vs new results before cutover. Deferred to Chunk 11; probably yes.
+- Whether to run a dual-write "shadow mode" period comparing old vs new results before cutover. Deferred to Chunk 11; **at minimum in pre-production**. **Production shadow strongly recommended** to the future deployment plan — see "Production shadow as ultimate assurance" below.
+- Production-side post-cutover monitoring (log-line / counter / metrics): deferred to deployment plan — production logging is ERROR-only so the dev-mode pseudocode doesn't transfer; final implementation choice depends on operational context that doesn't exist yet. See "Post-cutover monitoring" below.
+
+## Why pre-rollout parity sweeps (Chunk 7.5)
+
+Discussion 2026-04-22. Permission systems have a particularly nasty failure mode: wrong-allow leaks data, wrong-deny locks users out. Both surfaces are user-visible immediately. The default verification (Chunk 7's ~20 hand-picked spot-checks + Chunk 11's shadow mode) covers two ends of a spectrum:
+
+- Spot-checks: high-confidence per-tuple but tiny coverage (20 tuples out of millions of possible permission combinations).
+- Shadow mode: high coverage but only over what production traffic happens to exercise during the shadow window. AND per the deferred decision, we cannot guarantee a production shadow window will exist.
+
+Pre-rollout parity sweeps fill the middle: high coverage AND deterministic, runnable on any data snapshot, time-budgetable. The six procedures (A/B/E/F/G/H) each catch a different bug class:
+
+- A (exhaustive grant-row sweep) catches migration encoding errors on positive cases. Self-test is non-negotiable: a tool that silently reports "all clear" when broken is worse than no tool.
+- B (random no-grant matrix sweep) catches false positives in `check_keto()` — granting access where none should exist.
+- E (semantic edge cases) catches semantic errors in `check_keto()` body that other procedures might miss because their sample density is too low to hit specific quirks (anonymous + Published, deactivated user, approve_entities bypass, etc.).
+- F (property-based fuzz) catches boundary bugs in encoding / wildcard logic that hand-picked or grant-derived sets miss.
+- G (write-path verification) catches Chunk 9 write-through bugs. Read-side parity (A) doesn't exercise the write path; need this to verify both directions.
+- H (Keto schema health) catches Keto config bugs — namespace.ts errors that the daemon loads but produces wrong answers from.
+
+### Why not a "known divergence rules" exclusion list
+
+Considered. Rejected on user feedback 2026-04-22.
+
+The motivating concern was: `check_keto()` has an intentional difference from `check_direct()` — no by-organization fallback (per Chunk 7). A naive parity check could flag this divergence as a bug.
+
+But: the divergence is unobservable in current data because `organization_to_group_association` has zero rows. Both functions return False for org-grant queries — the divergence is vacuous, not observable in test results.
+
+Two future scenarios:
+
+1. Org grants stay empty forever → parity checks keep passing because nothing exercises the divergence.
+2. Org grants are reintroduced → the namespace schema (Chunk 3) and `check_keto()` body (Chunk 7) need redesign to handle them. The verification tool ALSO needs redesign at that moment.
+
+In both cases an exclusion-rules list adds nothing of value. Worse, it actively hides the bug class it claims to filter — if a future maintainer forgets to add the org-fallback to check_keto, the exclusion rule would silently mask the resulting test failures.
+
+Net: verification expects EXACT parity. If parity is ever expected to differ, that's a redesign moment for both sides, not an exclusion rule.
+
+### How the procedures relate to time budgets
+
+Procedures A and E are deterministic (run-everything; bounded by data size). B, F are random-sampled and runtime-bounded. G runs in proportion to grant-helper invocation count. H is fast.
+
+Recommended initial budgets per the script README:
+- A: full sweep (~minutes for current dataset, hours for production-scale).
+- B: 60 minutes / 750K samples.
+- E: seconds.
+- F: 60 minutes.
+- G: piggyback on test-suite (no separate budget).
+- H: seconds.
+
+Re-runnable at multiple time points: now (current data), pre-deployment (latest production snapshot), after any Keto-side design change. Same procedures each time.
+
+## Why config-flag rollback (Chunk 10)
+
+Discussion 2026-04-22. The original Chunk 10 design had rollback as "revert the 3-line commit + redeploy." That works but takes a deploy cycle (minutes to tens of minutes depending on the target environment).
+
+For permission systems specifically — where the failure is user-visible-immediately and has data-leak / lockout consequences — minutes-of-mitigation is too long when there's a cheaper option.
+
+Config-flag dispatcher pattern:
+
+```python
+def check(*args, **kwargs):
+    if settings.get('keto.enabled', False):
+        return check_keto(*args, **kwargs)
+    return check_direct(*args, **kwargs)
+```
+
+Rollback becomes: edit ini line + restart pserve. Sub-minute on most setups. The architectural delta is ~10 lines (the dispatcher) plus one ini setting. Worth the rollback-time-saving when production shadow isn't available to pre-empt the need for rollback in the first place.
+
+The dispatcher pattern survives the eventual `check_direct()` deletion in the cleanup chunk — at that point it becomes a thin pass-through that can be inlined OR kept as a feature-flag scaffold for future similar transitions.
+
+Forward-fix path is also simpler: roll forward (flip flag back to true) takes the same sub-minute action once a fix lands.
+
+## Post-cutover monitoring — concern noted, deferred to deployment plan
+
+Discussion 2026-04-22. Concern: without production shadow, how do we detect post-cutover problems quickly?
+
+Considered: a log-line-per-permission-check with (action, subject, allowed, user_id), enabling post-hoc grep analysis to detect anomalies (e.g., "denials for subject=X spiked 200× from a known-good baseline").
+
+The lightweight version (a few log.info calls in acl.py) appeared "essentially free" in dev where logging is verbose. **But production logging is restricted to ERROR level only** — log.info would produce nothing in prod. To actually capture the metric in production requires one of:
+
+- Dedicated permission-check logger with INFO level + own file + rotation (a few hundred LOC + ops decisions about log location, shipping, sizing).
+- Counter infrastructure (Redis or in-memory + flush).
+- Structured metrics emission to an observability stack (which doesn't yet exist for this app).
+
+**None of these are "free."** Performance estimation on production traffic volume (permission checks happen on every authenticated request) becomes a real concern.
+
+Decision: **defer to deployment plan**. The Keto plan documents the concern + provides the dev-mode pseudocode as a starting reference, but does not commit to an implementation choice or perf budget. The deployment plan is the right place to make those decisions because it has the operational context (what observability exists, what budget is acceptable, what the alerting story is).
+
+Draft pseudocode for the deployment plan to adapt:
+
+```python
+# in lingvodoc/lingvodoc/acl.py — DEV/PRE-PROD ONLY pseudocode
+import logging
+log = logging.getLogger('lingvodoc.acl.audit')
+
+def check(client_id, request, action, subject, subject_id):
+    # ... dispatcher per Chunk 10 ...
+    result = check_keto(...) if settings.get('keto.enabled') else check_direct(...)
+    # Production logger is ERROR-only — this WOULD log nothing in prod.
+    # Deployment plan replaces with appropriate observability.
+    log.info(
+        "permission-check action=%s subject=%s subject_id=%s user=%s allow=%s",
+        action, subject, subject_id, client_id, result)
+    return result
+```
+
+The deployment plan has full freedom to swap the log call for whatever makes sense (counter, structured event, dedicated logger with separate config). The Keto plan's responsibility ends at "raise this concern explicitly so the deployment plan addresses it."
+
+## Production shadow as ultimate assurance — STRONG recommendation
+
+The project's established practice is cold-cutover on functionality switches. For most changes (rename a function, add a column) this works fine. Permission systems specifically have a different blast radius:
+
+- Wrong-allow → privacy/data leak. Visible to attackers and good-faith users alike.
+- Wrong-deny → users locked out. Visible immediately as 403 errors.
+
+Both modes accumulate during a cold-cutover incident; the duration of mitigation = duration-to-detect + duration-to-rollback. With config-flag rollback (above) the second term shrinks to sub-minute. The first term shrinks dramatically with shadow mode active in production.
+
+**STRONG RECOMMENDATION to the future deployment plan**: reconsider the cold-cutover default for this specific change. Even a TIME-BOUND production shadow (e.g., 24 hours after cutover, both functions run, mismatches logged, behaviour is `check_keto()`'s answer; after 24 hours, drop `check_direct`) catches real-traffic bugs that pre-production verification cannot reach. The infrastructure for shadow mode is already built (Chunk 11 wrapper + ini setting); leaving it on for 24 hours past cutover is essentially free.
+
+The compensating-controls layered defense is:
+
+1. Pre-prod parity sweeps on production-data snapshot (Chunk 7.5) — gates the deployment.
+2. Config-flag rollback (Chunk 10) — minimizes time-to-mitigation.
+3. Production shadow window (deferred to deployment plan, RECOMMENDED) — minimizes time-to-detect + provides forensics.
+4. Post-cutover monitoring (deferred to deployment plan, scaled per ops constraints) — catches what slips through 1+3.
+
+Each layer is independent; missing any one reduces overall confidence. Production shadow is the highest-leverage of the deployment-plan-time choices because it's cheap-once-built and catches the bug class that pre-prod fundamentally cannot.
+
+## Rollback playbook sketch (preliminary)
+
+The deployment plan owns the final form. The Keto plan establishes the structure:
+
+**Trigger conditions** (any of):
+- Permission-related error rate spike on production observed via monitoring (subject to what monitoring exists per deployment plan).
+- User-reported permission anomaly that reproduces.
+- Shadow-mode mismatch rate above some threshold (if shadow active).
+- Internal smoke test post-cutover failing where it passed pre-cutover.
+
+**Rollback mechanism** (per Chunk 10 architecture):
+1. Edit production ini: `[keto] enabled = false`.
+2. Restart pserve (or production-equivalent server). Sub-minute typically.
+3. All subsequent permission checks use `check_direct()` immediately.
+
+**Verification rollback worked**:
+- Smoke a known-permission GraphQL query that was failing post-cutover; expect success.
+- Check log for `[keto-shadow]` lines (if shadow was active) — direction of dispatch should now match `check_direct`.
+- Monitoring metrics return to pre-cutover baseline within minutes.
+
+**Post-rollback debugging**:
+- Shadow-mode mismatch logs (if available) point at the (action, subject, user) tuple that diverged.
+- Re-run Chunk 7.5 procedures against the latest production-data snapshot to find any case the pre-rollout sweep missed.
+- If the divergence reproduces in pre-prod, bisect the responsible code (Chunk 6 migration vs Chunk 7 check_keto vs Chunk 9 write-through).
+- Fix in pre-prod, re-verify with Chunk 7.5 procedures, re-deploy with `[keto] enabled = true`.
+
+**Forward operational guidance** for the future deployment plan to expand on:
+- Response runbook (who is on-call, comms templates, SLO impact disclosure).
+- Specific error-rate thresholds and alert routing.
+- Whether the rollback is autonomous (alert → automated flip) or requires human go-ahead (alert → human pages → human flips).
+
+These are deployment decisions, but the structure above gives the deployment-plan author a starting outline.
+
