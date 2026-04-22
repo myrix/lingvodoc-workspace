@@ -88,6 +88,8 @@ Write amplification: a wildcard admin grant would spawn ~197k tuples (one per ex
 
 User preference for maximum efficiency — no Docker network stack between the app and Keto, purely localhost gRPC. Adding Keto as a separate `keto` service in docker-compose.yml would require cross-container networking (TCP via the docker bridge), adding microseconds per call and operational complexity (two containers to manage, networks to configure). The native binary inside the same container is operationally identical to how PostgreSQL and Redis are already running — one container, several services, all on localhost.
 
+Note: production (Jenkins) runs everything via docker-compose with separate containers for postgres, redis, nginx, backend, frontend — see [`reference/jenkins_scripts/`](../../reference/jenkins_scripts/) for the pipeline (postgres is baked as `postgres:ready` image for fast cold-start, which is the Docker equivalent of the Postgres template-DB pattern relevant to our stable-stack isolation discussion for Chunk 7.5 verification).
+
 ### Shared PostgreSQL, not a separate instance
 
 Ory Keto's DSN takes any PostgreSQL database. It doesn't require its own server, just its own database (schema). Running a second PG instance would double the memory footprint and operational surface area for no benefit. The `keto` database and `lingvodoc` database coexist in the same PG server, in the same `lingvodoc-pgdata` volume — just two separate schemas.

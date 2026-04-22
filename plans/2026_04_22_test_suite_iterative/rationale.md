@@ -50,7 +50,7 @@ Specific carry-overs:
 
 Stability plan's Chunk 5 rationale rejected bumping waitress threads on principle ("the test suite at minimal thread pool acts as a backend-inefficiency detector — masking it would defeat the purpose"). Iterative plan inherits this philosophy by default.
 
-But: if the iterative fixes for the underlying inefficiencies CLOSE the gap (i.e., login-timeout-cascade goes from "1-in-3 runs" to "0-in-many runs"), then stay on waitress. If they don't, gunicorn becomes a real consideration — not as masking but as production-fidelity (Jenkins uses gunicorn-2 per `docker/docker-compose.yml`).
+But: if the iterative fixes for the underlying inefficiencies CLOSE the gap (i.e., login-timeout-cascade goes from "1-in-3 runs" to "0-in-many runs"), then stay on waitress. If they don't, gunicorn becomes a real consideration — not as masking but as production-fidelity (Jenkins uses gunicorn-2 per `docker/docker-compose.yml`; see [`reference/jenkins_scripts/`](../../reference/jenkins_scripts/) for the full pipeline including the `pgrep gunicorn` 2400s wait loop).
 
 Decision deferred to: empirical state after several iterative-fix batches.
 
