@@ -459,7 +459,7 @@ $ python -m lingvodoc.scripts.keto_verify.write_path_check development.ini
 
 Run history:
 - v1: 28,233 mismatches — invalid (ran during reconcile-bug drop window)
-- v3 (with deactivated-gate filter): 2,991 mismatches — invalid (overlapped with Q4 migrate-reset)
+- v3 (with deactivated-gate filter): 2,991 mismatches — invalid (overlapped with a concurrent migrate-reset; specific task ID not preserved)
 - v4 (refactored to direct batch_check): 47 mismatches across 445,879 grants — see artifact analysis below
 
 Self-test PASSED in all runs; procedure is sensitive (removes a tuple, confirms batch_check returns False, restores).

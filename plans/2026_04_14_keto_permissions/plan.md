@@ -63,14 +63,18 @@ Snapshot 2026-04-23 evening (during exp iterative for Chunk 9.5 signal collectio
 | 8 — Grant-write refactor + dead code removal | ✅ | structural ✓ + manual smoke ✓ + procedure G; **may receive retroactive amendments if Chunk 9.5 surfaces missed writers** |
 | 9 — Keto write-through on grant helpers | landed; behavioral via shadow window | manual smoke ✓ via REST + GraphQL paths; full behavioral via Chunk 11 shadow execution |
 | 9.3 — Enumeration-reads refactor | **structurally complete; behavioral validation pending iterative + shadow** | All 4 steps landed: D1 survey + Step 3 dual-format wire (earlier) + Step 2 helpers (`0bd2fdc4`) + Step 4 site rewrites (`1ffcd4ce` — 25 sites across 15 files; user-form acl overloads added; new `grant_user_permission_dedup` helper; scripts in scope). May still receive retroactive amendments if 9.5 surfaces missed sites — same shape as Chunk 8 amendment policy |
-| 9.5 — Runtime legacy-table-access discovery | implementation done; signal collection in flight | poison_log + analyzer + opt-out wrapping committed; iterative against exp running (~70 min remaining); analyzer output → Chunk 8 retroactive + Chunk 9.3 Step 4 site list |
+| 9.5 — Runtime legacy-table-access discovery | instrumentation + analyzer (incl. autoflush-noise auto-tag) ✓; pre-Phase-4a baseline ✓ (zero actionable findings); post-Phase-4a iterative in flight | poison_log + analyzer (`ae73502c` adds autoflush-noise auto-tag) + opt-out wrapping committed; pre-Phase-4a baseline run captured at `chunk_9_5/` (271/397 passed; 5 NEW-file sites all classified as expected/noise); post-Phase-4a iterative running on exp (started 04:59 UTC; ~2.5h expected) — produces Chunk 9.3 acceptance signal (catalog readers should drop out) AND Chunk 9.5 acceptance signal (zero new actionable) AND Phase 4a regression check, all in one run |
 | 10 — Cutover | wiring done; execution gated | dispatcher + KETO_ENABLED ini flag in place (`d9bc9345`); execution = flip flag, run iterative, no regression vs baseline; gated on 9.5 clean |
 | 11 — Shadow mode + reconciliation | wiring done; reconcile bar ✅; shadow window gated | shadow dispatcher + ini flag (`c03dca76`); reconcile dry-run + drift test ✅; shadow window execution gated on 9.5 clean (otherwise undocumented legacy readers might short-circuit shadow comparison) |
 | 12 — Backup setup + alembic drop + initializedb | drafted (alembic parked in drafts/, initializedb Keto-seed landed `130a059d`); execution gated | backup cron design pending; alembic drop + initializedb test gated on 9.5 + 10 + 11 (+ reader-side migration of 9.3 done first) |
 
 **Critical sequencing**: 9.3 reader migration MUST complete before 12's alembic drop. The "deferred to cleanup release (future)" framing in earlier acceptance.md notes is wrong for the read-side migration — it's a Chunk 12 prerequisite, not a post-cutover follow-up.
 
-**Currently waiting on**: exp iterative (Chunk 9.5 signal). Stable iterative completed 2026-04-23 03:03 UTC: 397 tests / 100 errors / 20 failures / 4 skip → **273 passed**, beats 248-baseline by 25 (template-DB isolation working as intended; the residual error count is within the existing flake band).
+**Currently waiting on**: post-Phase-4a exp iterative (started 2026-04-23 04:59 UTC; expected ~07:30 UTC). When clean, discharges three acceptance bars in one run (Phase 4a regression check + Chunk 9.3 reader-migration validation + Chunk 9.5 acceptance).
+
+Completed runs:
+- Stable iterative (2026-04-23 03:03 UTC): 397 tests / 100 errors / 20 failures / 4 skip → **273 passed**, beats 248-baseline by 25.
+- Pre-Phase-4a exp iterative (2026-04-23 04:27 UTC): 397 tests / 101 / 21 / 4 → **271 passed**, within 2 of stable. Analyzer findings: zero actionable (5 NEW-file sites all expected/noise); see [chunk_9_5/](chunk_9_5/).
 
 ## Stack composition (live during plan development)
 
