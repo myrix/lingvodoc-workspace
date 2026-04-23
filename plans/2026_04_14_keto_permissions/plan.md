@@ -1067,72 +1067,101 @@ Per 7.9 catalog enumeration-reads category. Expected: ~8-12 files across `schema
 
 ---
 
-## Chunk 9.5: Runtime poisoning verification
+## Chunk 9.5: Runtime legacy-table-access discovery
 
-**Goal:** catch references that Chunk 7.9's static discovery + Chunks 8/9/9.3's rewrites together missed. Specifically: dynamic dispatch (`getattr`), reflection, late-bound queries (`DBSession.query(cls_var)`), test-coverage blind spots for code paths that are exercised but don't match static patterns.
+**Goal:** catch references that Chunk 7.9's static discovery + Chunks 8/9/9.3's rewrites together missed. Specifically: dynamic dispatch (`getattr`), reflection, late-bound queries (`DBSession.query(cls_var)`), raw `text()` SQL, test-coverage blind spots for code paths that are exercised but don't match static patterns.
 
-**Timing**: runs AFTER Chunks 8 + 9 + 9.3 have landed in main. All known sites rewritten; this chunk catches "what was missed."
+**Timing**: runs AFTER Chunks 8 + 9 + 9.3 have landed in main. All known sites rewritten; this chunk catches what was missed.
 
-**Method**: poison legacy classes rather than delete them. Poisoning is strictly superior to deletion for diagnostic purposes — deletion halts imports before you see downstream failures, while poisoning produces one stack trace per access site in a single test run.
+**Method (revised 2026-04-23 — non-destructive logging)**: rather than crashing on access (the original "poisoning" framing), instrument every access to log it with a stack trace and proceed normally. Separates *discovery* (the actual goal) from *enforcement* (a separate decision, not entangled). Makes a single full test-suite run produce the complete access map instead of "until first crash" map.
+
+See [rationale.md "Chunk 9.5 — non-destructive vs destructive poisoning decision"](rationale.md) for the cost/benefit comparison that drove this change.
 
 ### Mechanism
 
-On a short-lived branch:
+`lingvodoc/scripts/poison_log.py` — a debugging-only module that, when enabled via `[keto] log_legacy_table_access = true` ini setting, installs two complementary hooks at app startup:
 
-1. Replace `BaseGroup`, `Group`, `user_to_group_association`, `organization_to_group_association` class bodies with poisoned versions:
+1. **SQLAlchemy `Engine.before_cursor_execute` hook** — fires on EVERY SQL execution against the engine. Pattern-matches the statement string against `r'\b(basegroup|"group"|user_to_group_association|organization_to_group_association)\b'` (case-insensitive). On match: log `[keto-9.5] sql=<statement>; stack=<traceback>` at warning level.
+   - Catches: ORM-generated SELECT/INSERT/UPDATE/DELETE, raw `text()`, `session.execute()`, alembic queries.
+   - Coverage: every code path using `paster.bootstrap` (= pserve, migrate_to_keto, reconcile_keto, keto_verify procedures, alembic via env.py).
 
-   ```python
-   class PostKetoTrapError(RuntimeError):
-       pass
+2. **Python class `__init__` monkey-patches** — wraps `BaseGroup.__init__`, `Group.__init__`, `user_to_group_association.__init__`, `organization_to_group_association.__init__`. On call: log `[keto-9.5] cls=BaseGroup args=...; stack=<traceback>`, then proceed to original constructor.
+   - Catches: manual instantiation paths that may not yet have triggered SQL.
+   - Doesn't catch SQLAlchemy hydration (uses `__new__`-based loaders) — but that's fine because the SQL hook caught the originating SELECT.
+   - Combination of both hooks is robust: each covers what the other might miss.
 
-   class BaseGroup:  # was: SQLAlchemy model
-       _legacy_model = 'BaseGroup'
+Both hooks are non-destructive: log + proceed, never raise. Test suite runs the same as before; we just collect a side-channel record of every legacy-table touch.
 
-       def __init__(self, *a, **kw):
-           import traceback
-           raise PostKetoTrapError(
-               f"legacy BaseGroup() instantiation (post-Keto removal)\n"
-               + "".join(traceback.format_stack()))
+### Runtime opt-out
 
-       def __getattribute__(self, name):
-           # Allow class-level metadata access (e.g. _legacy_model, __name__)
-           # but trap all instance attribute access.
-           if name.startswith('_legacy') or name.startswith('__'):
-               return object.__getattribute__(self, name)
-           raise PostKetoTrapError(...)
-   ```
+`poison_log.py` exposes `disable()` / `enable()` for scripts that LEGITIMATELY read legacy tables as part of their job (and would otherwise drown the signal in expected-noise):
 
-   Similar for the other three models. Relationship attributes (`User.groups`, `Group.users`, `Organization.groups`) are replaced with properties that raise PostKetoTrapError on get.
+- `lingvodoc/scripts/migrate_to_keto.py` — reads legacy tables as the migration source. Wraps its main loop in `disable()` ... `enable()`.
+- `lingvodoc/scripts/keto_verify/{exhaustive_grant_sweep,no_grant_matrix,object_list_parity,user_list_parity,property_fuzz}.py` — read legacy as the SQL-side of parity checks. Same wrapping.
 
-2. Run the full test suite AND any admin-endpoint smoke scripts (the latter covers paths the test suite misses).
+Everything else stays logged. Notably:
+- **`reconcile_keto.py`** is NOT opted out — it reads main DB rows by ID (dictionary, perspective, etc.), NOT legacy permission tables. It SHOULDN'T trigger the hook. If it does, that's signal worth inspecting.
+- **alembic** — schema introspection touches `alembic_version` table only in steady state. SHOULDN'T trigger. If it does, signal.
+- **All app code** — full coverage; the whole point of the chunk.
 
-3. For each PostKetoTrapError: inspect the stack trace → file:line → decide:
-   - **Missed rewrite**: add to Chunks 8/9/9.3 scope and rewrite. Re-run 9.5.
-   - **Intentionally-legacy code path**: flag for deletion in Chunk 12 (e.g., if code path is exclusively legacy-only and non-Keto-equivalent, delete it rather than rewrite).
+### Test mechanics
 
-4. Exit criterion: full test suite + smoke runs clean — zero PostKetoTrapError fires — with poisoned legacy models.
+Because the instrumentation is non-destructive:
 
-### Scope boundaries
+1. Enable flag in target stack's `development.ini`, restart pserve.
+2. Run the FULL iterative test suite in one go (~90 min). Test failures unrelated to legacy-table access are existing test issues, irrelevant to 9.5.
+3. Run keto_verify procedures (their wrapped sections won't pollute the log).
+4. Capture the `[keto-9.5]` entries from `pyramid.log`.
+5. Run analyzer to dedupe by caller frame and diff against the 7.9 catalog.
 
-- Poisoning is ONLY on a throwaway branch. Chunk 12 does the committed removal afterward.
-- Excluded scripts (migrate/, restore_entities_fields/, migrate_to_keto.py) are expected to crash under poisoning — they reach into legacy models by design. Skip them via path filter or test-runner exclusion during 9.5.
+### Where to run (third "exp" stack — set up 2026-04-23)
 
-### Diagnostic instrumentation (optional)
+To avoid blocking source edits on the main pserve for 90 min during the test run, 9.5 runs against a third isolated stack ("exp") set up specifically for Keto-aware experimentation. See [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md) for the third-stack setup pattern (template-DB clone, separate venv + ports + redis db).
 
-An alternative or complement to poisoning: instrument the legacy models with logging hooks BEFORE 9.5. Every access on `user.groups`, every query on `BaseGroup` etc. produces a log line. Run the full test suite; the log is a superset of "sites exercised." Pair with grep-diff against 7.9 catalog to identify sites grep found but tests don't exercise.
+Exp stack composition:
+- Backend worktree `/tmp/lingvodoc-exp` at current keto tip (Keto-aware: Chunks 8/9/9.3/10/11-wiring all included)
+- Frontend worktree `/tmp/lingvodoc-react-exp` at current keto tip
+- Venv `~/.local/lingvodoc-exp-venv`
+- DB `lingvodoc_exp` cloned from `lingvodoc_template`
+- Ports 6743 (backend) / 3400 (frontend)
+- Redis db=2
+- Storage `/tmp/lingvodoc-exp-storage/`
+- **Keto: shared with main** — 9.5 is about Python-level reader discovery; Keto-state isolation isn't needed. Saves setting up keto_exp + a second Keto daemon. Future Chunk 11 shadow-window run could keep using shared Keto for the same reason, OR upgrade to keto_exp clone if shadow runs need that level of separation.
 
-Use poisoning as the primary technique (harder to ignore); use instrumentation as a softer complement if poisoning's hard failures are disruptive to test infrastructure.
+The exp stack stays as durable infrastructure post-9.5 — same stack hosts the eventual Chunk 11 shadow-window execution.
 
-### Files added / modified
+### Signal interpretation
 
-- Branch-local only. No changes land in main from this chunk (9.5 catches gaps; actual fixes land in 8/9/9.3 retroactively).
-- If new rewrites surface: amend the relevant chunk's acceptance.md entry + commit the fix to main under that chunk.
+Strict bar: **no false positives** in the final new-caller list.
+
+Workflow per new caller:
+1. Inspect the stack trace's deepest non-framework frame → file:line.
+2. Cross-reference against 7.9 catalog. If it's already-known (and was supposedly migrated), the migration was incomplete — re-do under appropriate Chunk 8/9/9.3 scope.
+3. If genuinely new (7.9-grep missed it), classify:
+   - **Real reader** that depends on legacy-table data → migrate.
+   - **Schema-introspection / dev-tooling** that just touches the table for metadata → add to runtime opt-out (with explicit comment explaining why it's safe).
+
+Re-run after each batch of fixes; iterate until new-caller list is empty.
+
+### Files added
+
+- `lingvodoc/scripts/poison_log.py` — the two hooks + ini-flag wiring + `enable()`/`disable()` API.
+- `lingvodoc/scripts/analyze_legacy_access_log.py` — dedupes log entries by caller frame, diffs against 7.9 catalog, produces new-caller list.
+
+### Files modified (transient)
+
+- `lingvodoc/__init__.py` — read `log_legacy_table_access` from `[keto]` section, conditionally import `poison_log` to install hooks.
+- `lingvodoc/development.ini` — documented `log_legacy_table_access` flag (off by default).
+- `lingvodoc/scripts/migrate_to_keto.py` + `lingvodoc/scripts/keto_verify/*.py` (5 files) — wrap legitimate legacy reads in `disable()` ... `enable()`.
+
+`poison_log.py` stays in the codebase post-9.5 as a debugging tool (mirrors how `check_shadow` stays in `acl.py` after Chunk 11). Default-off via the ini flag. Re-enable any time for re-investigation.
 
 ### Acceptance
 
-- Test suite runs clean with poisoned legacy models (zero PostKetoTrapError).
-- Any sites surfaced during 9.5 are fixed in main (under Chunks 8/9/9.3, retroactively amended) before 9.5 is marked ✅.
-- Documentation: append to `chunk_7_9_catalog.md` a "9.5 additions" section listing sites surfaced dynamically, for audit trail.
+- Full iterative test-suite run against exp stack with `log_legacy_table_access=true`: completes (independent of pass/fail count — the test outcomes are unrelated to 9.5's signal).
+- All keto_verify procedures + migrate_to_keto re-run with poison_log enabled: their opt-out wrappers verified (no log entries from inside their `disable()` blocks).
+- Analyzer output: new-caller list (after dedup + 7.9 subtraction) is empty, OR every entry is investigated and either migrated or added to the opt-out list with documented justification.
+- Append to `chunk_7_9/catalog.md` a "9.5 dynamic findings" section listing sites surfaced (if any), for audit trail.
 
 ---
 

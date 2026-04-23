@@ -1180,3 +1180,116 @@ Would revisit 7.9b's scope if:
 - Chunk 9.5 surfaces dynamic-dispatch sites suggesting grep missed patterns 7.9b could have caught (would argue for ORM smoke addition).
 - Chunk 12 alembic migration fails on unknown DB dependents (would argue for rerunning dependency-enumeration with broader scope).
 - Additional legacy tables identified beyond the 4 initial ones (extends 7.9b scope).
+
+## Chunk 9.5 — non-destructive logging vs destructive poisoning
+
+### Original framing (destructive)
+
+Plan originally specified "runtime poisoning verification": replace legacy model class bodies with versions that raise `PostKetoTrapError` on any access, run test suite, fix every reader site found. Stop criterion: zero raised errors with poisoned models in place.
+
+This is the classical "make the wrong thing impossible" pattern. Tight; tests fail loud at every undiscovered reader.
+
+### User reframing 2026-04-23 (non-destructive)
+
+User pushed back: "if discovery is the goal, log every access and proceed normally — don't crash and force premature triage." Two hooks, complementary:
+- SQLAlchemy `Engine.before_cursor_execute` event listener that pattern-matches statement strings against legacy table names and logs with stack trace on match.
+- Python class `__init__` monkey-patches on the 4 legacy model classes; same log-and-proceed semantics.
+
+### Comparison
+
+| Aspect | Destructive poisoning | Non-destructive logging |
+|---|---|---|
+| First-run behavior | Test fails on first reader hit; have to fix and re-run before seeing the next site | Test runs to completion; full access map captured in one go |
+| Effort to first signal | Iterative (run, crash, fix, run, crash, fix, ...) | Single run + analyzer |
+| Information per run | "Here's the first reader" | "Here are ALL readers we exercised" |
+| Risk of test-infra disruption | High — cascades from first crash can mask downstream crashes | Zero — tests run as if instrumentation isn't there |
+| Coverage measurement | Hard to tell "I haven't seen reader X" vs "test path doesn't reach X" | Same — but the access counts give a useful proxy |
+| Future use | Throwaway by design; remove poison after fix | Stays in tree as debugging tool, default-off; re-enable any time |
+| Enforcement bar | Built-in (test failures = enforcement) | Separate decision (could add `disable()`-fallback enforcement layer later if desired) |
+
+### Decision: non-destructive
+
+Adopted user's reframing. Rationale beyond the table:
+
+1. **The actual goal IS discovery** — Chunk 12 is the enforcement step (drops the tables; readers crash there). 9.5 doesn't need to enforce; it needs to find. Non-destructive matches the goal; destructive over-couples.
+2. **One run vs many runs** — destructive needs N test-suite runs to find N reader sites in worst case; non-destructive needs 1.
+3. **Lower opportunity cost** — non-destructive lets us run iterative full-suite once and walk the analyzer output, instead of staring at error logs after each crash.
+4. **Stays useful post-9.5** — `poison_log.py` keeps living in the tree as a debugging tool. Default-off via ini flag. Re-enable any time someone suspects a regression.
+5. **Same completion bar effectively** — empty new-caller-list (after 7.9-grep subtraction) is structurally equivalent to "no PostKetoTrapError." The signal is the same; the path to that signal is shorter.
+
+### Mechanism specifics
+
+Final hook combination in [`lingvodoc/scripts/poison_log.py`](../../lingvodoc/lingvodoc/scripts/poison_log.py):
+
+- **SQL hook** (primary): catches every SQL execution against the engine. Catches ORM-generated, raw `text()`, `session.execute()`. Pattern: `r'\b(basegroup|"group"|user_to_group_association|organization_to_group_association)\b'` case-insensitive.
+- **Class init hook** (complement): wraps `BaseGroup.__init__`, `Group.__init__`, etc. Catches Python-side instantiation. Doesn't catch hydration (uses `__new__`-style loaders), but SQL hook caught the originating SELECT, so hydrated objects are still tracked.
+
+Combination is robust — neither alone is fully complete, together they are.
+
+### Runtime opt-out (precise scope)
+
+`poison_log.disable()` / `enable()` for scripts that LEGITIMATELY read legacy tables (and would otherwise drown signal in expected-noise):
+
+- `migrate_to_keto.py` — reads legacy as migration source. Wrap main loop.
+- `keto_verify/{exhaustive_grant_sweep,no_grant_matrix,object_list_parity,user_list_parity,property_fuzz}.py` — read legacy as SQL-side parity check. Same.
+
+Everything else stays logged, including:
+- `reconcile_keto.py` — reads main DB rows by ID (not legacy permission tables); shouldn't trigger; if it does → signal worth investigating.
+- alembic — schema introspection of `alembic_version` only in steady state; same as reconcile.
+
+User's framing: "if we're doing non-destructive logging, why exclude as safety? include, expect no hits, if hits, carefully consider and inspect." Adopted.
+
+## Third "exp" stack — set up 2026-04-23
+
+### Problem
+
+Chunk 9.5 test run takes ~90 min. If it runs against main pserve, `setup.py develop` semantics mean any source edit to `lingvodoc/` during that window contaminates the running pserve → blocks all source-level work for 90 min.
+
+Other queued source-level work that could run in parallel:
+- Chunk 12 prep (`initializedb.py` modifications per option d, backup cron design).
+- Iteration on `poison_log.py` itself if first-attempt has gaps.
+- Future Chunk 11 shadow-window run wants the same kind of stack (Keto-aware backend + experimental).
+
+### Cost / benefit
+
+| | Cost | Benefit |
+|---|---|---|
+| Run 9.5 on main, hold source edits | 0 setup; 90 min source-edit lockout during run | Single stack; less to maintain |
+| Set up third "exp" stack, run 9.5 there | ~15 min setup (mostly background pip+npm install); minor permanent ops surface | 90 min source edits unblocked during 9.5; reusable for future Chunk 11 shadow window + general Keto experimentation |
+
+15 min upfront for ~90 min unlocked + future reusability tilts strongly toward the third stack. Adopted.
+
+### Composition
+
+| Component | Setting |
+|---|---|
+| Backend worktree | `/tmp/lingvodoc-exp` at current keto tip (5bf945fb) |
+| Frontend worktree | `/tmp/lingvodoc-react-exp` at current keto tip (799262c3) |
+| Backend venv | `~/.local/lingvodoc-exp-venv` (separate; ~5 min one-time install) |
+| DB | `lingvodoc_exp` cloned from `lingvodoc_template` (seconds; alembic upgrade-head matches dump head, no migrations to apply) |
+| Backend port | 6743 |
+| Frontend port | 3400 |
+| Redis db | 2 |
+| Storage path | `/tmp/lingvodoc-exp-storage/` |
+| Keto | shared with main (no `keto_exp`) |
+
+### Why Keto shared
+
+9.5 is about Python-level reader discovery, not Keto-state isolation. Exp's grant-writes mirror to shared `keto`, which is fine because:
+- Exp's writes are the same shape as main's writes (both stacks at Keto-aware backend tips with Chunk 9 write-through).
+- Procedures running against main wouldn't be confused by exp's additions (those would be additional valid grants, not orphans).
+- Saves setting up a second Keto daemon + `keto_exp` DB; reduces ops complexity by ~50%.
+
+If a future chunk genuinely needs Keto isolation between exp and main (e.g., experimentation that mutates Keto in non-mirroring ways), upgrade exp to its own Keto then. Until then, shared.
+
+### Stable comparison
+
+Stable stack remains pre-Keto (`598df61f` backend, `968c50a1` frontend) for iterative-test baseline replication. Three stacks total, each scoped to its purpose:
+
+| Stack | Backend | Frontend | DB | Purpose |
+|---|---|---|---|---|
+| **main** | keto tip + Keto-aware | keto tip | `lingvodoc` (shared) | Production-like dev stack; Keto acceptance procedures |
+| **stable** | pre-Keto (`598df61f`) | pre-Keto (`968c50a1`) | `lingvodoc_stable` | Iterative test baseline (pre-Keto reference) |
+| **exp** | keto tip + Keto-aware | keto tip | `lingvodoc_exp` | Chunk 9.5 + future Chunk 11 shadow runs (Keto-aware experimentation without disturbing main) |
+
+Each isolated at DB + redis-db + ports + storage levels. Shared: PostgreSQL server, Keto daemon, MinIO, dedoc, Apertium.
