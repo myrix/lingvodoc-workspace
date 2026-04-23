@@ -623,3 +623,58 @@ Chunk 9.5 analyzer spot-check on the in-flight exp iterative confirms `resolve_r
 **Implication**: Chunk 12's alembic drop of basegroup / "group" / user_to_group_association would crash `resolve_roles` (and the equivalent in `gql_dictionaryperspective.py:resolve_roles`, plus the other ~8-10 sites in 7.9's enumeration-reads category). The reader-side migration must land BEFORE Chunk 12, not as part of post-cutover cleanup. The "cleanup release (future)" items above (the `roles_ids` removal etc.) ARE post-Chunk-12; the read-side migration ISN'T — it's a Chunk 12 prereq.
 
 **Resolution** (2026-04-23 evening): folded back into the existing **Chunk 9.3 Step 4** scope — that chunk was originally specified as a comprehensive all-getters refactor (mirror of Chunk 8's all-setters); only the dual-format compat shim has landed so far, with Step 4 site rewrites deferred. `resolve_roles` is one of ~10 sites in 7.9's enumeration-reads category, so the right move is to do them all together as Chunk 9.3 completion, NOT to introduce a separate Chunk 9.3.5 sub-chunk. Step 2 helpers landed (commit `0bd2fdc4`); Step 4 paused pending Chunk 9.5 results to enrich the site list (analyzer's NEW-callers + 7.9 catalog = comprehensive set). See plan.md Chunk 9.3 status block for current state.
+
+### Step 4 (Phase 4a) execution (2026-04-23 evening)
+
+User reframed the "wait for 9.5" rationale: Chunk 8 retroactive-amendment policy applies symmetrically to readers, so deferring 9.3 Step 4 has the same shape of risk-acceptance whether done before or after 9.5. Deciding to proceed also makes 9.5 signal CLEANER post-9.3 (migrated readers stop triggering the poison_log; remaining `[keto-9.5]` entries become "what we still missed" rather than "every legacy read"). Phase 4a landed as commit `1ffcd4ce` (lingvodoc subrepo, keto branch).
+
+#### Inventory of migrated sites
+
+| Group | Migration | Sites (file:line at execution time) |
+|---|---|---|
+| A — enumerations → `list_permissions_on_object` | 6 sites | gql_dictionary.py:725 resolve_roles; gql_dictionaryperspective.py:1628 resolve_roles; views/v2/dictionary.py:760 view_dictionary_roles; views/v2/sync.py:504 (per-Group user list); gql_userrequest.py:391+395 (grant#approve admins); gql_userrequest.py:510+514 (organization#approve admins) |
+| B — user.groups → `list_permissions_of_user` | 2 sites | query.py:2237 (the "LOOK AT ME" available-dictionaries site); views/v2/user_and_login.py:637 (get_user_info roles list) |
+| C — predicates → `acl.check_dispatch` (or `_for_user` in script context) | 7 sites | gql_lexicalentry.py:584+590 + 610+617 (ConnectLexicalEntries wildcard + per-perspective); query.py:1659 (resolve_get_user_groups); views/v2/lexical_entry.py:200+205 + 240+245 + 329+334 (tag-acceptance gates) + 580 (move-to permission gate); views/v2/merge.py:248-262 (perspective-merge permission gate) |
+| D — special handling | 5 sites | views/v2/merge.py:173/191/336/349 role-copy loops (extracted local `_move_users_via_keto_enumeration` helper, bulk-fetches User instances after Keto enumeration); views/v2/views.py fix_groups (D3 no-op conversion — Keto stores no duplicate Group indirection; Chunk 8 helpers prevent new duplicates) |
+| Scripts | 5 sites | scripts/convert_five_tiers.py:531-540 + 566-574 (dedup-around-append → `grant_user_permission_dedup`); scripts/dictionary_dialeqt_converter.py:758-764 + 846-852 + 876-881 (`new_group.users = uniq_list(...)` → loop of `grant_user_permission_dedup`); scripts/dictionary_dialeqt_converter.py:139-145 (predicate read → `acl.check_dispatch_for_user`) |
+
+Total: **25 sites across 15 files**. Untouched: `acl.py:189` (legacy fallback inside check_direct, kept as shadow-mode comparator); `scripts/migrate/`, `scripts/restore_entities_fields/`, `scripts/migrate_to_keto.py`, `scripts/keto_verify/*` (excluded by plan's Script scope).
+
+#### New helpers / overloads
+
+- `lingvodoc/permissions.py`:
+  - `grant_user_permission_dedup(user, basegroup, subject_id=None, subject_override=False)` — variant of `grant_user_permission` that does a `keto_client.check()` before insert. Required for script-style loops where the same grant may be replayed (Keto inserts NOT idempotent per Chunk 6 finding).
+  - `_ensure_group_and_membership(...)` — extracted SQL-side core, shared between `grant_user_permission` and `grant_user_permission_dedup`.
+- `lingvodoc/acl.py`:
+  - `check_{dispatch,direct,keto,shadow}_for_user(user, action, subject, subject_id)` — user-form overloads of the existing `(client_id, request)` signatures. Skip `get_effective_client_id` resolution + anonymous-user handling (no anonymous case when caller has a User instance). Same dispatch semantics, same backends, same return shape — lets script-context callers use the canonical permission API without faking a Pyramid request.
+
+#### Smoke validation
+
+```
+$ /home/myrix/.local/lingvodoc-venv/bin/python -c "
+import ast
+files = [..15 modified files..]
+for f in files: ast.parse(open(f).read())
+print('All', len(files), 'files parse cleanly.')
+"
+All 15 files parse cleanly.
+
+$ /home/myrix/.local/lingvodoc-venv/bin/python -c "
+from lingvodoc import acl, permissions
+print('acl exports for_user variants:',
+    all(hasattr(acl, n) for n in ['check_dispatch_for_user', 'check_direct_for_user',
+                                    'check_keto_for_user', 'check_shadow_for_user']))
+print('permissions has grant_user_permission_dedup:', hasattr(permissions, 'grant_user_permission_dedup'))
+"
+acl exports for_user variants: True
+permissions has grant_user_permission_dedup: True
+```
+
+#### Behavioral validation: deferred
+
+Per-call answer parity belongs to the iterative test suite + Chunk 11 shadow window. Once exp iterative `bmzs015nu` finishes the current run (poison_log on, pre-9.3 source), restart exp pserve to pick up Phase 4a → re-run iterative → analyzer over the new pserve log. Two outcomes worth distinguishing:
+
+- Iterative pass rate matches or exceeds the pre-Phase-4a stable run (273/397). Confirms no behavioral regressions from the migration.
+- 9.5 analyzer's NEW-callers list (post-Phase-4a) is empty OR contains only legitimate exclusions. Confirms structural completeness — no remaining unmigrated legacy readers.
+
+Final ✅ for Chunk 9.3 lands when both signals come back clean (or any divergence is root-caused + amended).
