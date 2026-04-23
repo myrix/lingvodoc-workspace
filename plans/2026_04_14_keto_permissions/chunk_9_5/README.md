@@ -28,26 +28,46 @@ findings — the actionable artifact.
 
 `analyze_legacy_access_log.py` reduced 2215 `[keto-9.5]` entries → 63 unique
 caller sites. 58 in catalog-known files (covered by Phase 4a's site
-inventory); 5 in NEW files:
+inventory); 5 in NEW files. **Manual stack-trace inspection of each NEW
+site** (the `kinds` column doesn't distinguish flush-emitted SQL from
+direct SQL; classification is by hand):
 
-| Site | Hits | SQL kind | Disposition |
+| Site | Hits | SQL kind | Disposition (after stack-trace inspection) |
 |---|---|---|---|
-| `cache/through/cache.py:195 set()` | 2 | DELETE | **Genuinely new — needs migration.** Cache layer doing raw `DELETE FROM user_to_group_association`; not in 7.9 catalog. Likely a cache-invalidation path. |
-| `gql_convert_dictionary.py:301 mutate()` | 2 | INSERT | **Genuinely new — Chunk 8 missed.** Raw `INSERT INTO user_to_group_association` (similar shape to the `views/v2/sync.py:276` site that Chunk 8 converted to `grant_user_permissions_bulk`). |
-| `permissions.py:251 grant_user_permission()` | 4 | INSERT | **Expected.** Helper's own SQL leg of dual-write. permissions.py wasn't in 7.9 catalog because it didn't exist when 7.9 ran. |
+| `cache/through/cache.py:195 set()` | 2 | DELETE | **Autoflush artifact — NOT a write site.** Line 195 is literally `DBSession.flush()`. The DELETE is SQLAlchemy's unit-of-work processing a SECONDARY association-table change that was staged earlier in the request (likely by a `Group.users.remove(...)` or marked-for-deletion cascade upstream of the flush). The actual mutation site is whatever code modified the session before reaching this generic flush. |
+| `gql_convert_dictionary.py:301 mutate()` | 2 | INSERT | **Autoflush artifact — NOT a write site.** The trace shows the INSERT triggered by `session._autoflush()` invoked from `models.py:303 get_client_counter()` (during a `TranslationAtom(...)` constructor call inside `create_gists_with_atoms` at line 297). The actual user_to_group_association staging happened earlier in the same request and is likely already covered by Chunk 8 helpers — the analyzer's "deepest non-framework caller" frame is just the call site of the flush trigger. |
+| `permissions.py:251 grant_user_permission()` | 4 | INSERT | **Expected.** Helper's own SQL leg of dual-write. `permissions.py` wasn't in 7.9 catalog because it didn't exist when 7.9 ran. |
 | `permissions.py:268 grant_user_permission()` | 1 | INSERT | **Expected.** Same. |
 | `permissions.py:278 grant_user_permission()` | 77 | SELECT | **Expected.** The `if user not in group.users` membership check inside the helper, before the append. |
 
-The 3 `permissions.py` sites are the migration helper's own SQL emission
-(intentional, dual-write design). They show up as "NEW" only because
-permissions.py post-dates the 7.9 catalog. Will continue to appear in
-post-Phase-4a runs until Chunk 12 drops the SQL tables (at which point the
-helper becomes Keto-only).
+**Conclusion**: zero actionable findings in this run. All 5 NEW sites are
+either expected (the helper's own SQL emission) or analyzer artifacts
+(SQLAlchemy autoflush/commit emissions whose deepest-frame attribution
+points at a generic flush call, not the actual mutation site).
 
-The 2 actionable findings (`cache.py:195` + `gql_convert_dictionary.py:301`)
-are Chunk 8 retroactive-amendment scope — they're write sites the original
-inventory missed. Will be addressed before re-running iterative for
-post-Phase-4a regression check.
+### Analyzer heuristic limitation worth flagging
+
+The "deepest non-framework caller" heuristic works perfectly for direct
+SQL execution paths (`session.execute(text(...))`, ORM `.add()`/`.delete()`
+followed by immediate flush at the call site). It MISLEADS for
+SQLAlchemy autoflush — the SQL executes during a `flush()`/`commit()`
+call which may be in completely unrelated code (cache layer, transaction
+boundary, autoflush during an unrelated `session.query(...).update(...)`).
+The actual mutation that staged the change happened earlier in the request
+and isn't visible in the SQL execution stack.
+
+For now, **manual inspection is the workflow** — the NEW-file count is small
+(typically <10 per run), each takes a couple of minutes to disambiguate
+via a stack-trace read. If volume ever grows, the analyzer could be
+extended to:
+- Skip frames matching `flush()`/`commit()`/`_autoflush()` and walk further back
+- Hook SQLAlchemy events at the unit-of-work *staging* level rather than
+  the execute level (would require a poison_log v2)
+
+Until then: when an analyzer report shows N NEW sites, grep the pserve log
+for the matching `[keto-9.5]` entries, read the stack traces, classify each
+manually as (a) real write site, (b) autoflush/commit artifact, or
+(c) expected helper emission.
 
 ## Pass-count comparison vs stable baseline
 
