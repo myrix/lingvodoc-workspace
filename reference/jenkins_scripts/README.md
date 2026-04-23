@@ -1,6 +1,6 @@
 # Jenkins CI shell scripts (historical reference)
 
-Shell scripts from the pre-dev-container Jenkins CI setup at `jenkins.zeus.intra.ispras.ru/job/test_lingvodoc_frontend_copy/`. Last exercised September 2025. Reproduced here verbatim from operator's scratches (with staging credentials redacted — see "Redactions" below) so that workflow decisions in plans can reference actual prior art instead of reasoning from second-hand memory.
+Shell scripts from the pre-dev-container Jenkins CI setup (internal Jenkins job `test_lingvodoc_frontend_copy`). Last exercised September 2025. Reproduced here verbatim from operator's scratches (with staging credentials redacted — see "Redactions" below) so that workflow decisions in plans can reference actual prior art instead of reasoning from second-hand memory.
 
 ## Files
 

@@ -161,7 +161,7 @@ echo "tests finished at: `date`" >> $status_file
 sed -i 's/<testcase classname="/\0chrome./g' results_chrome.xml
 echo -n "results for chrome: " >> $status_file
 grep -o 'tests=[^>]*' results_chrome.xml >> $status_file
-echo "Full report: http://jenkins.zeus.intra.ispras.ru/job/test_lingvodoc_frontend_copy/lastCompletedBuild/testReport" >> $status_file
+echo "Full report: <jenkins-host>/job/test_lingvodoc_frontend_copy/lastCompletedBuild/testReport" >> $status_file
 
 echo "" >> $status_file
 cat $static_path/uniparsers_ref.txt >> $status_file

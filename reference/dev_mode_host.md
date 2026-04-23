@@ -163,17 +163,6 @@ password manager entry, or a note at `~/dev-notes.txt` (outside any
 repo). **Never** in a file under a git working tree, even gitignored
 — accidental `git add -A` can stage it.
 
-### Historical note
-
-Prior versions of this doc shipped a hard-coded shared dev password +
-hash. It was removed after a 2026-04-23 security audit (the old
-value is still in git history — the fix-at-HEAD approach was chosen
-over a history rewrite because the repo was never publicly pushed
-with the value AND rotation makes the historical value stale for
-any new dev environment set up from the updated docs). Keep to the
-per-deployment pattern above going forward; see
-`~/.claude/memory/feedback_commit_hygiene.md` for the general rule.
-
 ## Container-specific notes
 
 - The `.devcontainer/` setup brings up Postgres + Redis automatically via the init.d/recipes pattern (`10-postgres.sh`, `20-redis.sh`).
