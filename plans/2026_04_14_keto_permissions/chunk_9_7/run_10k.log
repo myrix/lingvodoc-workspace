@@ -1,0 +1,14 @@
+2026-04-23 14:53:56,115 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:112: [keto-verify-I] 786 active users in pool
+2026-04-23 14:53:56,203 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:144: [keto-verify-I] real subject_ids sampled for 25 / 34 (ns, action) pairs
+2026-04-23 14:54:03,188 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:216: [keto-verify-I] progress: 1000/10000 (mismatched=0 raised=0)
+2026-04-23 14:54:09,572 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:216: [keto-verify-I] progress: 2000/10000 (mismatched=0 raised=0)
+2026-04-23 14:54:16,161 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:216: [keto-verify-I] progress: 3000/10000 (mismatched=0 raised=0)
+2026-04-23 14:54:22,898 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:216: [keto-verify-I] progress: 4000/10000 (mismatched=0 raised=0)
+2026-04-23 14:54:29,496 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:216: [keto-verify-I] progress: 5000/10000 (mismatched=0 raised=0)
+2026-04-23 14:54:36,462 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:216: [keto-verify-I] progress: 6000/10000 (mismatched=0 raised=0)
+2026-04-23 14:54:43,827 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:216: [keto-verify-I] progress: 7000/10000 (mismatched=0 raised=0)
+2026-04-23 14:54:50,681 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:216: [keto-verify-I] progress: 8000/10000 (mismatched=0 raised=0)
+2026-04-23 14:54:57,066 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:216: [keto-verify-I] progress: 9000/10000 (mismatched=0 raised=0)
+2026-04-23 14:55:03,989 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:216: [keto-verify-I] progress: 10000/10000 (mismatched=0 raised=0)
+2026-04-23 14:55:03,989 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:222: [keto-verify-I] DONE
+2026-04-23 14:55:03,990 INFO  [keto-verify-I][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/check_for_user_parity.py:223: [keto-verify-I] ran=10000 mismatched=0 raised=0 samples-requested=10000
