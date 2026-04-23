@@ -475,9 +475,22 @@ Confirms:
 - ✅ Wildcards skipped: 2472 wildcard tuples correctly skipped (all object='__all__' per parse_object).
 - ✅ Performance bar: ~5 min for 440k+ tuples; <30min bar met.
 
-### Not yet ✅ for full Chunk 11
+### Explicit drift test (2026-04-23) ✅
 
-Shadow-mode wiring not yet done (Chunk 10 prereq). Only the reconcile infrastructure is fully validated.
+Validates reconcile's orphan-drop path on a controlled synthetic case, beyond the incidental validation from the NS_TO_MODELS bug:
+
+1. Pre-check: `SELECT count(*) FROM dictionary WHERE client_id=9999999 AND object_id=9999999` → 0 rows.
+2. Inserted synthetic orphan Keto tuple via admin API: `dictionary:9999999_9999999#edit@User:5`.
+3. Dry-run: `OVERALL: {'walked': 440392, 'kept': 437967, 'dropped': 1, 'wildcard': 2424, 'parse_error': 0}` — exactly 1 drop reported, 440,392 walked (up from 440,391 by the orphan).
+4. Apply (real run, no `--dry-run`): `dropped: 1` — orphan removed.
+5. Post-apply verify: `curl /relation-tuples?namespace=dictionary&object=9999999_9999999` returns empty array.
+6. Post-apply dry-run: `OVERALL: dropped: 0, walked: 440391` — back to the pre-drift state; idempotent.
+
+Reconcile's drop path is explicitly exercised + verified end-to-end.
+
+### Chunk 11 wiring
+
+All Chunk 11 scaffolding is in place as of lingvodoc subrepo commits `c03dca76` (shadow-mode dispatcher + 3 call sites) and `d9bc9345` (3-way dispatch with KETO_ENABLED for Chunk 10). Shadow-window execution (flip `[keto] shadow_mode = true`, run test suite, capture mismatch log) remains gated on Chunk 9.5 per plan — without 9.5 we may miss undocumented legacy-table readers that would short-circuit the shadow comparison.
 
 ---
 
