@@ -356,17 +356,6 @@ done
 # Restart pserve
 cd /tmp/lingvodoc-<stack> && ~/.local/lingvodoc-<stack>-venv/bin/pserve development.ini > /dev/null 2>&1 &
 
-# ----- Optional Step 5: Confirm post-setup state with a fast gate ------
-# If this reset is a precondition for a comparison-valid run, run a
-# fast Chunk-7.5 procedure (G, H, or I) against the fresh state to
-# verify the full SQL+Keto setup landed cleanly. ~seconds each. Skip
-# for scratch/exploratory resets where this overhead isn't worth it.
-# See `plans/2026_04_14_keto_permissions/rationale.md` "Post-iterative
-# integrity sweep" for rationale.
-cd /tmp/lingvodoc-<stack> && \
-    ~/.local/lingvodoc-<stack>-venv/bin/python \
-    -m lingvodoc.scripts.keto_verify.write_path_check development.ini 2>&1 | \
-    grep -E "\[keto-verify-G\] DONE"
 ```
 
 Total wall time: ~5-15 seconds. The paired reset guarantees
@@ -414,10 +403,15 @@ above):
    agnostic) but catches the case where CREATE landed an empty DB.
 4. **Stage 4 (redis)** — after `FLUSHDB`, verify `DBSIZE == 0`.
 
-Optional step 5: run a fast Chunk-7.5 procedure (G recommended) against
-the fresh state as a smoke check. Catches the "reset succeeded, then
-something wrote data before we used it" case that stages 2-3 can't see
-(they check at reset time, not at use time).
+On "reset succeeded, then something wrote data before we used it":
+the right fix is to **identify and stop the spurious writer**, not to
+defensively detect its effects. Our dev stacks are isolation-
+designed — pserve is the only expected writer, and it's stopped in
+Step 1. If something else is writing, it's a bug in the stack setup
+and should be tracked down at the source. Post-reset fast-gate checks
+are not baked into the procedure; run them as part of an iterative's
+acceptance (see `plans/2026_04_14_keto_permissions/rationale.md`
+"Post-iterative integrity sweep"), not as a reset safety net.
 
 **Template-count verification was considered and rejected** as a
 mandatory step: hard-coded template counts (e.g., "expect 440,391
