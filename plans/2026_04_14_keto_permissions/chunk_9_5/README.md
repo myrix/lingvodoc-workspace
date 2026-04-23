@@ -45,29 +45,26 @@ either expected (the helper's own SQL emission) or analyzer artifacts
 (SQLAlchemy autoflush/commit emissions whose deepest-frame attribution
 points at a generic flush call, not the actual mutation site).
 
-### Analyzer heuristic limitation worth flagging
+### Analyzer auto-tag for autoflush noise (added 2026-04-23)
 
 The "deepest non-framework caller" heuristic works perfectly for direct
-SQL execution paths (`session.execute(text(...))`, ORM `.add()`/`.delete()`
-followed by immediate flush at the call site). It MISLEADS for
-SQLAlchemy autoflush — the SQL executes during a `flush()`/`commit()`
-call which may be in completely unrelated code (cache layer, transaction
-boundary, autoflush during an unrelated `session.query(...).update(...)`).
-The actual mutation that staged the change happened earlier in the request
-and isn't visible in the SQL execution stack.
+SQL execution paths but MISLEADS for SQLAlchemy autoflush — the SQL
+executes during a `flush()`/`commit()` call which may be in completely
+unrelated code. The actual mutation that staged the change happened
+earlier in the request and isn't visible in the SQL execution stack.
 
-For now, **manual inspection is the workflow** — the NEW-file count is small
-(typically <10 per run), each takes a couple of minutes to disambiguate
-via a stack-trace read. If volume ever grows, the analyzer could be
-extended to:
-- Skip frames matching `flush()`/`commit()`/`_autoflush()` and walk further back
-- Hook SQLAlchemy events at the unit-of-work *staging* level rather than
-  the execute level (would require a poison_log v2)
+The analyzer (commit landing alongside this doc) auto-tags obvious cases:
+when the source line at the reported file:line is literally a flush/commit
+call, the per-site output gets `[likely autoflush noise: source line is
+\`...\`]`. Both `cache/through/cache.py:195` and `gql_convert_dictionary.py:301`
+above are now flagged this way in the analyzer's stdout (and in the
+committed `analyzer_output.txt`).
 
-Until then: when an analyzer report shows N NEW sites, grep the pserve log
-for the matching `[keto-9.5]` entries, read the stack traces, classify each
-manually as (a) real write site, (b) autoflush/commit artifact, or
-(c) expected helper emission.
+**Workflow guide**: see [analyzer_workflow.md](analyzer_workflow.md) for
+the per-run interpretation procedure (tag → discount; permissions.py →
+expected; everything else → manual stack-trace inspection), the
+discussion of alternatives that were considered + rejected, and trigger
+conditions for revisiting automation level.
 
 ## Pass-count comparison vs stable baseline
 

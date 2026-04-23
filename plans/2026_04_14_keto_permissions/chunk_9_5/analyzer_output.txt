@@ -6,8 +6,10 @@
 [analyzer] 5 caller sites in NEW files (NOT in 7.9 catalog):
 
   /tmp/lingvodoc-exp/lingvodoc/cache/through/cache.py:195 in set()  hits=2  kinds=['sql']
+      [likely autoflush noise: source line is `DBSession.flush()`]
       sample: DELETE FROM user_to_group_association WHERE user_to_group_association.user_id = %(user_id)s AND user_to_group_associatio...
   /tmp/lingvodoc-exp/lingvodoc/schema/gql_convert_dictionary.py:301 in mutate()  hits=2  kinds=['sql']
+      [likely autoflush noise: source line is `transaction.manager.commit()`]
       sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
   /tmp/lingvodoc-exp/lingvodoc/permissions.py:251 in grant_user_permission()  hits=4  kinds=['sql']
       sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
