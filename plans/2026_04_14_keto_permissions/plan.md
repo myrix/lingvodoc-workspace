@@ -71,7 +71,7 @@ Snapshot 2026-04-23 evening (during exp iterative for Chunk 9.5 signal collectio
 
 **Critical sequencing**: 9.3 reader migration MUST complete before 12's alembic drop. The "deferred to cleanup release (future)" framing in earlier acceptance.md notes is wrong for the read-side migration — it's a Chunk 12 prerequisite, not a post-cutover follow-up.
 
-**Currently unblocked for**: Chunk 11 shadow-window execution + Chunk 10 cutover. Chunks 9.3 + 9.5 + 9.7 all ✅.
+**Currently waiting on**: Chunk 11 shadow-window iterative running on exp stack (started 2026-04-23 15:13 UTC; `shadow_mode = true` in exp's dev.ini; expected ~17:30-18:00 UTC completion). Pserve log at `/tmp/exp-pserve-shadow-1.log`; test output at `/tmp/keto-clean/shadow-window/`. Task id `bv1h39csw`. Zero `[keto-shadow] mismatch` lines expected; any are classified post-run before Chunk 10.
 
 Completed runs:
 - Stable iterative (2026-04-23 03:03 UTC): 397 tests / 100 errors / 20 failures / 4 skip → **273 passed**, beats 248-baseline by 25.
