@@ -1355,6 +1355,30 @@ Updates to the "Keto shared" guidance in `parallel_stack_isolation.md:22`:
 the default is still "leave shared" for read-only workloads (most dev
 usage), but shadow/cutover-class workloads upgrade to per-stack.
 
+### Setup as executed (2026-04-23)
+
+| Component | Setting |
+|---|---|
+| DB | `keto_exp` (cloned from `keto_template`; 440,391 tuples) |
+| Config file | `/etc/keto/keto_exp.yml` (sibling of `/etc/keto/keto.yml`, DSN + ports changed) |
+| Read port | 4476 (main daemon: 4466) |
+| Write port | 4477 (main daemon: 4467) |
+| Daemon launch | `sudo nohup /usr/local/bin/keto serve -c /etc/keto/keto_exp.yml >> /var/log/keto_exp.log 2>&1 &` (background, not init.d) |
+| Exp pserve endpoint override | `/tmp/lingvodoc-exp/development.ini` `[keto]` section: `read_url = http://127.0.0.1:4476`, `write_url = http://127.0.0.1:4477` |
+| Verified | `curl http://127.0.0.1:4476/health/ready` → `{"status":"ok"}`; GraphQL `roles { roles_users }` on exp returns populated data (exercises Phase 4a reader path `keto_client.list_permissions_on_object`) |
+
+Port choice rationale: the default Keto daemon binds 4466 (read) + 4467
+(write) + 4468 (metrics, by default) + 4469 (OPL, by default), so the
+next free pair for a second daemon starts at 4476 (skipping 4470-4475
+as a convention buffer for other services; arbitrary but consistent).
+
+Persistence note: `/etc/keto/keto_exp.yml` and the `keto_exp` database
+survive container restart via the existing `lingvodoc-pgdata` volume
+(DB) and the container's rootfs (config). The daemon process itself is
+NOT registered with init.d — it's launched ad-hoc by whoever is running
+shadow/cutover work, by convention. Production deployments have a
+single Keto daemon (as before); the second daemon is dev-only.
+
 ## Template reset before comparison runs — when and why (Chunk 11 prep)
 
 ### The rule
