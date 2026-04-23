@@ -71,7 +71,11 @@ Snapshot 2026-04-23 evening (during exp iterative for Chunk 9.5 signal collectio
 
 **Critical sequencing**: 9.3 reader migration MUST complete before 12's alembic drop. The "deferred to cleanup release (future)" framing in earlier acceptance.md notes is wrong for the read-side migration — it's a Chunk 12 prerequisite, not a post-cutover follow-up.
 
-**Currently waiting on**: Chunk 11 shadow-window iterative running on exp stack (re-launched 2026-04-23 15:18 UTC from literally clean template-reset state per the strengthened reset-immediately-before-launch rule; `shadow_mode = true` in exp's dev.ini; expected ~17:45-18:15 UTC completion). Pserve log at `/tmp/exp-pserve-shadow-2.log`; test output at `/tmp/keto-clean/shadow-window/`. Task id `bg6ibksam`. Zero `[keto-shadow] mismatch` lines expected; any are classified post-run before Chunk 10. (First attempt `bv1h39csw` 15:13 UTC was killed after ~5 min because minor intermediate activity — signin probe + GraphQL reads — had occurred between the reset and launch; clean restart from fresh reset preserves comparison purity.)
+**Currently waiting on**: Chunk 11 shadow-window iterative attempt #3 (task `bnwqwkvb2`, launched 2026-04-23 17:39 UTC; expected ~19:30-20:00 UTC). Exp stack on lingvodoc tip `620a1075` (Chunk 8 amendment) + `5638907e` (analyzer fix); paired template reset immediately before launch. Pserve log at `/tmp/exp-pserve-shadow-3.log`; test output at `/tmp/keto-clean/shadow-window/`.
+
+Prior attempts:
+- `bv1h39csw` (15:13 UTC) — killed after ~5 min; intermediate probing had happened between reset and launch.
+- `bg6ibksam` (15:18 UTC, ran to completion ~17:14 UTC) — surfaced 76 `[keto-shadow] direct=True keto=False` mismatches from objects created during the test run. Root cause: `utils/creation.py:create_dbperspective`/`create_dbdictionary` bypassed the dual-write helper via direct ORM M2M assignment. Fixed in `620a1075`; analyzer filter bug (basename-only match hid creation.py writer sites even though poison_log captured them) fixed in `5638907e`; catalog amendment in `6b29755`.
 
 Completed runs:
 - Stable iterative (2026-04-23 03:03 UTC): 397 tests / 100 errors / 20 failures / 4 skip → **273 passed**, beats 248-baseline by 25.
