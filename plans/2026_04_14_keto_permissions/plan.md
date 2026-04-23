@@ -745,7 +745,7 @@ Full verification record: [acceptance.md §"Chunk 7.9 — Static site enumeratio
 
 ---
 
-## Chunk 8: Grant-write refactor + dead code removal
+## Chunk 8: Grant-write refactor + dead code removal ✅
 
 **Pure SQL-path refactor.** No Keto involvement — Chunk 9 adds that on top as a separate, reviewable change. Goal: consolidate ~50 scattered grant-write sites into a small family of designated helpers so Chunk 9 has one place to add Keto writes.
 

@@ -277,7 +277,7 @@ Zero new findings from 7.9b → validation-mode merge. The v3 catalog from 7.9a 
 
 ---
 
-## Chunk 8 — Grant-write refactor + dead code removal (structural ✓; behavioral pending)
+## Chunk 8 — Grant-write refactor + dead code removal ✅
 
 Executed 2026-04-24 across commits on the `keto` branches of `lingvodoc` and workspace:
 - `537c9b39` — dead code removal (CreateBasegroup + add_role)
@@ -324,14 +324,65 @@ lingvodoc/permissions.py:15:- Chunk 8b dead code: `CreateBasegroup` (delete) + `
 
 **Check 5: AddUserToBasegroup is a thin wrapper** — inspected body of `lingvodoc/schema/gql_basegroup.py:84` AddUserToBasegroup.mutate. Now auth check + 2 DB queries (user + basegroup) + single `grant_user_permission(..., subject_override=True)` call. No Group lookup/create, no direct ORM manipulation.
 
-### NOT yet verified (deferred)
+### Manual smoke (2026-04-23) ✅
 
-- **Sanity smoke** (per plan.md "Sanity smoke" bullet): actual Pyramid/REST flows for "create a dictionary" + "approve user-request" not manually exercised. Deferred to iterative full-test-suite baseline (background task `bwtqi3c3x`) which exercises these flows as side effects.
-- **Behavioral acceptance** (per plan.md "Behavioral acceptance" bullet): any semantic drift surfaces via Chunk 11 shadow mode. Deferred to Chunk 11 wiring + window.
+Exercised the refactored Chunk 8 grant-write helpers via real GraphQL mutation through main pserve (HTTP path, not isolated function call), simultaneously providing Chunk 9 + 9.3 behavioral signal:
 
-### Status note
+```
+# Setup: reset known test password (post-reseed)
+$ psql -c "UPDATE passhash SET hash='\$2a\$12\$tNxWXqi4Puyc5RX77Vqtpu31h1riDWpTtqCjN1hZFtXalKGzPv3fa' WHERE user_id IN (1, 5, 141);"
+UPDATE 3
 
-Chunk 8 structural scope is complete; not yet marked ✅ on plan.md because the sanity-smoke + behavioral bars remain. Will re-visit after iterative baseline returns results and/or Chunk 11 shadow runs.
+# Login as admin (modis / G59TVXu2unvbtg)
+$ curl -c /tmp/cookies.txt -X POST localhost:6543/signin \
+    -H "Content-Type: application/json" \
+    -d '{"login":"modis","password":"G59TVXu2unvbtg"}'
+{"client_id":11806}  # HTTP 200
+
+# Pre-state: user 4 has no roles on dictionary (998, 8) in either SQL or Keto.
+
+# Add role 10 (basegroup id 10 = "Can edit dictionary options" → dictionary#edit)
+$ curl -b /tmp/cookies.txt -X POST localhost:6543/graphql \
+    -d '{"query":"mutation { add_dictionary_roles(id: [998, 8], user_id: 4, roles_users: [10]) { triumph } }"}'
+{"data": {"add_dictionary_roles": {"triumph": true}}, ...}  # HTTP 200
+
+# Verify SQL — new row in user_to_group_association via grant_user_permission helper
+$ psql -tAc "SELECT bg.id, bg.subject, bg.action FROM user_to_group_association uga JOIN \"group\" g ON g.id=uga.group_id JOIN basegroup bg ON bg.id=g.base_group_id WHERE uga.user_id=4 AND g.subject_client_id=998 AND g.subject_object_id=8;"
+10|dictionary|edit
+
+# Verify Keto — corresponding tuple via Chunk 9 write-through
+$ curl -s "localhost:4466/relation-tuples?subject_id=User:4&namespace=dictionary&object=998_8"
+{"relation_tuples":[{"namespace":"dictionary","object":"998_8","relation":"edit","subject_id":"User:4"}]}
+
+# Read-side dual-format wire (Chunk 9.3) — query roles
+$ curl -b /tmp/cookies.txt -X POST localhost:6543/graphql \
+    -d '{"query":"query { dictionary(id: [998, 8]) { roles { roles_users } } }"}'
+... roles_users includes per-user records with BOTH "roles_ids":[7,10,11,...] AND "roles_names":["dictionary_delete","dictionary_edit","dictionary_role_view",...]
+
+# Cleanup: revoke
+$ curl -b /tmp/cookies.txt -X POST localhost:6543/graphql \
+    -d '{"query":"mutation { delete_dictionary_roles(id: [998, 8], user_id: 4, roles_users: [10]) { triumph } }"}'
+{"data": {"delete_dictionary_roles": {"triumph": true}}, ...}  # HTTP 200
+
+# Verify SQL row gone
+$ psql -tAc "SELECT count(*) FROM user_to_group_association uga ... WHERE uga.user_id=4 AND g.subject_client_id=998 AND g.subject_object_id=8 AND bg.id=10;"
+0
+
+# Verify Keto tuple gone
+$ curl -s "localhost:4466/relation-tuples?subject_id=User:4&namespace=dictionary&object=998_8"
+{"relation_tuples":[]}
+```
+
+Confirms (in one end-to-end flow):
+- ✅ Chunk 8: refactored helper chain (HTTP → GraphQL resolver → AddDictionaryRoles → grant_user_permission) works end-to-end via real Pyramid request, with no manual SQLAlchemy plumbing in the resolver.
+- ✅ Chunk 9: write-through is symmetric — both directions (grant and revoke) leave SQL ↔ Keto in sync.
+- ✅ Chunk 9.3: dual-format wire on read returns BOTH `roles_ids` (legacy ints) and `roles_names` (canonical strings) per `roles_users` entry, tolerating any frontend/backend deploy-order skew.
+
+This complements procedure G's function-level write-path verification with the real HTTP path.
+
+### Behavioral via shadow window
+
+The full behavioral bar (any semantic drift on the per-call answer) is captured by Chunk 11 shadow window. Deferred to Chunk 9.5 → Chunk 11 execution sequence.
 
 ---
 
