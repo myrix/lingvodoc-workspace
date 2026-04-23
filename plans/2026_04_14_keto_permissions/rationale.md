@@ -1379,25 +1379,36 @@ NOT registered with init.d — it's launched ad-hoc by whoever is running
 shadow/cutover work, by convention. Production deployments have a
 single Keto daemon (as before); the second daemon is dev-only.
 
-## Template reset before comparison runs — when and why (Chunk 11 prep)
+## Template reset before comparison-valid runs — when and why
 
 ### The rule
 
-Before **any iterative or parity-sweep run whose results will be
-compared against a baseline**, paired template-reset both the
-stack's data DB AND the stack's Keto DB to their templates
-**immediately before launching the run** — with no intermediate
-permission-mutating activity between the reset and the launch.
-This applies to:
+Whenever a run's results are going to be **compared against a
+baseline or a prior run** — pass count, mismatch log, parity count,
+anything that needs to reflect code differences rather than accumulated
+state drift — paired-reset both the stack's data DB AND its Keto DB to
+their templates **immediately before launching the run**, with no
+intermediate permission-mutating activity between the reset and the
+launch.
 
-- Chunk 11 shadow-window iterative (must compare `check_keto` vs `check_direct` on canonical starting state).
-- Chunk 10 cutover iterative (pass-count delta vs stable baseline must reflect only code changes, not accumulated state drift).
-- Chunk 7.5 parity procedures re-runs, if any.
-- Any sweep where the test suite's writes would accumulate differently across runs.
+The rule is about the comparison requirement, not about which chunk
+the run belongs to. Apply it whenever you want a clean comparison —
+regardless of whether that's for a specific plan chunk, a regression
+investigation, a performance benchmark, or anything else.
 
-Runs where this does NOT apply: exploratory sanity checks, Chunk 9.5-style
-instrumentation discovery, anything whose signal is "does this code path
-execute?" rather than "are the numbers comparable across runs?".
+### Example applications (not exhaustive)
+
+- **Chunk 7.5 parity sweeps** (A/B/C/D/E/F/G/H) — if re-run.
+- **Chunk 9.7 `_for_user`-overload parity sweep** — same-state precondition for the sweep to be meaningful.
+- **Chunk 11 shadow-window iterative** — `[keto-shadow]` mismatch log must reflect code divergence only, not state drift.
+- **Chunk 10 cutover iterative** — pass-count delta vs stable baseline must reflect code changes.
+- **Any future iterative/sweep** whose result is compared to a baseline or to another run.
+
+### Where this doesn't apply
+
+- Exploratory sanity checks (does this endpoint return 200?).
+- Chunk 9.5-style instrumentation discovery (signal is "did this code path execute?", not "how many").
+- Any run where the absolute answer matters and prior-run comparability isn't the point.
 
 ### "Immediately before" means what
 
