@@ -579,6 +579,21 @@ Permission grants must agree between SQL (legacy `user_to_group_association`, wr
 
 This is the classic dual-write problem; standard patterns each trade off different properties.
 
+> **Scope clarification** (added 2026-04-23 during Chunk 11.5 discussion):
+> "Eager synchronous" (chosen row in the table below) is a property of the
+> **Keto write step** — when does the Keto RPC happen relative to the
+> enclosing SQL transaction. It is orthogonal to the **SQL-mirror
+> duality** (whether there's a legacy SQL write AT ALL), which is
+> explicitly transitional: Chunk 12 drops the legacy tables, at which
+> point there's no SQL mirror to do, and the eager-synchronous property
+> continues to apply to the Keto write alone. The PG-sequence
+> monotonicity + reconcile-cleanup argument for orphan safety survives
+> the SQL-drop unchanged: the enclosing SQL transaction still exists
+> (for the object creation itself), the Keto write still happens
+> eagerly inside it, and a rolled-back transaction still retires its
+> consumed sequence IDs permanently → orphan Keto tuples still reference
+> IDs no future legitimate object will receive.
+
 ### Alternatives considered
 
 | Approach | Mechanism | Pros | Cons | Verdict |
@@ -1033,7 +1048,8 @@ Chunk 9.3 (enumeration reads)        : depends on 5, 7.9 catalog + D1 API survey
 Chunk 9.5 (runtime poisoning)        : depends on 8, 9, 9.3
 Chunk 10 (cutover)                   : depends on 7.5 passing + 9.5 clean
 Chunk 11 (shadow + reconciliation)   : depends on 7, 8, 9 (infra built); shadow window runs between 10 and 12
-Chunk 12 (alembic drop + init-db)    : depends on 9.3 reader-migration complete + 11 clean + "no-legacy-access" criterion (7.9 catalog + 9.5 clean)
+Chunk 11.5 (dispatch symmetry)       : depends on 11 shadow clean (baseline behavior to preserve); unblocks Chunk 10 as genuine flag flip + Chunk 12 as surgical library-internal change
+Chunk 12 (alembic drop + init-db)    : depends on 9.3 reader-migration complete + 11 clean + 11.5 complete + "no-legacy-access" criterion (7.9 catalog + 9.5 clean)
 ```
 
 ### Parallelism implications
@@ -1464,3 +1480,235 @@ seconds even for GB-sized DBs). Skipping the reset carries the risk of
 a spurious mismatch chase (can cost hours of root-cause investigation
 that turns out to be accumulated-state residue). Always reset for
 comparison-valid runs.
+
+## Chunk 11.5 — read/write architectural symmetry
+
+Scoped 2026-04-23, after Chunk 11 shadow-window attempt #2 surfaced
+the creation.py Chunk 8 miss and prompted a broader look at the
+write-side architecture.
+
+### The observation that triggered this
+
+User review of the codebase noted:
+
+- **Read side** (`acl.py`) has a clean dispatch pattern:
+  `check_dispatch` routes to one of `check_direct` / `check_keto` /
+  `check_shadow` based on `KETO_ENABLED` + `SHADOW_MODE` ini flags.
+  Three backends cleanly separated; cutover is a config flag flip.
+  `check_shadow` runs both backends, compares answers, logs mismatches.
+- **Write side** (`permissions.py`) has **only one shape**: every
+  helper (`grant_user_permission`, `grant_user_permission_dedup`,
+  `grant_user_permissions_bulk`, `revoke_user_permission`,
+  `add_user_to_organization`, `remove_user_from_organization`,
+  `grant_user_permission_wildcard`) is a hard-coded dual-write
+  (SQL write + Keto write, no runtime selection).
+- **Enumeration-read side** (`keto_client.list_*`, called directly
+  by Phase 4a-migrated sites) has **only one shape**: Keto-only.
+  No `_direct` equivalent; the Phase 4a migration deleted the
+  pre-Phase-4a SQL enumeration code.
+
+Two architectural asymmetries:
+
+1. **Reads are runtime-switchable; writes + enumeration-reads are
+   not.** Flipping `KETO_ENABLED=true` routes all `check_*` calls to
+   Keto but leaves writes still dual-writing and enumeration-reads
+   already-Keto-only.
+2. **Reads have a shadow mode that logs divergence; writes and
+   enumeration-reads don't.** We can't independently confirm "is
+   Keto accurately reflecting SQL writes?" beyond per-call shadow,
+   which is indirect.
+
+### Why this matters — Chunk 10 + 12 readiness
+
+**Chunk 10 (cutover)** as originally scoped: "flip the 3 `check_direct`
+call sites to `check_keto` OR equivalent via dispatcher." This only
+affects the read side. Writes continue dual-writing (so SQL stays
+populated post-cutover until Chunk 12's alembic drop). Enumeration
+reads continue Keto-only (unaffected by the flip).
+
+But the "cutover is a flag flip" characterisation is only half-true
+in this asymmetric world:
+
+- Yes, reads flip to Keto instantly via the flag.
+- Writes STILL dual-write (no flag to turn that off).
+- Post-flip, if ANY write path has a latent Keto-only bug, we have
+  no way to exercise it before Chunk 12 commits to the drop.
+
+**Chunk 12 (alembic drop)** as originally scoped: "DROP TABLE
+basegroup, group, user_to_group_association, organization_to_group_association
+CASCADE." Alembic-side this is simple. Code-side, the current
+write helpers crash the moment those tables are gone (every
+`grant_user_permission` calls `_ensure_group_and_membership` which
+queries Group and creates new rows). So Chunk 12 AS-IS requires a
+big refactor pass at alembic-drop time: rewrite every helper's SQL
+half to "not present", in the same commit / release as the drop.
+
+Under pressure, with no rollback granularity.
+
+### What symmetry buys
+
+Apply the dispatch pattern to writes + enumeration reads:
+
+- Adding `grant_dispatch` + `grant_direct` + `grant_keto` + `grant_shadow`
+  (and siblings for revoke, bulk, org) **pre-creates the "Keto-only
+  write" path**. We can exercise it BEFORE Chunk 10 cutover by flipping
+  a flag on exp stack. If Keto writes have a bug, we find it under
+  controlled conditions, not after crossing the one-way door.
+- Adding `list_permissions_on_object_dispatch` + `_direct` + `_keto` +
+  `_shadow` **pre-creates parity-checking for enumeration reads**.
+  Same benefit — we can verify Keto enumerations match SQL enumerations
+  before committing.
+- **Chunk 10 becomes a genuine flag flip** for reads AND writes AND
+  enumerations. Rollback is "flip the flag back"; no code change.
+- **Chunk 12 becomes surgical**: for each dispatcher, delete the
+  `_direct` backend body. That's ~8 function-body deletions inside
+  `permissions.py`, not a scattered callsite rewrite. Alembic drop
+  proceeds cleanly because nothing touches the dropped tables anymore.
+
+### The "is this just gold-plating?" worry
+
+A refactor that adds code explicitly to make a later refactor smaller
+could be premature. Counter-arguments specific to this case:
+
+1. **The Chunk 11 finding (creation.py) ALREADY demonstrates the
+   risk** — Chunk 8's site inventory missed the creation-path auto-grants
+   because they were nested inside non-permission-named files. Chunk 12
+   under pressure would likely hit similar surprises. Better to discover
+   them now, with the dispatcher's test infrastructure, than at alembic-
+   drop time.
+2. **The "`_direct` backend" code ALREADY EXISTS** — it's the current
+   body of each dual-write helper minus the `_keto_write_tuples_safe`
+   call. Extracting it into a named function is mechanical and low-risk.
+3. **The "`_keto` backend" code ALREADY EXISTS** — it's the current
+   `_keto_write_tuples_safe(...)` call. Extracting it is similarly
+   mechanical.
+4. **Test coverage is better done now** — Chunk 7.5's procedure G
+   validates write-path shape; running it post-refactor validates that
+   no behavior changed, while the procedures are still set up and the
+   dev team is still in the "verify keto" mental model. Post-Chunk-12,
+   the procedures themselves would need rewriting.
+
+### Alternatives considered
+
+| Option | Work now | Work at Chunk 10 + 12 | Risk profile | Verdict |
+|---|---|---|---|---|
+| **Option A — do nothing new** (current state) | 0 | Chunk 10 affects reads only; Chunk 12 is a code-wide refactor pass at alembic-drop time (~4-8 hours under pressure; every helper in permissions.py + creation-site callers) | High — no pre-cutover validation of Keto-only writes; Chunk 12 can't be incrementally validated | **Rejected** |
+| **Option B — partial: encapsulate only creation sites** (an earlier lighter-weight version of this chunk) | ~2-3h: add `grant_default_permissions`, refactor ~8 creation sites | Chunk 10 affects reads only; Chunk 12 still a large refactor for grant_user_permission + siblings | Partial — fixes the creation-site-specific bug class found in Chunk 11 but doesn't address write-dispatch asymmetry broadly | Superseded by Option C |
+| **Option C — full dispatch symmetry** (this chunk) | ~1-2 days: add dispatch + 3 backends for each write kind, same for enumeration reads, encapsulate creation sites | Chunk 10 truly a flag flip; Chunk 12 deletes `_direct` function bodies (~30 min) | Lowest — pre-cutover validation available for all backends; both Chunk 10 and 12 become operationally small | **Chosen** |
+| Option D — partial: write dispatch only, skip enumeration-read dispatch | ~1 day | Chunk 10 mostly a flag flip; Chunk 12 partial surgical + partial refactor for enumerations | Medium — inconsistent; some sites switchable, others not | Rejected (inconsistency not worth the saved day) |
+| Option E — defer everything to Chunk 10/12 | 0 | Maximum pressure at the worst moments | Highest | Rejected |
+
+### The write-side shadow mode — minimal, option A per earlier discussion
+
+For reads, `check_shadow` is valuable because it **compares return
+values** from two backends. For writes, there are no return values
+to compare — each backend either succeeds or raises. Two options
+were considered for write-side shadow:
+
+- **Minimal (chosen)**: `grant_shadow` just calls `grant_direct` then
+  `grant_keto`, functionally identical to today's dual-write behavior.
+  Keto-side failure handling is already in `_keto_write_tuples_safe`
+  (logs `[keto-write] write_tuples failed (...)` on exception, doesn't
+  raise). No new signal generated by the "shadow" label; the value is
+  purely architectural consistency.
+- **Extended**: additionally do a post-write verification read on both
+  backends + log any divergence. Rejected because (a) it roughly
+  doubles write cost; (b) reconcile already provides this signal at
+  a more appropriate granularity (batch, not per-call); (c) the
+  semantic value of write-side post-verify is low — the `_keto`
+  write either returns 200 (tuple persisted) or raises (tuple not
+  persisted), there's no ambiguous-middle-ground to detect.
+
+So `grant_shadow` is primarily a naming consistency thing. The
+cost of implementing it is trivial; the "why have it at all"
+answer is "symmetry with `check_shadow` makes the dispatch pattern
+uniform and lets us reason about the architecture without special
+cases."
+
+### Single flag vs split flags
+
+Considered: should `KETO_ENABLED` affect both reads and writes, or
+should we add `KETO_WRITES_ENABLED` as a separate flag?
+
+**Chosen: single flag.** A split would let us roll reads out ahead
+of writes (or vice versa), but:
+
+- Writes and reads must be consistent for the app to function. Any
+  in-request sequence like "grant → check" requires both sides to
+  see the same backend. Split flags create more failure modes, not
+  fewer.
+- The cutover plan (Chunk 10) is "flip and monitor, revert if bad".
+  Granular revert options don't help if the bug is in the
+  Keto-side plumbing that both reads and writes depend on.
+- If future pressure demands granular control, we can add split
+  flags then with concrete use cases informing the design.
+
+### Cost-benefit summary
+
+**Costs:**
+
+- ~1-2 days of careful refactor work (extract + wire, plus tests).
+- Additional temporary code: dispatch layer + `_direct` backend
+  copies. Post-Chunk-12, the `_direct` backends + dispatch scaffolding
+  get deleted (~30 min).
+- Test re-validation cost: fast gates + thorough gates + iterative
+  re-run + cutover rehearsal (~3-4 hours wall including iteratives,
+  most of it waiting).
+
+**Benefits:**
+
+- Chunk 10 becomes a clean flag flip with pre-validated Keto-only
+  path. Minimal risk at the highest-stakes moment.
+- Chunk 12 becomes a library-internal surgical change, not a
+  codebase-wide refactor under pressure.
+- Pre-cutover rehearsal is cheap + meaningful (flip flag on exp,
+  run iterative, compare).
+- Architectural symmetry → easier reasoning, easier code review.
+- Catches any latent Keto-side write bug under controlled
+  conditions rather than during cutover.
+- The creation-site encapsulation that originally motivated this
+  discussion (Chunk 11 attempt #2 finding) is delivered as a natural
+  consequence.
+
+**Weak benefit**: write-side shadow mode doesn't add meaningful new
+signal beyond what `_keto_write_tuples_safe` already logs.
+Acknowledged; the dispatch layer is valuable without relying on
+shadow being a novel detector.
+
+### Acceptance — why this specific procedure selection
+
+Chunk 7.5 has 8 parity procedures (A-H) + Chunk 9.7 added I. Not
+all are equally relevant for validating a write-side-dispatch refactor.
+Selected for Chunk 11.5's "fast gates" + "thorough gates":
+
+| Procedure | Runtime | Why it's relevant here | Selected for |
+|---|---|---|---|
+| A — exhaustive grant sweep | ~6 min | Validates that existing SQL grants map to correct Keto tuples; covers the dispatcher for reads on a comprehensive real-data base | Thorough |
+| B — no-grant matrix | ~2h | Random no-grant probes; signal overlaps with I's random-input coverage | Skipped (overlap) |
+| C — object list parity | ~17 min | Directly validates `list_permissions_on_object_dispatch` for every object | Thorough |
+| D — user list parity | ~25s | Validates `list_permissions_of_user_dispatch` | Thorough |
+| E — semantic edge cases | seconds (9 checks) | Anon/Published/deactivated/wildcard edge cases; relevant because the dispatcher wraps the code paths that handle these | Fast |
+| F — property fuzz | 10 min | Random probing; overlaps with I at this point | Skipped |
+| G — write-path verification | seconds (12 checks) | **Direct target of the refactor** — "do the write helpers produce expected SQL+Keto?" is exactly what this chunk changes | Fast (required) |
+| H — schema health roundtrip | seconds (15 ns) | Per-namespace insert/check/delete/check — end-to-end exercise of writes through dispatcher | Fast |
+| I — `_for_user` parity (10k) | ~70s | Exercises check-side dispatcher on random inputs | Fast |
+
+G + H + E + I run in under 3 minutes combined — cheap to rerun on
+every commit during refactor development. A + C + D add broad
+coverage at larger cost. Shadow iterative + cutover rehearsal are
+the behavioral final-check.
+
+### Timing within the plan
+
+- **Before Chunk 11.5 can start**: Chunk 11 shadow window must be
+  clean (attempt #3 or subsequent). We're refactoring helpers whose
+  current behavior needs to be the baseline.
+- **After Chunk 11.5**: Chunk 10 cutover is unblocked as a genuine
+  flag flip. The cutover rehearsal acceptance bar previews Chunk 10's
+  result.
+- **After Chunk 10**: Chunk 12 alembic drop becomes surgical — delete
+  the `_direct` backend bodies + drop the tables. No callsite churn.
+
+The chunk adds ~1-2 days of work to the plan's overall timeline.
+Justified by the risk reduction at Chunk 10 + 12, which are the
+highest-stakes moments.

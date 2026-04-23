@@ -65,9 +65,10 @@ Snapshot 2026-04-23 evening (during exp iterative for Chunk 9.5 signal collectio
 | 9.3 — Enumeration-reads refactor | ✅ structural + post-Phase-4a iterative (no regression vs flake; analyzer surfaces zero new actionable readers); behavioral coverage via shadow window still ahead | All 4 steps landed: D1 survey + Step 3 dual-format wire (earlier) + Step 2 helpers (`0bd2fdc4`) + Step 4 site rewrites (`1ffcd4ce` — 25 sites across 15 files; user-form acl overloads added; new `grant_user_permission_dedup` helper; scripts in scope). Post-Phase-4a iterative confirms reader-migration coverage (catalog readers no longer dominate analyzer output; `[keto-9.5]` total entries dropped 2215 → 1193). May still receive retroactive amendments if subsequent runs surface missed sites — same shape as Chunk 8 amendment policy. |
 | 9.5 — Runtime legacy-table-access discovery | ✅ (amended) — original analyzer passes clean; 2026-04-23 retroactive filter fix landed after Chunk 11 shadow window exposed a blind spot | poison_log + analyzer (`ae73502c` auto-tag) + opt-out wrapping committed. Pre-Phase-4a baseline (271/397; 5 NEW sites all expected/noise) and post-Phase-4a re-run (266/397, within flake; same 5 NEW sites with auto-tag now applied + permissions.py line shifts) both captured at [`chunk_9_5/`](chunk_9_5/) and [`chunk_9_5/post-phase-4a/`](chunk_9_5/post-phase-4a/). Workflow doc + per-run interpretation procedure at [`chunk_9_5/analyzer_workflow.md`](chunk_9_5/analyzer_workflow.md). **Analyzer filter fix 2026-04-23** (lingvodoc `5638907e`): basename-only catalog match → `(file, symbol)` match; surfaced previously-hidden creation.py writer sites retroactively. Post-✅ amendment section in `chunk_9_5/README.md`. |
 | 9.7 — Post-rollout `_for_user`-overload parity sweep | ✅ — 10k + 100k sample sweeps both report `mismatched=0 raised=0` | Procedure I (random-input sweep through `check_direct_for_user` vs `check_keto_for_user`) — `keto_verify/check_for_user_parity.py` (lingvodoc subrepo `40a4a4d4`). Ran against template-reset exp stack (paired `lingvodoc_exp` + `keto_exp`; 440,391 tuples both sides). 786 active users × 34 (ns, action) pairs; 25/34 had real subject_id samples, 9 wildcard-only. Runtime: 10k in ~68s, 100k in ~750s. Artifacts: [chunk_9_7/run_10k.log](chunk_9_7/run_10k.log), [chunk_9_7/run_100k.log](chunk_9_7/run_100k.log). |
-| 10 — Cutover | wiring done; execution unblocked (9.5 ✅; 9.7 ✅) | dispatcher + KETO_ENABLED ini flag in place (`d9bc9345`); execution = flip flag, run iterative, no regression vs baseline. Sequencing: run after 11 shadow window so shadow has captured any Keto-vs-direct drift. |
+| 10 — Cutover | wiring done; execution unblocked (9.5 ✅; 9.7 ✅); Chunk 11.5 is a prerequisite for "genuine flag flip" semantic on writes + enumerations | dispatcher + KETO_ENABLED ini flag in place (`d9bc9345`); execution = flip flag, run iterative, no regression vs baseline. Sequencing: run after 11 shadow window + 11.5 refactor so shadow has captured any Keto-vs-direct drift AND the dispatch machinery covers writes + enumerations cleanly. |
 | 11 — Shadow mode + reconciliation | wiring done; reconcile bar ✅; shadow window fully unblocked (9.5 ✅; 9.7 ✅) | shadow dispatcher + ini flag (`c03dca76`); reconcile dry-run + drift test ✅. Shadow window execution = flip SHADOW_MODE flag on template-reset exp stack, run iterative, capture mismatch log, classify drift. All soft+hard gates clear. |
-| 12 — Backup setup + alembic drop + initializedb | drafted (alembic parked in drafts/, initializedb Keto-seed landed `130a059d`); execution gated | backup cron design pending; alembic drop + initializedb test gated on 9.5 + 10 + 11 (+ reader-side migration of 9.3 done first) |
+| 11.5 — Write-side + enumeration-read dispatch symmetry | (scoped) | Extend `check_dispatch`-shaped pattern to writes (`grant_dispatch` / `grant_{direct,keto,shadow}`, similar for revoke + bulk + org membership) + to enumeration reads (`list_permissions_on_object_dispatch`, etc.). Encapsulate creation-site auto-grants via `grant_default_permissions(users, subject_id, defaults)`. Makes Chunk 10 a genuine flag flip + Chunk 12 surgical. Acceptance: structural + smoke + fast gates (G + H + E + I) + thorough gates (A + C + D) + shadow iterative re-run + cutover rehearsal. Gated on: Chunk 11 shadow clean. See plan.md Chunk 11.5 section + rationale.md "Chunk 11.5 — read/write architectural symmetry". |
+| 12 — Backup setup + alembic drop + initializedb | drafted (alembic parked in drafts/, initializedb Keto-seed landed `130a059d`); execution gated; becomes surgical after 11.5 | backup cron design pending; alembic drop + initializedb test gated on 9.5 + 10 + 11 + 11.5 (+ reader-side migration of 9.3 done first). Post-11.5, the alembic drop is paired with a ~30-min `_direct` backend deletion inside `permissions.py`; no callsite churn. |
 
 **Critical sequencing**: 9.3 reader migration MUST complete before 12's alembic drop. The "deferred to cleanup release (future)" framing in earlier acceptance.md notes is wrong for the read-side migration — it's a Chunk 12 prerequisite, not a post-cutover follow-up.
 
@@ -1516,6 +1517,201 @@ For each namespace in [`namespaces.ts`]:
 - Does not remove `check_direct()` (kept as the comparator + emergency revert path).
 - Does not handle missing-tuple cases by *creating* tuples (hard-divorce requirement).
 - Does not address mid-restore staleness for very-recently-modified objects (Chunk 12 documents accepted asymmetries).
+
+---
+
+## Chunk 11.5: Write-side + enumeration-read dispatch symmetry
+
+Scoped and designed 2026-04-23, after Chunk 11 shadow-window attempt #2
+surfaced a Chunk 8 miss in `utils/creation.py` and prompted a review of
+the write-side architecture vs. the read-side architecture. Goal: extend
+the clean `dispatch / direct / keto / shadow` pattern that reads have
+(`acl.check_dispatch`, etc.) to writes and to enumeration reads. Result:
+Chunk 10 cutover becomes a genuine flag flip for *both* directions, and
+Chunk 12 alembic drop becomes a surgical library-internal change rather
+than a codebase-wide refactor under pressure.
+
+See [rationale.md "Chunk 11.5 — read/write architectural symmetry"](rationale.md#chunk-115--readwrite-architectural-symmetry)
+for the full decision + alternatives considered.
+
+### Scope
+
+Three concrete additions / refactors:
+
+#### 1. Write-side dispatch in `permissions.py`
+
+For each write "kind", introduce four variants mirroring the read-side shape:
+
+| Kind | Dispatcher | Backends |
+|---|---|---|
+| Single grant | `grant_dispatch(user, basegroup, subject_id, subject_override)` | `grant_direct`, `grant_keto`, `grant_shadow` |
+| Single grant, dedup | `grant_dedup_dispatch(...)` | Same three + a Keto check-before-insert on the keto leg |
+| Bulk grant | `grant_bulk_dispatch(entries)` | `grant_bulk_direct`, `grant_bulk_keto`, `grant_bulk_shadow` |
+| Single revoke | `revoke_dispatch(user, basegroup, subject_id, subject_override)` | `revoke_direct`, `revoke_keto`, `revoke_shadow` |
+| Org membership grant | `add_user_to_organization_dispatch(user, organization)` | direct / keto / shadow — special-case namespace=`organization` relation=`members`; SQL side uses `organization.users` M2M not Group |
+| Org membership revoke | `remove_user_from_organization_dispatch(...)` | Same |
+
+Dispatch rules (identical to reads):
+- `KETO_ENABLED=true` → route to `_keto` backend.
+- `SHADOW_MODE=true` → route to `_shadow` backend (runs both, see nuance below).
+- Default → route to `_direct` backend.
+
+Write-side `_shadow` is **option A per discussion**: just call `_direct` then `_keto`, functionally equivalent to today's dual-write. Doesn't add a post-write verification read (that would duplicate what reconcile already does). Value is architectural consistency, not a new signal.
+
+**Backwards compatibility**: existing names (`grant_user_permission`, `grant_user_permission_dedup`, `grant_user_permissions_bulk`, `revoke_user_permission`, `add_user_to_organization`, `remove_user_from_organization`, `grant_user_permission_wildcard`) stay as aliases pointing at `grant_dispatch` with appropriate parameter shaping. No callsite churn required for the refactor itself.
+
+#### 2. Enumeration-read dispatch in `permissions.py` (or `acl.py`)
+
+Currently `keto_client.list_permissions_on_object` and
+`list_permissions_of_user` are called directly by Phase 4a-migrated sites.
+They're Keto-only; no `_direct` equivalent. To match the per-call dispatch pattern:
+
+| Helper | Dispatcher | Backends |
+|---|---|---|
+| List subjects with a relation on an object | `list_permissions_on_object_dispatch(namespace, obj)` | `list_permissions_on_object_direct` (reconstitutes the pre-Phase-4a ORM enumeration — walk BaseGroup × Group × user_to_group_association for the object), `list_permissions_on_object_keto` (current `keto_client.list_permissions_on_object`), `list_permissions_on_object_shadow` |
+| List permissions held by a user | `list_permissions_of_user_dispatch(user_id)` | `_direct`, `_keto`, `_shadow` |
+
+The `_direct` variants must be written fresh — they were deleted or subsumed during Phase 4a. Temporary code that lives until Chunk 12.
+
+The shadow variants here DO produce comparison signal (like `check_shadow`) — both backends return a data structure; we compare sets and log divergences.
+
+#### 3. Creation-site encapsulation
+
+Encapsulate the "grant default permissions for a newly-created object" pattern into a helper backed by the new dispatch:
+
+```python
+# In permissions.py:
+PERSPECTIVE_DEFAULTS = [
+    # Current data from BaseGroup.filter_by(perspective_default=True).all():
+    ('perspective', 'edit'), ('perspective', 'delete'),
+    ('lexical_entries_and_entities', 'view'),
+    ('lexical_entries_and_entities', 'create'),
+    ('lexical_entries_and_entities', 'delete'),
+    ('perspective_role', 'create'),
+    ('perspective_role', 'delete'),
+    ('perspective_role', 'view'),
+    ('perspective_status', 'edit'),
+    ('approve_entities', 'view'),
+    ('approve_entities', 'create'),
+    ('approve_entities', 'delete'),
+    # (derived from live lingvodoc_template query at Chunk 11.5 execution time)
+]
+
+DICTIONARY_DEFAULTS = [
+    # From BaseGroup.filter_by(dictionary_default=True).all():
+    ('dictionary', 'edit'), ('dictionary', 'delete'),
+    ('dictionary_role', 'create'), ('dictionary_role', 'delete'),
+    ('dictionary_role', 'view'),
+    ('dictionary_status', 'edit'),
+    ('perspective', 'create'),
+    ('merge', 'create'),
+    # (same derivation)
+]
+
+def grant_default_permissions(users, subject_id, defaults):
+    """Grant each (namespace, action) in `defaults` to each user for
+    subject_id. Routes through grant_dispatch per call — so dual-write
+    / Keto-only / shadow is controlled by the same flags as single
+    grants. Dedup-safe by default (uses grant_dedup_dispatch).
+    """
+    for namespace, action in defaults:
+        for user in users:
+            grant_dedup_dispatch(
+                user=user, namespace=namespace, action=action,
+                subject_id=subject_id)
+```
+
+Callsites in `utils/creation.py` + similar patterns in `gql_organization.py`, `gql_translationatom.py`, `gql_translationgist.py`, `views/v2/user_and_login.py`, and the hard-coded-basegroup-name sites collapse to a single `grant_default_permissions(...)` call.
+
+**Post-Chunk-12 simplification**: the BaseGroup lookup inside `grant_dedup_dispatch`'s `_direct` backend disappears; the `_keto` backend's signature (namespace + action directly) stays — callers don't change.
+
+### Files expected to change
+
+#### `lingvodoc/permissions.py`
+
+- Adds the dispatch + direct + keto + shadow variants for each write kind (see table above).
+- Adds the PERSPECTIVE_DEFAULTS, DICTIONARY_DEFAULTS (and similar for other resource types with auto-grants) constants.
+- Adds `grant_default_permissions`.
+- Keeps existing function names as aliases; tags them `# kept for backwards compat; delegates to grant_dispatch` with a `# remove in Chunk 12 cleanup` pointer.
+- Adds the enumeration-read dispatch variants (could alternatively live in `acl.py` or a new `enumerations.py` — placement TBD at execution time based on import cycle considerations).
+
+#### Callsites
+
+- `utils/creation.py`: rewrite `create_dbperspective`, `create_dbdictionary`, `create_dblanguage`, `create_gists_with_atoms` to use `grant_default_permissions` + the relevant DEFAULTS constant.
+- `schema/gql_organization.py:mutate`: same refactor (organization creation's auto-grants).
+- `schema/gql_translationatom.py`, `gql_translationgist.py`: same.
+- `views/v2/user_and_login.py:new_user`: same.
+- Phase 4a-migrated callers of `keto_client.list_permissions_on_object` / `list_permissions_of_user`: switch to `list_*_dispatch` (cosmetic; semantically identical while `KETO_ENABLED` is its current value).
+
+### Acceptance
+
+Staged progression — cheap gates first, expensive ones last.
+
+#### Structural
+
+- All new dispatch/direct/keto/shadow functions exist and are imported cleanly.
+- Backwards-compat aliases preserved; existing callers continue to work unchanged.
+- `grant_default_permissions` + DEFAULTS constants present and cover all encapsulated sites.
+
+#### Smoke (~5 min)
+
+Manual GraphQL mutations against exp stack:
+
+1. In default dispatch mode: add role → verify SQL row created + Keto tuple created.
+2. In default dispatch mode: remove role → verify both sides deleted.
+3. Create a new dictionary → verify SQL auto-grants + Keto tuples both present for creator.
+4. Flip `SHADOW_MODE=true` + restart: repeat #1; verify same + `[keto-shadow]` logs fire showing both backends invoked.
+
+#### Fast gates (minutes)
+
+Re-run lightweight Chunk 7.5 / 9.7 procedures. These directly probe the refactor:
+
+| Procedure | Runtime | What it covers |
+|---|---|---|
+| **G — write-path verification** | seconds (12 checks) | 4 single-grant helpers + grant_user_permissions_bulk produce expected SQL+Keto. Directly exercises the `grant_{dispatch,direct,keto,shadow}` refactor — G's entire purpose is "did the write helpers produce identical output?". If anything in the dispatch layer misroutes, G surfaces it. |
+| **H — schema health roundtrip** | seconds (15 namespaces) | Per-namespace insert → check → delete → check. End-to-end write → read cycle covering every namespace. Catches dispatcher bugs that G might miss if G's sample doesn't touch a given namespace. |
+| **E — semantic edge cases** | seconds (9 cases) | Anon / Published-perspective / deactivated user / wildcard — read-side edge cases. If enumeration-read dispatch introduction disturbs the semantic-edge handling, E surfaces it. |
+| **I — `_for_user` parity sweep (10k)** | ~70s | Random (user, ns, action, subject_id) through `check_shadow_for_user`. Exercises the full request-path check chain under dispatch; low-cost confirmation that refactor didn't disturb anything on the read side. |
+
+**Gating**: all four must report zero divergences / zero failures before proceeding to thorough gates.
+
+#### Thorough gates (~10-30 min)
+
+- **A — exhaustive grant sweep** (~6 min, 440k grants): broad read-side read-after-write — every existing grant is still queryable identically via the dispatcher. If list-enumeration dispatch has a shape bug, A's SQL↔Keto comparison surfaces it.
+- **C — object list parity** (~17 min, 100k samples): per-object SQL↔Keto subject-set parity. Specifically exercises the new `list_permissions_on_object_dispatch`-shaped paths.
+- **D — user list parity** (~25s, 4k samples): per-user SQL↔Keto namespace counts. Exercises `list_permissions_of_user_dispatch`-shaped paths.
+
+Skip B (no-grant matrix, ~2h) and F (property fuzz, 10 min but its signal overlaps with I at this point).
+
+**Gating**: all must report zero divergences. Any divergence is a refactor bug; diagnose before continuing.
+
+#### Behavioral gates
+
+- **Shadow iterative re-run** (~2h): with `SHADOW_MODE=true`, iterative completes with zero `[keto-shadow] mismatch` entries. This confirms the refactor preserved the dual-write semantics that Chunk 11 attempt #3 should validate. If Chunk 11 attempt #3 is clean, re-running under the refactored code is mostly a regression check.
+- **Cutover rehearsal iterative** (~2h, strongly recommended per earlier discussion): with `KETO_ENABLED=true` (writes + reads + enumerations all route to Keto-only), iterative completes with pass count within selenium flake of the shadow run's baseline. This is a Chunk-10 preview: proves the dispatch machinery works end-to-end in the Keto-only configuration BEFORE Chunk 10 commits to it.
+
+Both iteratives must start from paired template-reset state per the strengthened rule (see rationale.md "Template reset before comparison-valid runs").
+
+**Gating**: Chunk 11.5 ✅ only on clean result from all of: structural + smoke + fast gates + thorough gates + shadow iterative + cutover rehearsal. If any stage fails, diagnose → fix → rerun from that stage onward.
+
+### Files NOT expected to change
+
+- `lingvodoc/acl.py` (the check_* family): already has clean dispatch; no change needed.
+- `lingvodoc/keto_client.py`: the Keto-side helpers stay exactly as they are; the new dispatch layer wraps them.
+- Chunk 12 alembic migration: unchanged; just drops tables as planned.
+
+### What this chunk does NOT do
+
+- Does not flip `KETO_ENABLED=true` in production config (that's Chunk 10).
+- Does not drop `_direct` backend implementations (that's Chunk 12 — once flipped to Keto-only, `_direct` is unreachable and the function bodies get deleted).
+- Does not rewrite org-membership's special-case SQL shape (the `organization.users` M2M vs. Group-mediated mismatch). The dispatcher wraps it; the shape difference persists until Chunk 12.
+- Does not attempt to collapse single grant and bulk grant into a single helper. Single and bulk remain distinct for performance reasons (bulk is one Keto RPC for N entries).
+
+### Sequencing
+
+- **Prerequisite**: Chunk 11 shadow window clean (attempt #3 or subsequent). We want the current dual-write shape validated before refactoring it — the refactor preserves behavior.
+- **Unblocks**: Chunk 10 cutover (as a genuine flag flip) and Chunk 12 alembic drop (as a library-internal change).
+- **Risk gate**: if the refactor surfaces bugs in the dispatcher wiring, fix before Chunk 10. Previously-clean Chunk 11 attempt #3 is the behavioral baseline; post-11.5 shadow re-run should match it.
 
 ---
 
