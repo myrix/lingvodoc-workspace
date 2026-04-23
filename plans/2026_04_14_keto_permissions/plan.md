@@ -45,6 +45,20 @@ Migrating from a custom ReBAC-like permission system (BaseGroup/Group/user_to_gr
 
 This plan may freely make coordinated changes to both `lingvodoc` (backend) and `lingvodoc-react` (frontend). Per established project practice (see `~/.claude/memory/project_coordinated_deploys.md`), coordinated FE+BE deploys are routine in lingvodoc — don't treat frontend-touching as a cost in design decisions. Specifically relevant to Chunk 9.3 which rewrites `UserAndOrganizationsRoles` wire format (decision: Approach A per `chunk_9_3_api_survey.md`, dual-format transitional release). Single frontend installation — no other consumers to coordinate with.
 
+## Stack composition (live during plan development)
+
+Three isolated stacks running side-by-side throughout this plan's execution. Each scoped to a single purpose; full per-stack DB + redis-db + ports + storage isolation via the template-DB pattern (see [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md)). Shared: PostgreSQL server, Keto daemon, MinIO, dedoc, Apertium.
+
+| Stack | Backend tip | Frontend tip | DB | Redis db | Backend port | Frontend port | Storage | Purpose |
+|---|---|---|---|---|---|---|---|---|
+| **main** | `keto` tip (Keto-aware: Chunks 8/9/9.3/10/11-wiring) | `keto` tip | `lingvodoc` (shared) | 0 (default) | 6543 | 3200 | `/tmp/` | Production-like dev stack; Keto acceptance procedures (A/B/C/D/E/F/G/H); manual smokes |
+| **stable** | pre-Keto (`598df61f`) | pre-Keto (`968c50a1`) | `lingvodoc_stable` | 1 | 6643 | 3300 | `/tmp/lingvodoc-stable-storage/` | Iterative test baseline (pre-Keto reference; never touches Keto code paths) |
+| **exp** | `keto` tip + Keto-aware | `keto` tip | `lingvodoc_exp` | 2 | 6743 | 3400 | `/tmp/lingvodoc-exp-storage/` | Chunk 9.5 + future Chunk 10/11 execution runs; Keto-aware experimentation without disturbing main |
+
+The exp stack stays as durable infrastructure post-9.5 — same stack hosts Chunks 10 + 11 execution. Stable stack stays for the long-term pre-Keto comparison baseline (its purpose is preserved across the entire plan + into Chunk 11's shadow window comparison).
+
+See rationale.md "Third 'exp' stack — set up 2026-04-23" for the cost/benefit analysis behind adding exp.
+
 ---
 
 ## Chunk 1: Wildcards — BatchCheck + `__all__` sentinel
