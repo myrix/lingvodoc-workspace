@@ -108,6 +108,15 @@ Unlike `lingvodoc_template` (which is a permanent piece of cross-plan infrastruc
 
 Pairing constraint: `keto_template` is only valid against the `lingvodoc_template` it was generated from (Keto tuples encode lingvodoc object IDs). If `lingvodoc_template` ever gets refreshed (dump update), regenerate `keto_template` against the new lingvodoc state in the same step.
 
+**Parity accounting** (how to verify `keto_template` is in sync with
+`lingvodoc_template`): see
+[reference/keto_sql_count_parity.md](../../reference/keto_sql_count_parity.md).
+The total Keto tuple count must equal `user_to_group_association` +
+`user_to_organization_association` — both sources are migrated, but in
+different shapes, and omitting the org-membership row in the
+comparison produces a spurious off-by-one. Current template state
+(2026-04-23): 440,390 + 1 = 440,391 tuples, verified in place.
+
 ### SysV init in container, systemd on host
 
 - **Container:** PID 1 is `sleep infinity`; systemd is not installed. Service management goes through Debian's SysV compat layer (`/etc/init.d/<name>`, invoked via `service <name> start`). This is how postgres and redis are already started — consistency is the right choice.
@@ -1293,3 +1302,107 @@ Stable stack remains pre-Keto (`598df61f` backend, `968c50a1` frontend) for iter
 | **exp** | keto tip + Keto-aware | keto tip | `lingvodoc_exp` | Chunk 9.5 + future Chunk 11 shadow runs (Keto-aware experimentation without disturbing main) |
 
 Each isolated at DB + redis-db + ports + storage levels. Shared: PostgreSQL server, Keto daemon, MinIO, dedoc, Apertium.
+
+## Dedicated Keto daemon for exp — Chunk 11 shadow-mode prep (2026-04-23)
+
+### Why this is revisited
+
+The "Third 'exp' stack" section above explicitly anticipated this:
+
+> If a future chunk genuinely needs Keto isolation between exp and main
+> (e.g., experimentation that mutates Keto in non-mirroring ways), upgrade
+> exp to its own Keto then.
+
+Chunk 11 is that future chunk. Shadow mode runs `check_shadow()` which
+internally dispatches to BOTH `check_direct()` (hits exp's `lingvodoc_exp`)
+and `check_keto()` (hits the shared `keto` daemon), then compares answers
+and logs any `[keto-shadow] mismatch`. For the mismatch log to be
+trustworthy **as a signal about code correctness**, the two stores must
+be internally self-consistent for exp — i.e. `lingvodoc_exp`'s SQL state
+and the Keto state exp sees must both reflect only exp's writes.
+
+With shared Keto, that invariant is lost the moment any other stack
+writes a Keto tuple: if main runs a role-grant during exp's shadow
+window, `check_keto()` for that object returns "allow" but exp's
+`check_direct()` over `lingvodoc_exp` returns "deny" (main's write
+never reached `lingvodoc_exp`). A spurious mismatch log entry
+indistinguishable from a real `check_keto` bug.
+
+### Options considered
+
+| Option | Cost | Benefit | Problem |
+|---|---|---|---|
+| A. Shared daemon + stop main pserve for the shadow window | ~0 setup; main goes unavailable for the run duration (~2-3h) | Cleanest data; no parallel-stack complexity | Disruptive; dev work on main blocks during the window; coordination overhead if run is restarted |
+| B. Second Keto daemon for exp (new ports, `keto_exp` DB) | ~30 min setup (config copy, new DB from template, launch, point exp at new URLs); small permanent ops surface | Permanent write-isolation for exp; main keeps running unimpeded; same resolution pattern already used for `lingvodoc` → `lingvodoc_exp`/`lingvodoc_stable` — now applied to Keto | Two Keto daemons to monitor (trivial — they're small, pid-tracked) |
+| C. Accept contamination; filter mismatch log on analysis | 0 setup; analysis-side complexity during log classification | Zero infra change | Makes every mismatch log entry ambiguous; undermines the signal Chunk 11 is designed to produce |
+
+B wins. The 30-min setup is amortized across Chunks 11 + 10 cutover
+execution + any future shadow-style workloads, and it aligns Keto
+with the existing per-stack isolation pattern for everything else.
+
+### Decision
+
+Add a **dedicated Keto daemon for exp**:
+- Separate config: `/etc/keto/keto_exp.yml` (copy of `keto.yml` with DSN + ports replaced).
+- Separate DB: `keto_exp`, cloned from `keto_template`.
+- Separate ports: `4468` (read) / `4469` (write). The default daemon stays on `4466/4467` for main.
+- Exp's `development.ini` `[keto]` section overridden to point at the new ports.
+- Daemon runs as a background process at dev-time (same shape as pserve), not wired into `/etc/init.d/` — this is dev-only infrastructure; production still has one Keto daemon.
+
+See [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md) "Keto isolation (for write-comparison workloads)" for the mechanics.
+
+Updates to the "Keto shared" guidance in `parallel_stack_isolation.md:22`:
+the default is still "leave shared" for read-only workloads (most dev
+usage), but shadow/cutover-class workloads upgrade to per-stack.
+
+## Template reset before comparison runs — when and why (Chunk 11 prep)
+
+### The rule
+
+Before **any iterative or parity-sweep run whose results will be
+compared against a baseline**, paired template-reset both the
+stack's data DB AND the stack's Keto DB to their templates. This
+applies to:
+
+- Chunk 11 shadow-window iterative (must compare `check_keto` vs `check_direct` on canonical starting state).
+- Chunk 10 cutover iterative (pass-count delta vs stable baseline must reflect only code changes, not accumulated state drift).
+- Chunk 7.5 parity procedures re-runs, if any.
+- Any sweep where the test suite's writes would accumulate differently across runs.
+
+Runs where this does NOT apply: exploratory sanity checks, Chunk 9.5-style
+instrumentation discovery, anything whose signal is "does this code path
+execute?" rather than "are the numbers comparable across runs?".
+
+### Why this matters retroactively
+
+The pre- and post-Phase-4a exp iteratives were both run against
+`lingvodoc_exp` without a reset between them. Both were within
+selenium flake of the stable baseline (271 → 266 vs 273 pre-Keto),
+so the verdict held, but the delta **could** partly reflect
+accumulated SQL/Keto state rather than code-path differences. The
+within-flake outcome made the accounting moot, but the margin was
+less comfortable than it could have been if both runs had started
+from identical state.
+
+### Why this matters prospectively
+
+Chunk 11 shadow mode produces two signals:
+
+- Pass-count delta — noise-floor sensitive; accumulated state reduces comparability.
+- `[keto-shadow] mismatch` log entries — state-sensitive; a mismatch on a pre-existing drift artifact is indistinguishable from a real code bug without the reset.
+
+Template-reset brings both signals to clean conditions at t=0.
+
+### Paired reset procedure
+
+See [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md)
+"Per-stack reset workflow (paired data+Keto reset for shadow/cutover
+runs)" for mechanics. Wall time: ~5-10 seconds.
+
+### Cost of reset vs cost of not resetting
+
+Reset is essentially free (Postgres copy-on-write template cloning is
+seconds even for GB-sized DBs). Skipping the reset carries the risk of
+a spurious mismatch chase (can cost hours of root-cause investigation
+that turns out to be accumulated-state residue). Always reset for
+comparison-valid runs.

@@ -19,7 +19,7 @@ By default, two lingvodoc backends run on the same host will silently share seve
 | **MinIO temp bucket** (`lingvodoc-temp-files`, prefix `dev/`) | shared | Yes — temporary scratch, time-bounded keys, overwrite-safe | Optional: change prefix to `dev-stable/` for extra safety |
 | **dedoc / external converters** (`dedoc-demo.at.ispras.ru`) | shared | Yes — stateless external service | Leave shared |
 | **Apertium parser data** (`/opt/apertium/`) | shared | Yes — read-only static data | Leave shared |
-| **Keto** (`127.0.0.1:4466/4467`) | shared | Yes — permission service is correctly global per the project model | Leave shared |
+| **Keto** (`127.0.0.1:4466/4467`) | shared | Usually yes (read-only work, exploration, spot checks). NO for write-comparison workloads (shadow mode, cutover runs, any workload where `check_keto()` answers must reflect only this stack's writes) — main's concurrent writes contaminate the comparison | Default: leave shared. For write-comparison: stand up a per-stack Keto daemon + `keto_<stack>` DB (see "Keto isolation (for write-comparison workloads)" below). |
 | **SMTP** (`mail.ispras.ru`) | shared | Yes — `signup.approve = False` suppresses real emails in normal flow | Leave shared |
 | **Pyramid `secret` cookie key** | shared | Mostly yes — auth cookies issued by main stack would also auth on stable, but tests log in fresh per session | Optional: different value per stack if you want full session isolation |
 
@@ -210,6 +210,136 @@ Resulting isolation: stable's iterative test runs created ~50-100 SQL grants per
 The template is regenerated only when the seed sentinel re-triggers (i.e., when the dump file in `data/` changes and someone deletes `/var/lib/postgresql/.lingvodoc_seeded` to force re-seed). Not regenerated on alembic-migration drift — alembic runs against each stack's own DB after clone, picking up whatever migrations match that stack's backend tip. So the template stays at dump-head; per-stack DBs land at backend-head.
 
 If you ever need to manually refresh the template (e.g. after editing the seed dump in place rather than swapping in a new file): drop the `datistemplate=true, datallowconn=false` flags, drop the template DB, drop the sentinel, re-attach the container (or re-run `99-lingvodoc.sh`).
+
+## Keto isolation (for write-comparison workloads)
+
+The default `parallel_stack_isolation` model shares a single Keto daemon
+across all stacks because most dev workloads are read-dominant and
+permissions are project-globally consistent (one user's grants are
+the same regardless of which stack's frontend is being used). That
+assumption breaks when a stack runs a workload that COMPARES Keto
+answers against another source (SQL state, a baseline snapshot,
+another stack's answers):
+
+- **Chunk 11 shadow mode**: `check_shadow()` dispatches to both
+  `check_direct()` (SQL) and `check_keto()` (Keto) and logs any
+  disagreement. If another stack writes a Keto tuple during the
+  shadow window, it appears in `check_keto()` but not in this stack's
+  SQL → spurious mismatch log entry.
+- **Chunk 10 cutover validation**: pass-count delta vs baseline must
+  reflect only this stack's writes; contamination from other stacks
+  adds noise.
+- **Any `migrate_to_keto --reset` + verification round**: the count
+  accounting described in [reference/keto_sql_count_parity.md](keto_sql_count_parity.md)
+  assumes Keto contains only what this stack's SQL contains.
+
+For these workloads, stand up a **dedicated Keto daemon + `keto_<stack>`
+DB** per stack, mirroring the `lingvodoc_<stack>` pattern.
+
+### Setup
+
+```bash
+# 1. Create the stack's Keto DB from template (paired-consistent with lingvodoc_template):
+sudo -u postgres psql -c "CREATE DATABASE keto_<stack> TEMPLATE keto_template;"
+
+# 2. Copy /etc/keto/keto.yml to a per-stack config, change DSN + ports:
+sudo cp /etc/keto/keto.yml /etc/keto/keto_<stack>.yml
+sudo sed -i 's|keto?|keto_<stack>?|; s|port: 4466|port: 4468|; s|port: 4467|port: 4469|' /etc/keto/keto_<stack>.yml
+
+# 3. Start the per-stack daemon as a background process:
+sudo nohup /usr/local/bin/keto serve -c /etc/keto/keto_<stack>.yml > /var/log/keto_<stack>.log 2>&1 &
+
+# 4. Verify daemon ready:
+until curl -fsS http://127.0.0.1:4468/health/ready 2>/dev/null | grep -q '"status":"ok"'; do
+    sleep 1
+done
+
+# 5. Update the stack's development.ini [keto] section:
+# [keto]
+# read_url = http://127.0.0.1:4468
+# write_url = http://127.0.0.1:4469
+
+# 6. Restart the stack's pserve to pick up the new Keto endpoints:
+kill $(pgrep -f "lingvodoc-<stack>-venv/bin/pserve")
+cd /tmp/lingvodoc-<stack> && ~/.local/lingvodoc-<stack>-venv/bin/pserve development.ini > /dev/null 2>&1 &
+```
+
+Port convention: `4466/4467` is the default daemon (used by the main
+stack). Per-stack daemons pick a free pair:
+
+| Stack | Read port | Write port |
+|---|---|---|
+| main (default) | 4466 | 4467 |
+| exp | 4468 | 4469 |
+| stable | N/A — pre-Keto, doesn't call Keto |
+| future | 4470+ / 4471+ | |
+
+### Cost
+
+- Setup: ~5-10 minutes first time (mostly waiting for daemon start + pserve restart).
+- Ongoing: ~50 MB RAM per daemon; negligible CPU when idle.
+- Ops complexity: one extra PID to track per stack. Daemons run as background processes (`nohup ... &`), not wired into `/etc/init.d/` — the init script only handles the default daemon on 4466/4467 since that's what production mirrors.
+
+### Per-stack reset workflow (paired data+Keto reset for shadow/cutover runs)
+
+When a stack's iterative run needs a clean slate (baseline-comparable
+pass counts, shadow-window mismatch log sensitivity, etc.), reset BOTH
+the data DB and the Keto DB to their paired templates:
+
+```bash
+# Stop the stack's pserve first
+kill $(pgrep -f "lingvodoc-<stack>-venv/bin/pserve")
+
+# Stop the stack's Keto daemon (so CREATE DATABASE doesn't block on connections)
+kill $(pgrep -f "keto serve.*keto_<stack>.yml")
+
+# Kick idle Postgres sessions off the to-be-dropped DBs
+sudo -u postgres psql -c "
+    SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+    WHERE datname IN ('lingvodoc_<stack>', 'keto_<stack>')
+    AND pid <> pg_backend_pid();"
+
+# Paired drop + re-create from templates (both are COW clones — seconds)
+sudo -u postgres psql -c "DROP DATABASE IF EXISTS lingvodoc_<stack>;"
+sudo -u postgres psql -c "CREATE DATABASE lingvodoc_<stack> TEMPLATE lingvodoc_template;"
+sudo -u postgres psql -c "DROP DATABASE IF EXISTS keto_<stack>;"
+sudo -u postgres psql -c "CREATE DATABASE keto_<stack> TEMPLATE keto_template;"
+
+# Alembic upgrade on lingvodoc_<stack> to bring schema up to stack's backend tip
+cd /tmp/lingvodoc-<stack> && ~/.local/lingvodoc-<stack>-venv/bin/alembic upgrade head
+
+# (Keto schema is captured in the template; no equivalent alembic step needed)
+
+# Flush the stack's Redis db
+redis-cli -n <N> FLUSHDB
+
+# Restart Keto daemon
+sudo nohup /usr/local/bin/keto serve -c /etc/keto/keto_<stack>.yml > /var/log/keto_<stack>.log 2>&1 &
+
+# Wait for ready
+until curl -fsS http://127.0.0.1:<READ_PORT>/health/ready 2>/dev/null | grep -q '"status":"ok"'; do
+    sleep 1
+done
+
+# Restart pserve
+cd /tmp/lingvodoc-<stack> && ~/.local/lingvodoc-<stack>-venv/bin/pserve development.ini > /dev/null 2>&1 &
+```
+
+Total wall time: ~5-15 seconds. The paired reset guarantees
+`lingvodoc_<stack>` and `keto_<stack>` start at identical
+permission state (templates are paired-consistent by construction;
+see [keto_sql_count_parity.md](keto_sql_count_parity.md)).
+
+**When to use this**: before any run whose result will be compared
+to a baseline — iterative pass counts, shadow-window mismatch logs,
+cutover regression checks. **When NOT needed**: exploratory sanity
+runs, runtime-instrumentation discovery, anything that doesn't
+baseline-compare.
+
+See also
+[plans/2026_04_14_keto_permissions/rationale.md](../plans/2026_04_14_keto_permissions/rationale.md)
+"Dedicated Keto daemon for exp — Chunk 11 shadow-mode prep" for the
+decision rationale that drove adding this pattern.
 
 ## Cleanup
 
