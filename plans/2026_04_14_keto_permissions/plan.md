@@ -1779,3 +1779,111 @@ Documented in `reference/restore_from_backup.md` (new doc). Step sequence:
 - No SQL-permission read fallback (hard-divorce requirement).
 - No automated post-restore reconciliation (operator-driven step in the runbook; could be cron'd later but adds complexity without clear win — manual step is short enough).
 - No storage rotation policy changes (the main-DB cron's existing rotation handles both files since they share the timestamp suffix).
+
+### Execution checklist (prep — 2026-04-23)
+
+Concrete step-by-step for Chunk 12 execution. Prerequisites: Chunks 10 + 11.5 complete; `[keto] enabled = true` live in production (per Chunk 10) and holding cleanly for some bake-in period.
+
+#### Code-side cleanup (happens in the same commit as alembic drop)
+
+After Chunk 11.5's dispatch refactor, the "delete SQL paths" surgery is surgically localized:
+
+1. **`lingvodoc/permissions.py`** — delete:
+   - `grant_direct`, `revoke_direct`, `grant_bulk_direct`, `add_user_to_organization_direct`, `remove_user_from_organization_direct` — function bodies no longer work (tables gone).
+   - `list_permissions_on_object_direct`, `list_permissions_of_user_direct` — same.
+   - `grant_shadow`, `revoke_shadow`, `grant_bulk_shadow`, `add_user_to_organization_shadow`, `remove_user_from_organization_shadow`, `list_*_shadow` — shadow variants depend on `_direct`; no longer meaningful.
+   - `_ensure_group_and_membership` (if still present as helper), `_keto_tuples_for_bulk_entries`, etc. — any function referring to `Group` / `BaseGroup` / `user_to_group_association`.
+   - The `PERSPECTIVE_DEFAULTS` / `DICTIONARY_DEFAULTS` constants stay (Keto-agnostic).
+   - `grant_default_permissions` body: remove the BaseGroup lookup; call `grant_keto` directly with (namespace, action, subject_id, user) shape. Signature unchanged for callers.
+   - `grant_dispatch` / `revoke_dispatch` / etc. simplify to just `return *_keto(...)`, OR are deleted and the alias helpers call `grant_keto` directly.
+   - `grant_user_permission_wildcard` — rewrite to call `grant_keto(..., subject_override=True)` directly (no more BaseGroup lookup; pass namespace + action).
+
+2. **`lingvodoc/models.py`** — delete:
+   - `BaseGroup` class.
+   - `Group` class.
+   - `user_to_group_association` Table.
+   - `organization_to_group_association` Table.
+   - Any backrefs / relationship declarations referencing these (e.g., `User.groups`, `Organization.groups`).
+
+3. **Widespread import cleanup** — files importing the deleted names need their imports trimmed. Grep-driven pass:
+
+   ```bash
+   grep -rn "from lingvodoc.models import.*\(BaseGroup\|Group\|user_to_group_association\|organization_to_group_association\)" lingvodoc/ --include='*.py'
+   ```
+
+   For each file: delete the dead import (if the symbol isn't used elsewhere in that file) OR remove specific uses. Most files use these only in legacy code paths that Phase 4a / Chunk 11.5 already migrated away from — the imports are dead.
+
+4. **`lingvodoc/utils/creation.py`** — the thin wrapper `add_user_to_group(user, group)` references `group.parent` (BaseGroup) and `group.subject_{client,object}_id` — both inapplicable post-Chunk-12. Delete `add_user_to_group` entirely; callers were migrated to `grant_default_permissions` or direct `grant_dispatch` in Chunk 11.5.
+
+5. **`lingvodoc/scripts/initializedb.py`** — remove the legacy basegroup-seeding block (per `initializedb.py disposition` rationale). Only the Keto-seed blocks remain. `130a059d` landed the Keto-seeding; this chunk removes the SQL-seeding complement.
+
+#### Alembic drop
+
+Move the drafted migration from `drafts/` to `versions/`:
+
+```bash
+mv lingvodoc/alembic/versions/drafts/k4t0_drop_legacy_perm.py lingvodoc/alembic/versions/
+```
+
+Verify chain: `alembic heads` should show `k4t0dr0plegacy` as head. `alembic upgrade head` drops the 4 tables.
+
+Post-drop verification:
+
+```sql
+\dt basegroup              -- should be absent
+\dt "group"                -- should be absent
+\dt user_to_group_association  -- should be absent
+\dt organization_to_group_association  -- should be absent
+```
+
+#### Backup cron addition
+
+Server-side, outside the repo. Add to the existing nightly dump script:
+
+```bash
+TS=$(date +%Y%m%d-%H%M%S)
+pg_dump lingvodoc | xz -9 > /backup/lingvodoc-${TS}.sql.xz
+pg_dump keto | xz -9 > /backup/keto-${TS}.sql.xz   # ← new line
+```
+
+Both dumps share timestamp → paired restore. Retention: whatever policy governs `lingvodoc-*.sql.xz` applies to `keto-*.sql.xz` the same way (same mtime-based cleanup or counted retention).
+
+Verify next-night run produces both files at same timestamp + both are non-empty + xz-valid.
+
+#### Restore runbook self-smoke
+
+Exercise `reference/restore_from_backup.md`'s procedure end-to-end on exp stack:
+
+1. Dump both `lingvodoc_exp` + `keto_exp` with matching timestamp.
+2. Artificially introduce the "dump-window drift" cases the runbook expects:
+   - Create a dictionary + grant a user permission on it (creates paired SQL row + Keto tuple).
+   - Delete a different dictionary (eager Keto delete fires — should remove Keto tuple; SQL row soft-deletes).
+3. Take a second pair of dumps capturing the post-drift state.
+4. Walk through restore procedure steps 1-7 using the dumps:
+   - Stop services → restore main DB → restore Keto → start Keto → run reconciliation → start app → smoke verification.
+5. Confirm:
+   - Reconcile step drops the expected orphan(s) for the "dictionary created between dumps" case — expected count matches drift-introduced count.
+   - The "dictionary deleted between dumps" case leaves no residue in either store post-reconcile.
+   - Permission checks post-restore work (one known Published perspective anonymous-view check; one admin-authenticated GraphQL query).
+6. Document the smoke run's output in `plans/2026_04_14_keto_permissions/chunk_12/self_smoke.md` for the audit trail.
+
+Acceptance gate: smoke completes without errors; observed reconcile counts match predicted from step 2's drift injection.
+
+#### Sequencing within Chunk 12
+
+```
+  Prerequisites:
+    Chunks 10 + 11.5 complete
+    Production on Keto, clean for bake-in period
+
+  Execution order (single commit or tightly-coupled sequence):
+    1. Land code-side cleanup (permissions.py + models.py + import cleanup + creation.py + initializedb.py)
+    2. Verify tests + smoke still pass (G + H + E + I from keto_verify, now against post-cleanup code)
+    3. Land alembic drop migration (move from drafts/ to versions/; `alembic upgrade head`)
+    4. Verify post-drop state (tables absent; app starts; smoke passes)
+    5. Land backup cron on server (human op, outside repo)
+    6. Run restore runbook self-smoke on exp stack
+    7. Mark Chunk 12 ✅ in plan + acceptance; plan close-out begins
+```
+
+Rollback: see Chunk 10's config-flag rollback (flip `[keto] enabled = false`). Chunk 12's alembic drop is NOT cleanly rollbackable once tables are gone — data is lost. The ability to revert is effectively gated on Chunk 10's rollback path being usable; Chunk 12 is the point-of-no-return.
