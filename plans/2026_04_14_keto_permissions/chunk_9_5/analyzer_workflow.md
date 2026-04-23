@@ -15,12 +15,30 @@ frame (the deepest non-framework frame in each trace) and diffs against
 the Chunk 7.9 catalog.
 
 The output buckets sites into:
-- **EXPECTED files** — basename appears in 7.9 catalog. Already known;
-  Phase 4a handles the migration. Hidden by default; use `--show-expected`
-  to list them.
-- **NEW files** — basename doesn't appear in 7.9 catalog. The actionable
+- **EXPECTED sites** — `(basename, symbol)` pair is in 7.9 catalog's
+  `### In <file>` tables. Already known; Phase 4a handles the migration.
+  Hidden by default; use `--show-expected` to list them.
+- **NEW sites** — `(basename, symbol)` pair not in catalog. The actionable
   signal: either Chunk 8/9.3 missed a site, or there's a benign reason
   (the file post-dates 7.9, the access is an autoflush artifact, etc.).
+
+The analyzer additionally hints when a NEW site's file-basename IS in
+the catalog but the specific symbol isn't — prints `[file basename in
+catalog but symbol X not among cataloged symbols]`. This distinguishes
+"file never cataloged" from "file partially cataloged, this symbol
+missed".
+
+> **History note** (2026-04-23): the original analyzer filtered by
+> basename only — any site in a catalog-known file went to EXPECTED
+> regardless of symbol. The 2026-04-23 Chunk 11 shadow window surfaced
+> 76 mismatches from `creation.py:create_dbperspective` /
+> `create_dbdictionary` — sites whose hits were present in the
+> poison_log but hidden by the basename-only filter because
+> `creation.py` was cataloged for unrelated symbols (`add_user_to_group`,
+> `edit_role`). Filter was tightened to `(file, symbol)` in lingvodoc
+> subrepo `5638907e`; catalog amended with the missing writer symbols
+> in workspace `6b29755`. Full narrative at
+> [../chunk_11/README.md](../chunk_11/README.md).
 
 ## The autoflush-attribution problem
 

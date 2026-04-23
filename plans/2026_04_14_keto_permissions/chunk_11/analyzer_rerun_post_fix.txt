@@ -1,0 +1,108 @@
+[analyzer] loaded 28 (file, symbol) pairs from catalog across 8 files
+[analyzer] processed 1193 [keto-9.5] entries → 55 unique caller sites
+
+[analyzer] 17 EXPECTED caller sites (file+symbol in catalog) — use --show-expected to list
+
+[analyzer] 38 NEW caller sites (file+symbol NOT in 7.9 catalog):
+
+  [file basename in catalog but symbol `check_direct_for_user` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/acl.py:363 in check_direct_for_user()  hits=281  kinds=['sql']
+      sample: SELECT EXISTS (SELECT 1  FROM basegroup, "group", user_to_group_association  WHERE basegroup.subject = %(subject_1)s AND...
+  [file basename in catalog but symbol `check_direct_for_user` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/acl.py:393 in check_direct_for_user()  hits=3  kinds=['sql']
+      sample: SELECT EXISTS (SELECT 1  FROM basegroup, "group", user_to_organization_association, organization_to_group_association  W...
+  [file basename in catalog but symbol `check_direct_for_user` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/acl.py:492 in check_direct_for_user()  hits=1  kinds=['sql']
+      sample: SELECT EXISTS (SELECT 1  FROM basegroup, "group", user_to_group_association  WHERE basegroup.subject = %(subject_1)s AND...
+  /tmp/lingvodoc-exp/lingvodoc/cache/through/cache.py:195 in set()  hits=2  kinds=['sql']
+      [likely autoflush noise: source line is `DBSession.flush()`]
+      sample: DELETE FROM user_to_group_association WHERE user_to_group_association.user_id = %(user_id)s AND user_to_group_associatio...
+  [file basename in catalog but symbol `create_perspective` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/utils/creation.py:167 in create_perspective()  hits=12  kinds=['sql']
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  [file basename in catalog but symbol `create_perspective` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/utils/creation.py:195 in create_perspective()  hits=12  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  [file basename in catalog but symbol `create_perspective` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/utils/creation.py:196 in create_perspective()  hits=144  kinds=['cls']
+      sample: Group args=() kwargs={'parent': <lingvodoc.models.BaseGroup object at 0x747baa8f8dc0>, 'subject_object_id': 7, 'subject_...
+  [file basename in catalog but symbol `create_perspective` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/utils/creation.py:202 in create_perspective()  hits=144  kinds=['sql']
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_convert_dictionary.py:301 in mutate()  hits=2  kinds=['sql']
+      [likely autoflush noise: source line is `transaction.manager.commit()`]
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  [file basename in catalog but symbol `graphene_track_multiple` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_dictionaryperspective.py:280 in graphene_track_multiple()  hits=1  kinds=['sql']
+      sample: WITH anon_2 AS  (SELECT DISTINCT lexicalentry.client_id AS client_id, lexicalentry.object_id AS object_id  FROM lexicale...
+  [file basename in catalog but symbol `entries_with_entities` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_dictionaryperspective.py:779 in entries_with_entities()  hits=1  kinds=['sql']
+      sample: WITH anon_2 AS  (SELECT DISTINCT lexicalentry.client_id AS client_id, lexicalentry.object_id AS object_id  FROM lexicale...
+  [file basename in catalog but symbol `check_is_hidden_for_client` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_dictionaryperspective.py:1024 in check_is_hidden_for_client()  hits=1  kinds=['sql']
+      sample: SELECT EXISTS (SELECT 1  FROM user_to_group_association, "group", basegroup  WHERE user_to_group_association.user_id = %...
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_entity.py:347 in mutate()  hits=7  kinds=['sql']
+      sample: SELECT EXISTS (SELECT 1  FROM basegroup, "group", user_to_group_association  WHERE basegroup.subject = %(subject_1)s AND...
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_organization.py:159 in mutate()  hits=1  kinds=['sql']
+      [likely autoflush noise: source line is `DBSession.flush()`]
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_organization.py:163 in mutate()  hits=1  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_organization.py:164 in mutate()  hits=1  kinds=['cls']
+      sample: Group args=() kwargs={'parent': <lingvodoc.models.BaseGroup object at 0x747b9a1357b0>, 'subject_object_id': 8}
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_organization.py:168 in mutate()  hits=1  kinds=['sql']
+      [likely autoflush noise: source line is `DBSession.flush()`]
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_translationatom.py:152 in create_dbtranslationatom()  hits=5  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_translationatom.py:156 in create_dbtranslationatom()  hits=5  kinds=['cls']
+      sample: Group args=() kwargs={'subject_client_id': 12048, 'subject_object_id': 3, 'parent': <lingvodoc.models.BaseGroup object a...
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_translationgist.py:138 in mutate()  hits=1  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_translationgist.py:142 in mutate()  hits=1  kinds=['cls']
+      sample: Group args=() kwargs={'subject_client_id': 12048, 'subject_object_id': 2, 'parent': <lingvodoc.models.BaseGroup object a...
+  [file basename in catalog but symbol `get_client_counter` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/models.py:303 in get_client_counter()  hits=33  kinds=['sql']
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  [file basename in catalog but symbol `exists` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/models.py:509 in exists()  hits=1  kinds=['sql']
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  /tmp/lingvodoc-exp/lingvodoc/permissions.py:235 in _ensure_group_and_membership()  hits=4  kinds=['sql']
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  /tmp/lingvodoc-exp/lingvodoc/permissions.py:252 in _ensure_group_and_membership()  hits=1  kinds=['sql']
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  /tmp/lingvodoc-exp/lingvodoc/permissions.py:262 in _ensure_group_and_membership()  hits=77  kinds=['sql']
+      sample: SELECT "user".additional_metadata AS user_additional_metadata, "user".created_at AS user_created_at, "user".id AS user_i...
+  [file basename in catalog but symbol `resolve_permission_lists` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/query.py:1896 in resolve_permission_lists()  hits=4  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  [file basename in catalog but symbol `resolve_permission_lists` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/query.py:1902 in resolve_permission_lists()  hits=4  kinds=['sql']
+      sample: SELECT dictionaryperspective.additional_metadata AS dictionaryperspective_additional_metadata, dictionaryperspective.mar...
+  [file basename in catalog but symbol `resolve_permission_lists` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/query.py:1911 in resolve_permission_lists()  hits=4  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  [file basename in catalog but symbol `resolve_permission_lists` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/query.py:1915 in resolve_permission_lists()  hits=4  kinds=['sql']
+      sample: SELECT dictionaryperspective.additional_metadata AS dictionaryperspective_additional_metadata, dictionaryperspective.mar...
+  [file basename in catalog but symbol `resolve_permission_lists` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/query.py:1926 in resolve_permission_lists()  hits=4  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  [file basename in catalog but symbol `resolve_permission_lists` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/query.py:1931 in resolve_permission_lists()  hits=4  kinds=['sql']
+      sample: SELECT dictionaryperspective.additional_metadata AS dictionaryperspective_additional_metadata, dictionaryperspective.mar...
+  [file basename in catalog but symbol `resolve_dictionaries` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/query.py:2256 in resolve_dictionaries()  hits=49  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  [file basename in catalog but symbol `resolve_basic_search` not among cataloged symbols]
+  /tmp/lingvodoc-exp/lingvodoc/schema/query.py:3746 in resolve_basic_search()  hits=4  kinds=['sql']
+      sample: SELECT "group".created_at AS group_created_at, "group".id AS group_id, "group".base_group_id AS group_base_group_id, "gr...
+  /tmp/lingvodoc-exp/lingvodoc/views/v2/user_and_login.py:89 in new_user()  hits=2  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  /tmp/lingvodoc-exp/lingvodoc/views/v2/user_and_login.py:90 in new_user()  hits=2  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  /tmp/lingvodoc-exp/lingvodoc/views/v2/user_and_login.py:91 in new_user()  hits=2  kinds=['sql']
+      sample: SELECT basegroup.created_at AS basegroup_created_at, basegroup.id AS basegroup_id, basegroup.name AS basegroup_name, bas...
+  /tmp/lingvodoc-exp/lingvodoc/views/v2/user_and_login.py:100 in new_user()  hits=2  kinds=['sql']
+      [likely autoflush noise: source line is `DBSession.flush()`]
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)

@@ -143,3 +143,75 @@ Three Chunk-9.5/9.3 acceptance gates discharge from this single run:
    discount + permissions.py exclusion. ✓
 
 Mark Chunk 9.3 + 9.5 ✅ in plan.md status table.
+
+## Post-✅ amendment — analyzer filter fix (2026-04-23)
+
+After Chunk 9.5 was marked ✅ with "zero actionable findings", the
+Chunk 11 shadow-window iterative (attempt `bg6ibksam`, completed
+2026-04-23 17:14 UTC) surfaced 76 `[keto-shadow] mismatch` entries
+pointing at `utils/creation.py:create_dbperspective` and
+`create_dbdictionary` — writer sites that had been bypassing the
+dual-write helper chain since Chunk 8.
+
+Key retroactive finding: the poison_log **had captured these sites**
+(`grep creation.py /tmp/exp-pserve-4.log` shows 843 hits including
+lines 196 and 246 directly). The analyzer's basename-only catalog
+filter suppressed them:
+
+- `load_catalog_known_files()` returned a set of `{'creation.py', ...}`.
+- `creation.py` was in the catalog for symbols `add_user_to_group` + `edit_role`.
+- All `creation.py` hits — regardless of which symbol — routed to EXPECTED.
+
+So `create_dbdictionary:246` (a symbol never cataloged) was filtered
+out because its file-basename shared space with cataloged symbols.
+
+### Fix: filter by (file, symbol) not basename
+
+Analyzer change in lingvodoc subrepo `5638907e`: replace
+`load_catalog_known_files()` with `load_catalog_known_sites()` which
+parses catalog.md's `### In <file>` subsections + following
+`| symbol | :line |` table rows to build a set of `(basename, symbol)`
+pairs. The filter now requires exact (file, symbol) match — a file
+with some cataloged symbols still surfaces its non-cataloged symbols
+as NEW. See the commit + updated script docstring for parsing
+details.
+
+Output change: NEW-sites section prints a
+`[file basename in catalog but symbol X not among cataloged symbols]`
+hint for the mismatched-symbol case, distinguishing it from
+file-wholly-absent-from-catalog.
+
+Validation — re-run analyzer on the post-Phase-4a pserve log with
+the fix:
+
+- Pre-fix: 58 EXPECTED / 5 NEW (all 5 non-actionable: 2 autoflush +
+  3 permissions.py helper).
+- Post-fix: 4 EXPECTED / 51 NEW, of which `creation.py:create_dbperspective`
+  (:196, :202), `create_dbdictionary` (:246, :252), + 6 more
+  writer-side sites surface cleanly. The original bug was catchable
+  with the fixed filter.
+
+### Catalog amendment
+
+Added the four creation.py writer functions to `chunk_7_9/catalog.md`
+in the `### In lingvodoc/utils/creation.py` table + a new "Dynamic
+findings appendix" section documenting this retroactive addition.
+See workspace commit `6b29755`.
+
+### Lesson codified
+
+The workflow assumption "catalog coverage is per-file" was wrong —
+it's per-symbol. A file that has SOME cataloged symbols isn't fully
+audited. Static enumeration (Chunk 7.9) captures propagative helpers
+by design; standalone non-propagative writer functions inside the same
+file can easily be missed. The analyzer's basename-only filter
+conflated "file audited" with "all symbols in file audited".
+
+Future work: see the full narrative at
+[../chunk_11/README.md](../chunk_11/README.md) for the end-to-end
+chain from shadow-window finding → creation.py investigation →
+analyzer filter fix → catalog amendment. The takeaway for
+chunk_9_5 specifically is: the auto-tag heuristic + analyzer are
+both informational tools that still require the shadow-window
+semantic check as the final verification. The analyzer fix closes
+one known gap; others may exist.

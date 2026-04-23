@@ -388,6 +388,14 @@ This complements procedure G's function-level write-path verification with the r
 
 The full behavioral bar (any semantic drift on the per-call answer) is captured by Chunk 11 shadow window. Deferred to Chunk 9.5 → Chunk 11 execution sequence.
 
+### Amendment II (2026-04-23) — creation.py auto-grant dual-write fix
+
+Surfaced by Chunk 11 shadow window (attempt `bg6ibksam`): 76 `[keto-shadow] direct=True keto=False` mismatches, all for objects created during the iterative run, all for the test-suite user. Root cause: `utils/creation.py:create_dbperspective` (line 195-202) and `create_dbdictionary` (line 245-250) seeded default perspective/dictionary roles via direct SQLAlchemy M2M collection assignment (`new_group.users = uniq_list(...)`), bypassing the Chunk 8 dual-write helper chain. SQL side populated `user_to_group_association` via autoflush; Keto side never written.
+
+Fix in lingvodoc subrepo `620a1075`: refactor both functions to add+flush the group first, then loop over unique users calling `add_user_to_group(u, new_group)` — the Chunk 8 wrapper that already delegates to `grant_user_permission` with Keto write-through. Same pattern already used correctly in other create paths (`create_dblanguage`, `create_gists_with_atoms`, `gql_organization.mutate`, `gql_translationatom`, `gql_translationgist`, `user_and_login.new_user`).
+
+Full investigation narrative: [`chunk_11/README.md`](chunk_11/README.md).
+
 ---
 
 ## Chunk 7.5 — Pre-rollout parity sweeps ✅
@@ -546,6 +554,16 @@ Reconcile's drop path is explicitly exercised + verified end-to-end.
 ### Chunk 11 wiring
 
 All Chunk 11 scaffolding is in place as of lingvodoc subrepo commits `c03dca76` (shadow-mode dispatcher + 3 call sites) and `d9bc9345` (3-way dispatch with KETO_ENABLED for Chunk 10). Shadow-window execution (flip `[keto] shadow_mode = true`, run test suite, capture mismatch log) remains gated on Chunk 9.5 per plan — without 9.5 we may miss undocumented legacy-table readers that would short-circuit the shadow comparison.
+
+### Shadow-window execution — 2026-04-23 (in progress)
+
+Execution record and findings are captured in [`chunk_11/README.md`](chunk_11/README.md). Summary of state:
+
+- **Attempt #2 `bg6ibksam`** (completed 17:14 UTC): 269/397 passed (within flake); **76 `[keto-shadow] mismatch` entries**, all `direct=True keto=False` for test-created objects. Drove three fixes:
+  - lingvodoc `620a1075` — Chunk 8 amendment II (creation.py dual-write, see Chunk 8 section above).
+  - lingvodoc `5638907e` — Chunk 9.5 analyzer filter fix (basename-only → file+symbol; see Chunk 9.5 section below).
+  - workspace `6b29755` — Chunk 7.9 catalog amendment (adds the creation.py writer sites explicitly).
+- **Attempt #3 `bnwqwkvb2`** (launched 17:39 UTC, running): fresh paired template reset; exp stack on lingvodoc tip with all three fixes landed. Expected: zero mismatches → Chunk 11 shadow bar ✅.
 
 ---
 
