@@ -287,66 +287,86 @@ pass counts, shadow-window mismatch log sensitivity, etc.), reset BOTH
 the data DB and the Keto DB to their paired templates:
 
 ```bash
-# Stop the stack's pserve first
-kill $(pgrep -f "lingvodoc-<stack>-venv/bin/pserve")
-
-# Stop the stack's Keto daemon (so CREATE DATABASE doesn't block on connections).
-# Use `kill -9` as fallback if the daemon is still running after a few seconds —
-# Keto's graceful shutdown occasionally hangs and blocks the subsequent DROP.
-sudo kill $(pgrep -f "keto serve.*keto_<stack>.yml")
-
+# ----- Step 1: Stop the backend, verify it's off ------
+kill $(pgrep -f "lingvodoc-<stack>-venv/bin/pserve") 2>/dev/null
+sudo kill $(pgrep -f "keto serve.*keto_<stack>.yml") 2>/dev/null
 # Wait for actual termination — NOT just SIGTERM delivery.
-# `sleep 3` is a floor, not a ceiling. If pserve is mid-flush it may take
-# longer; verify processes are truly gone before proceeding.
-sleep 3
-while pgrep -f "lingvodoc-<stack>-venv/bin/pserve" > /dev/null; do sleep 1; done
-while pgrep -f "keto serve.*keto_<stack>.yml" > /dev/null; do sudo kill -9 $(pgrep -f "keto serve.*keto_<stack>.yml"); sleep 1; done
+# Escalate to kill -9 on Keto if graceful shutdown stalls (has been
+# observed to hang and block subsequent DROP).
+for i in $(seq 1 15); do
+    pgrep -f "lingvodoc-<stack>-venv/bin/pserve" > /dev/null || pgrep -f "keto serve.*keto_<stack>.yml" > /dev/null || break
+    sleep 1
+done
+if pgrep -f "lingvodoc-<stack>-venv/bin/pserve" > /dev/null; then
+    echo "pserve still running after 15s; investigate before continuing"; exit 1
+fi
+if pgrep -f "keto serve.*keto_<stack>.yml" > /dev/null; then
+    sudo kill -9 $(pgrep -f "keto serve.*keto_<stack>.yml"); sleep 1
+fi
 
-# Kick idle Postgres sessions off the to-be-dropped DBs
+# Kick idle Postgres sessions off the to-be-dropped DBs (defensive — any
+# lingering idle-in-transaction from the killed processes).
 sudo -u postgres psql -c "
     SELECT pg_terminate_backend(pid) FROM pg_stat_activity
     WHERE datname IN ('lingvodoc_<stack>', 'keto_<stack>')
     AND pid <> pg_backend_pid();"
 
-# Paired drop + re-create from templates (both are COW clones — seconds).
+# ----- Step 2: Drop the databases, verify they're gone ------
 # Run as SEPARATE `psql -c` invocations — chaining DROP + CREATE in one
 # statement has been observed to produce inconsistent state when a
-# connection lingered between them (see troubleshooting note below).
+# connection lingered between them.
 sudo -u postgres psql -c "DROP DATABASE IF EXISTS lingvodoc_<stack>;"
-sudo -u postgres psql -c "CREATE DATABASE lingvodoc_<stack> TEMPLATE lingvodoc_template;"
 sudo -u postgres psql -c "DROP DATABASE IF EXISTS keto_<stack>;"
-sudo -u postgres psql -c "CREATE DATABASE keto_<stack> TEMPLATE keto_template;"
-
-# Verify post-reset counts match template — catches silent incomplete reset.
-# These counts are the template's invariants; deviation means reset didn't land.
-EXPECTED_SQL=440391   # user_to_group_association + user_to_organization_association in template
-EXPECTED_KETO=440391  # keto_relation_tuples in template (matches per keto_sql_count_parity.md)
-got_sql=$(sudo -u postgres psql -tAc "SELECT (SELECT count(*) FROM user_to_group_association)+(SELECT count(*) FROM user_to_organization_association);" lingvodoc_<stack>)
-got_keto=$(sudo -u postgres psql -tAc "SELECT count(*) FROM keto_relation_tuples;" keto_<stack>)
-if [ "$got_sql" != "$EXPECTED_SQL" ] || [ "$got_keto" != "$EXPECTED_KETO" ]; then
-    echo "RESET DIDN'T TAKE: sql=$got_sql (expected $EXPECTED_SQL), keto=$got_keto (expected $EXPECTED_KETO)"
-    echo "Retry the reset — a process likely still held a connection during DROP."
-    exit 1
+# Verify absence — `pg_database` should have no rows for these names.
+if sudo -u postgres psql -tAc "SELECT count(*) FROM pg_database WHERE datname IN ('lingvodoc_<stack>', 'keto_<stack>');" | grep -qv '^0$'; then
+    echo "DROP didn't take; databases still present in pg_database"; exit 1
 fi
+
+# ----- Step 3: Create the databases from templates, verify they exist + non-empty ------
+sudo -u postgres psql -c "CREATE DATABASE lingvodoc_<stack> TEMPLATE lingvodoc_template;"
+sudo -u postgres psql -c "CREATE DATABASE keto_<stack> TEMPLATE keto_template;"
+# Verify presence + non-empty. Non-empty is a weak check (doesn't catch
+# "reset succeeded then something wrote data before we used it"), but
+# it's template-agnostic — any template with permissions in it will
+# produce non-zero counts here.
+sql_rows=$(sudo -u postgres psql -tAc "SELECT count(*) FROM user_to_group_association;" lingvodoc_<stack>)
+keto_rows=$(sudo -u postgres psql -tAc "SELECT count(*) FROM keto_relation_tuples;" keto_<stack>)
+if [ "$sql_rows" -eq 0 ] || [ "$keto_rows" -eq 0 ]; then
+    echo "CREATE TEMPLATE landed empty DBs: sql=$sql_rows keto=$keto_rows"; exit 1
+fi
+
+# ----- Step 4: Flush Redis, verify it's empty ------
+redis-cli -n <N> FLUSHDB
+if [ "$(redis-cli -n <N> DBSIZE | awk '{print $1}')" != "0" ]; then
+    echo "Redis db <N> still has keys after FLUSHDB"; exit 1
+fi
+
+# ----- Post-reset setup (standard continuation) ------
 
 # Alembic upgrade on lingvodoc_<stack> to bring schema up to stack's backend tip
 cd /tmp/lingvodoc-<stack> && ~/.local/lingvodoc-<stack>-venv/bin/alembic upgrade head
-
 # (Keto schema is captured in the template; no equivalent alembic step needed)
 
-# Flush the stack's Redis db
-redis-cli -n <N> FLUSHDB
-
-# Restart Keto daemon
+# Restart Keto daemon, wait for ready
 sudo nohup /usr/local/bin/keto serve -c /etc/keto/keto_<stack>.yml > /var/log/keto_<stack>.log 2>&1 &
-
-# Wait for ready
 until curl -fsS http://127.0.0.1:<READ_PORT>/health/ready 2>/dev/null | grep -q '"status":"ok"'; do
     sleep 1
 done
 
 # Restart pserve
 cd /tmp/lingvodoc-<stack> && ~/.local/lingvodoc-<stack>-venv/bin/pserve development.ini > /dev/null 2>&1 &
+
+# ----- Optional Step 5: Confirm post-setup state with a fast gate ------
+# If this reset is a precondition for a comparison-valid run, run a
+# fast Chunk-7.5 procedure (G, H, or I) against the fresh state to
+# verify the full SQL+Keto setup landed cleanly. ~seconds each. Skip
+# for scratch/exploratory resets where this overhead isn't worth it.
+# See `plans/2026_04_14_keto_permissions/rationale.md` "Post-iterative
+# integrity sweep" for rationale.
+cd /tmp/lingvodoc-<stack> && \
+    ~/.local/lingvodoc-<stack>-venv/bin/python \
+    -m lingvodoc.scripts.keto_verify.write_path_check development.ini 2>&1 | \
+    grep -E "\[keto-verify-G\] DONE"
 ```
 
 Total wall time: ~5-15 seconds. The paired reset guarantees
@@ -380,17 +400,34 @@ Root cause was not fully nailed down but narrowed to:
   window between them but doesn't help if the DROP itself was
   contested.
 
-**Mitigation** (baked into the procedure above):
-1. Wait for actual process termination with polling, not bare `sleep`.
-2. Escalate to `kill -9` on Keto if graceful shutdown stalls.
-3. Run `DROP` and `CREATE` as separate `psql -c` invocations (more
-   release-time between them than chaining lets).
-4. **Verify counts post-reset** — if they don't match the template's
-   invariants, the reset didn't take and must be retried. This is
-   the reliable detector because it doesn't require guessing at the
-   root cause.
+**Mitigation** (baked into the 4-stage verification in the procedure
+above):
 
-**If the verify step fails**: re-run the entire reset procedure.
+1. **Stage 1 (stop backend)** — poll `pgrep` until processes actually
+   exit, not bare `sleep`. Escalate to `kill -9` on Keto if graceful
+   shutdown stalls.
+2. **Stage 2 (drop)** — after `DROP DATABASE`, verify absence in
+   `pg_database`. If the row is still there, something is holding a
+   reference.
+3. **Stage 3 (create)** — after `CREATE DATABASE TEMPLATE`, verify
+   presence + non-empty row counts. Non-empty is weak (template-
+   agnostic) but catches the case where CREATE landed an empty DB.
+4. **Stage 4 (redis)** — after `FLUSHDB`, verify `DBSIZE == 0`.
+
+Optional step 5: run a fast Chunk-7.5 procedure (G recommended) against
+the fresh state as a smoke check. Catches the "reset succeeded, then
+something wrote data before we used it" case that stages 2-3 can't see
+(they check at reset time, not at use time).
+
+**Template-count verification was considered and rejected** as a
+mandatory step: hard-coded template counts (e.g., "expect 440,391
+user_to_group_association rows") are fragile against template
+refresh — a future seed dump with different permission data would
+break the check. Stage-by-stage verification is more robust because
+it catches failures at each concrete transition without relying on
+template-specific constants.
+
+**If any verify step fails**: re-run the entire reset procedure.
 The failure mode is transient; a retry with processes fully clean
 always works.
 
