@@ -64,6 +64,18 @@ if [ ! -f "$SENTINEL" ]; then
             sudo touch "$SENTINEL"
             echo "Seeding complete."
 
+            # --- Test-password reset (dev convenience, baked into template) ---
+            # Reset bcrypt hashes for the canonical test users (admin "modis"
+            # uid=1, standard "julianor" uid=5, deactivated "test" uid=141)
+            # to the shared dev password documented in
+            # reference/dev_mode_host.md. Lets every per-stack clone of
+            # lingvodoc_template come up immediately ready for authenticated
+            # tests + manual smokes without per-clone manual reset. Production
+            # deploys never use this template (they restore from the raw dump
+            # directly), so dev-only convention is safe to bake in.
+            echo "Resetting test passwords for users 1, 5, 141..."
+            sudo -u postgres psql -c "UPDATE passhash SET hash = '\$2a\$12\$tNxWXqi4Puyc5RX77Vqtpu31h1riDWpTtqCjN1hZFtXalKGzPv3fa' WHERE user_id IN (1, 5, 141);" lingvodoc
+
             # --- Template snapshot (one-time, pre-alembic) ---
             # Clone the fresh-seeded lingvodoc into lingvodoc_template before
             # alembic runs on lingvodoc itself. Template captures dump state
