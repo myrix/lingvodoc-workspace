@@ -1712,3 +1712,112 @@ the behavioral final-check.
 The chunk adds ~1-2 days of work to the plan's overall timeline.
 Justified by the risk reduction at Chunk 10 + 12, which are the
 highest-stakes moments.
+
+## Post-iterative integrity sweep — new routine practice (2026-04-23)
+
+### The observation that triggered this
+
+During Chunk 11.5 acceptance, procedure D was run against the
+post-Chunk-11-shadow-iterative state of `lingvodoc_exp` + `keto_exp`
+and reported 2 divergences: user 5 and user 1 had more SQL grants than
+Keto tuples across multiple namespaces, pointing at ~17 test-created
+dictionaries where SQL side got auto-grants but Keto tuples never
+appeared.
+
+But: the shadow iterative itself had reported **zero `[keto-shadow]
+mismatch` entries** across the full run. How can per-call shadow be
+clean yet the aggregate state be divergent?
+
+Answer: **shadow mode catches drift at CHECK time, not at WRITE time**.
+A write path that silently fails Keto (e.g., missing dual-write call,
+not an exception) won't log anything, and the drift stays invisible
+unless something later CHECKS permission on the affected (user, object)
+pair. If the test created a dictionary and moved on without checking
+permissions on it, shadow saw nothing.
+
+This is a structural gap in shadow mode's coverage, not a bug in the
+implementation. Reconcile covers it for orphans (tuples without
+matching objects), but reconcile doesn't catch the inverse class:
+matching-but-missing (SQL has grant, Keto doesn't).
+
+### The rule
+
+After each full iterative run (shadow window, cutover, or any future
+comparison-valid iterative), **run the fast+thorough Chunk-7.5/9.7
+integrity sweep on the post-iterative state before declaring the run
+clean**:
+
+- G — write-path verification (seconds)
+- H — schema health roundtrip (seconds)
+- E — semantic edge cases (seconds)
+- I — `_for_user` parity sweep (~70s for 10k samples)
+- D — user list parity (~25s for 1k samples)
+- (optional) C — object list parity (~2 min for 10k samples)
+- (optional) A — exhaustive grant sweep (~6 min for all grants)
+
+Total cost: **~3 min fast gates + ~10 min optional thorough gates**.
+Runs against the iterative-completed state, in-place, no reset needed.
+
+If any divergence surfaces, it's a **signal that the iterative
+exercised a code path that produced SQL↔Keto drift**. The divergence
+gets root-caused (find the offending write path) before marking the
+iterative clean. Typically this means another Chunk-8-class amendment
+— a write site that bypasses the dual-write helper chain.
+
+### Applies to
+
+- Chunk 11 shadow iterative (retroactive: attempt #3 was declared ✅
+  on zero mismatches; post-iterative D would have caught the
+  17-dictionary drift, which we now know points at a still-unfixed
+  write path).
+- Chunk 11.5 shadow re-run (current, in flight).
+- Chunk 10 cutover iterative.
+- Any future iterative run involving write activity.
+
+### Does NOT apply to
+
+- Pre-iterative runs (template state has its own parity invariants —
+  see keto_sql_count_parity.md).
+- Runs whose purpose is write-side stress-testing (the sweep would
+  be the primary verification, not a follow-up).
+
+### Relation to existing Chunks
+
+This makes the Chunk 7.5 procedure set (and Chunk 9.7 Procedure I)
+**double-purpose**:
+1. Pre-rollout parity verification (their original Chunk 7.5 intent).
+2. **Post-iterative integrity sweep** (added by this rule).
+
+The procedures don't need to change; only how often + when we run them.
+
+### Open item
+
+The post-Chunk-11 drift pattern (17 dictionaries with SQL grants but
+no Keto tuples) was not fully traced to a specific code path. Candidate
+sites:
+- `views/v2/dictionary.py:145-150` — REST dictionary create, uses a
+  `Group(parent=base) + add_user_to_group + DBSession.add + flush`
+  pattern that may have subtle ordering issues with the dual-write
+  helper's lookup-or-create semantics.
+- Some `gql_sync.py` / `gql_convert_dictionary.py` path that handles
+  dictionary import/conversion and may populate Group rows via a
+  different mechanism.
+
+Tracked as a follow-up "Chunk 8 amendment III" candidate. If Chunk
+11.5 shadow re-run's post-iterative D shows the same divergence
+pattern, we investigate. If it doesn't (plausible — the Chunk 11.5
+creation.py refactor routes dictionary/perspective creates through
+`grant_default_permissions` which uses `grant_dispatch(dedup=True)`,
+same behavior-preserving chain), the drift came from a code path
+Chunk 11.5 also touched and inadvertently fixed.
+
+### Also updates the "Template reset before comparison-valid runs"
+section (above) with:
+
+- Explicit "verify post-reset counts match template" step as the
+  reliable detector for silent incomplete resets.
+- Troubleshooting note documenting the 2026-04-23 observation where
+  an apparently-successful reset left iterative state behind.
+
+See reference/parallel_stack_isolation.md "Per-stack reset workflow"
+section for the full procedure + troubleshooting.

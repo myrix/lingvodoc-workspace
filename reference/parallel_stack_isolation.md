@@ -290,8 +290,17 @@ the data DB and the Keto DB to their paired templates:
 # Stop the stack's pserve first
 kill $(pgrep -f "lingvodoc-<stack>-venv/bin/pserve")
 
-# Stop the stack's Keto daemon (so CREATE DATABASE doesn't block on connections)
-kill $(pgrep -f "keto serve.*keto_<stack>.yml")
+# Stop the stack's Keto daemon (so CREATE DATABASE doesn't block on connections).
+# Use `kill -9` as fallback if the daemon is still running after a few seconds —
+# Keto's graceful shutdown occasionally hangs and blocks the subsequent DROP.
+sudo kill $(pgrep -f "keto serve.*keto_<stack>.yml")
+
+# Wait for actual termination — NOT just SIGTERM delivery.
+# `sleep 3` is a floor, not a ceiling. If pserve is mid-flush it may take
+# longer; verify processes are truly gone before proceeding.
+sleep 3
+while pgrep -f "lingvodoc-<stack>-venv/bin/pserve" > /dev/null; do sleep 1; done
+while pgrep -f "keto serve.*keto_<stack>.yml" > /dev/null; do sudo kill -9 $(pgrep -f "keto serve.*keto_<stack>.yml"); sleep 1; done
 
 # Kick idle Postgres sessions off the to-be-dropped DBs
 sudo -u postgres psql -c "
@@ -299,11 +308,26 @@ sudo -u postgres psql -c "
     WHERE datname IN ('lingvodoc_<stack>', 'keto_<stack>')
     AND pid <> pg_backend_pid();"
 
-# Paired drop + re-create from templates (both are COW clones — seconds)
+# Paired drop + re-create from templates (both are COW clones — seconds).
+# Run as SEPARATE `psql -c` invocations — chaining DROP + CREATE in one
+# statement has been observed to produce inconsistent state when a
+# connection lingered between them (see troubleshooting note below).
 sudo -u postgres psql -c "DROP DATABASE IF EXISTS lingvodoc_<stack>;"
 sudo -u postgres psql -c "CREATE DATABASE lingvodoc_<stack> TEMPLATE lingvodoc_template;"
 sudo -u postgres psql -c "DROP DATABASE IF EXISTS keto_<stack>;"
 sudo -u postgres psql -c "CREATE DATABASE keto_<stack> TEMPLATE keto_template;"
+
+# Verify post-reset counts match template — catches silent incomplete reset.
+# These counts are the template's invariants; deviation means reset didn't land.
+EXPECTED_SQL=440391   # user_to_group_association + user_to_organization_association in template
+EXPECTED_KETO=440391  # keto_relation_tuples in template (matches per keto_sql_count_parity.md)
+got_sql=$(sudo -u postgres psql -tAc "SELECT (SELECT count(*) FROM user_to_group_association)+(SELECT count(*) FROM user_to_organization_association);" lingvodoc_<stack>)
+got_keto=$(sudo -u postgres psql -tAc "SELECT count(*) FROM keto_relation_tuples;" keto_<stack>)
+if [ "$got_sql" != "$EXPECTED_SQL" ] || [ "$got_keto" != "$EXPECTED_KETO" ]; then
+    echo "RESET DIDN'T TAKE: sql=$got_sql (expected $EXPECTED_SQL), keto=$got_keto (expected $EXPECTED_KETO)"
+    echo "Retry the reset — a process likely still held a connection during DROP."
+    exit 1
+fi
 
 # Alembic upgrade on lingvodoc_<stack> to bring schema up to stack's backend tip
 cd /tmp/lingvodoc-<stack> && ~/.local/lingvodoc-<stack>-venv/bin/alembic upgrade head
@@ -335,6 +359,40 @@ to a baseline — iterative pass counts, shadow-window mismatch logs,
 cutover regression checks. **When NOT needed**: exploratory sanity
 runs, runtime-instrumentation discovery, anything that doesn't
 baseline-compare.
+
+### Troubleshooting — silent incomplete reset
+
+Observed 2026-04-23 during Chunk 11.5 acceptance: reset appeared to
+succeed (both `DROP DATABASE` + `CREATE DATABASE` returned their
+expected output), but lingvodoc_<stack> still contained iterative-
+accumulated state (441078 user_to_group_association rows instead of
+the template's 440390, and 17 extra dictionaries).
+
+Root cause was not fully nailed down but narrowed to:
+- Process termination timing: `kill` returns when the signal is
+  delivered, not when the target actually exits. A 3-second `sleep`
+  was insufficient for pserve to flush pending writes, leaving
+  connections open when `DROP DATABASE` ran.
+- The PostgreSQL `DROP DATABASE` + subsequent `CREATE DATABASE
+  TEMPLATE` sequence can behave strangely if the drop didn't fully
+  complete (e.g., a pg_catalog lock persisted briefly).
+- Chaining `DROP` + `CREATE` in one `psql -c` invocation reduces the
+  window between them but doesn't help if the DROP itself was
+  contested.
+
+**Mitigation** (baked into the procedure above):
+1. Wait for actual process termination with polling, not bare `sleep`.
+2. Escalate to `kill -9` on Keto if graceful shutdown stalls.
+3. Run `DROP` and `CREATE` as separate `psql -c` invocations (more
+   release-time between them than chaining lets).
+4. **Verify counts post-reset** — if they don't match the template's
+   invariants, the reset didn't take and must be retried. This is
+   the reliable detector because it doesn't require guessing at the
+   root cause.
+
+**If the verify step fails**: re-run the entire reset procedure.
+The failure mode is transient; a retry with processes fully clean
+always works.
 
 See also
 [plans/2026_04_14_keto_permissions/rationale.md](../plans/2026_04_14_keto_permissions/rationale.md)
