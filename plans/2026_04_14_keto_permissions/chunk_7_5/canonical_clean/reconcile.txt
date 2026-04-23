@@ -1,0 +1,5 @@
+2026-04-23 00:14:29,776 INFO  [reconcile_keto][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/reconcile_keto.py:234: [translations] walked 37501, kept 37499, dropped 0
+2026-04-23 00:14:30,776 INFO  [reconcile_keto][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/reconcile_keto.py:234: [translations] walked 38727, kept 38725, dropped 0
+2026-04-23 00:14:31,776 INFO  [reconcile_keto][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/reconcile_keto.py:234: [translations] walked 39736, kept 39734, dropped 0
+2026-04-23 00:14:32,364 INFO  [reconcile_keto][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/reconcile_keto.py:244: [translations] done in 33.6s — {'walked': 40463, 'kept': 40461, 'dropped': 0, 'wildcard': 2, 'parse_error': 0}
+2026-04-23 00:14:32,364 INFO  [reconcile_keto][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/reconcile_keto.py:248: OVERALL: {'walked': 440391, 'kept': 437967, 'dropped': 0, 'wildcard': 2424, 'parse_error': 0}

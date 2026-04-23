@@ -1,0 +1,5 @@
+2026-04-22 23:56:05,022 INFO  [keto-verify-D][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/keto_verify/user_list_parity.py:133: [keto-verify-D] progress: 450 users checked, 0 divergences
+2026-04-22 23:56:07,051 INFO  [keto-verify-D][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/keto_verify/user_list_parity.py:133: [keto-verify-D] progress: 600 users checked, 0 divergences
+2026-04-22 23:56:09,117 INFO  [keto-verify-D][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/keto_verify/user_list_parity.py:133: [keto-verify-D] progress: 646 users checked, 0 divergences
+2026-04-22 23:56:11,204 INFO  [keto-verify-D][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/keto_verify/user_list_parity.py:133: [keto-verify-D] progress: 762 users checked, 0 divergences
+2026-04-22 23:56:11,318 INFO  [keto-verify-D][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/keto_verify/user_list_parity.py:137: [keto-verify-D] DONE: 786 users in 25.0s, 0 divergences

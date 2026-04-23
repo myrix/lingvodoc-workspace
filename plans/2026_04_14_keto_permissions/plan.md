@@ -564,7 +564,7 @@ Tested in a Python REPL inside the running container with the dev DB seeded and 
 
 ---
 
-## Chunk 7.5: Pre-rollout parity sweeps
+## Chunk 7.5: Pre-rollout parity sweeps ✅
 
 **Goal:** strong pre-production correctness assurance for `check_keto()` vs `check_direct()`. Designed to land BEFORE the deployment plan that does production rollout (which is a future, separate plan), and run NOW against current data + later against the latest production-data snapshot before the actual rollout decision.
 

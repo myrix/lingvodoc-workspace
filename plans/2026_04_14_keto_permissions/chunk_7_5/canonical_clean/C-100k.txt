@@ -1,0 +1,5 @@
+2026-04-23 00:14:49,806 INFO  [keto-verify-C][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/keto_verify/object_list_parity.py:134: [keto-verify-C] progress: 68986 objects checked, 0 divergences
+2026-04-23 00:14:51,808 INFO  [keto-verify-C][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/keto_verify/object_list_parity.py:134: [keto-verify-C] progress: 69138 objects checked, 0 divergences
+2026-04-23 00:14:52,948 INFO  [keto-verify-C][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/keto_verify/object_list_parity.py:139: [keto-verify-C] [merge] 6346 sampled, 0 divergences
+2026-04-23 00:14:52,958 INFO  [keto-verify-C][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/keto_verify/object_list_parity.py:139: [keto-verify-C] [edit_user] 0 sampled, 0 divergences
+2026-04-23 00:14:52,958 INFO  [keto-verify-C][MainThread] /home/myrix/claude-code/lingvodoc/workspace/lingvodoc/lingvodoc/scripts/keto_verify/object_list_parity.py:142: [keto-verify-C] DONE: 69226 objects in 1051.7s, 0 divergences overall

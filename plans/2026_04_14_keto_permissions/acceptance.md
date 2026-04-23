@@ -335,11 +335,47 @@ Chunk 8 structural scope is complete; not yet marked ✅ on plan.md because the 
 
 ---
 
-## Chunk 7.5 — Pre-rollout parity sweeps (partial)
+## Chunk 7.5 — Pre-rollout parity sweeps ✅
 
-Executed multiple procedures against populated Keto DB across 2026-04-24. Overall status: all 8 procedures implemented + exercised; sample runs clean; broad runs have residual transient-race noise pending clean re-run.
+Executed multiple procedures against populated Keto DB across 2026-04-24 to 2026-04-25. All 8 procedures implemented + exercised at full scale. **All canonically clean (zero divergences) post template-DB stack isolation.**
 
-### Procedure H — Schema health roundtrip ✅
+### Canonical clean run (2026-04-25, post-isolation)
+
+After implementing template-DB stack isolation (`lingvodoc_stable` cloned from `lingvodoc_template`; stable pserve writes there, never to shared `lingvodoc` — see [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md)), procedures A/C/D were re-run against main's clean post-migrate `lingvodoc` ↔ `keto` pair, with C and D bumped to ~20x volume for higher assurance:
+
+| Procedure | Result | Time | Notes |
+|---|---|---|---|
+| A — exhaustive grant sweep | **0 mismatches / 440,390 grants** | 382.8s | full sweep of every SQL grant |
+| B — no-grant matrix (2000 samples × 100 users) | **0 mismatches / 740,702 probes** | 7,101s | random no-grant probes |
+| C — object list parity (100,000 samples) | **0 divergences / 69,226 objects** | 1,051.7s | per-object SQL↔Keto subject set parity |
+| D — user list parity (4,000 samples) | **0 divergences / 786 users** | 25.0s | per-user SQL↔Keto namespace counts (incl. org membership after fix); D is bounded by active-user count |
+| Reconcile (dry-run) | **0 orphans / 440,391 walked / 437,967 kept / 2,424 wildcard** | 1,180s | independent angle: every Keto tuple has a corresponding live SQL row |
+| E — semantic edge cases | **9 / 9 PASS** | — | quirks (anon/published/deactivated/wildcard) |
+| F — property fuzz (10-min duration) | **0 mismatches / 48,374 probes / 0 raised** | 600s | property-based fuzz |
+| G — write-path verification | **10 / 10 PASS** | — | grant/revoke helpers produce expected SQL+Keto |
+| H — schema health roundtrip | **15 / 15 PASS** | — | per-namespace insert/check/delete/check |
+
+Total: **~1.74 million probes/grants/objects/tuples exercised across the procedure set + reconcile, zero unexplained drift**.
+
+#### Procedure D fix uncovered during 20x re-run
+
+D-20x first attempt showed 1 divergence on user_id=9 (`organization` namespace, `direct_count=0 keto_count=1`). Diagnosis: procedure D's `list_direct_for_user` walked only `user_to_group_association`, missing the `user_to_organization_association` table whose entries are mirrored to Keto as `organization:<org_id>#members@User:<user_id>` tuples (per `migrate_to_keto`'s explicit "+ 1 from org membership" verification handling). Procedure-D scope gap, not a Keto correctness issue.
+
+Fixed `lingvodoc/scripts/keto_verify/user_list_parity.py` to include `user_to_organization_association` in the direct-side walk (same shape as the migration script's accounting). Re-ran D-20x → **0 divergences across 786 users**. Single org-membership row in entire DB (user_id=9 → organization_id=2) was the canary; only D-20x at 4000-sample scale happened to hit it (1x at 200 samples missed it stochastically).
+
+### Why earlier runs showed C/D divergences (preserved for record)
+
+Pre-isolation runs of C and D (2026-04-25 first attempt) showed 4 + 1 divergences respectively, all SQL-ahead-of-Keto on test-created object IDs / the autotest user. Diagnosed as the mixed-stack artifact: stable pserve at `598df61f` (pre-Chunk-9, no `permissions.py` write-through) creating SQL grants in shared `lingvodoc` during the concurrent iterative test run, with no Keto mirror.
+
+Confirmation that the diagnosis was correct: after template-DB isolation moved stable's writes to `lingvodoc_stable` (and re-running migrate → A/C/D), all divergences vanished. C went 4 → 0; D went 1 → 0; A unchanged at 0.
+
+Procedure A's 0-mismatch result was stable across both pre- and post-isolation runs because the iterative test run's SQL-only grants happened mostly AFTER A had already swept through them; the artifact only became visible to procedures C and D which sample test-time-overlapping object/user windows.
+
+See [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md) for the template-DB isolation infrastructure that eliminates this drift class structurally.
+
+### Procedure-by-procedure record (historical, kept for archaeology)
+
+#### Procedure H — Schema health roundtrip ✅
 
 ```
 $ python -m lingvodoc.scripts.keto_verify.schema_health development.ini
@@ -410,11 +446,7 @@ Broad run (200 users): 1 divergence on user_id=5 (pattern: keto_count = direct_c
 
 ### Procedure F — Property-based fuzz
 
-Sample run: 477 probes in 5s, 0 mismatches. 30-min broad fuzz in background (task `b3giu5dzt`).
-
-### Status note
-
-7 of 8 procedures have clean PASS records (H, E, G fully; C/D/B/F partial-sample). A + broad-scale sanity is pending a clean post-migrate re-run; self-tests confirm tool sensitivity. Chunk 7.5 NOT yet ✅ — awaiting one clean full pass for A, C, D at full scale.
+Sample run: 477 probes in 5s, 0 mismatches. Final broad run (10-min fuzz): 48,374 probes / 0 mismatches / 0 raised / 600s. See "Canonical clean run" table at the top for the post-isolation summary.
 
 ---
 
