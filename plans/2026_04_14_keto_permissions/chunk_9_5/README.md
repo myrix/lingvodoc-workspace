@@ -18,11 +18,36 @@ Test run against the **exp** stack with:
 |---|---|---|
 | `results.xml` | 389K | nosetests xunit output: `tests=397 errors=101 failures=21 skip=4` → **271 passed** |
 | `run.log` | 228K | test runner stdout/stderr (nosetests progress + Failed-on-URL screenshots) |
+| `analyzer_output.txt` | <1K | `analyze_legacy_access_log.py` deduped output, diffed against `chunk_7_9/catalog.md` |
 
 The raw `[keto-9.5]` poison_log entries are NOT committed (the source pserve
-log was 2.3GB; analyzer dedup reduces it to a tiny actionable artifact).
-The `analyzer_output.txt` file in this directory captures the deduped findings
-once the analyzer has been run.
+log was 2.3GB). `analyzer_output.txt` captures the deduped per-caller-site
+findings — the actionable artifact.
+
+## Analyzer findings (pre-Phase-4a)
+
+`analyze_legacy_access_log.py` reduced 2215 `[keto-9.5]` entries → 63 unique
+caller sites. 58 in catalog-known files (covered by Phase 4a's site
+inventory); 5 in NEW files:
+
+| Site | Hits | SQL kind | Disposition |
+|---|---|---|---|
+| `cache/through/cache.py:195 set()` | 2 | DELETE | **Genuinely new — needs migration.** Cache layer doing raw `DELETE FROM user_to_group_association`; not in 7.9 catalog. Likely a cache-invalidation path. |
+| `gql_convert_dictionary.py:301 mutate()` | 2 | INSERT | **Genuinely new — Chunk 8 missed.** Raw `INSERT INTO user_to_group_association` (similar shape to the `views/v2/sync.py:276` site that Chunk 8 converted to `grant_user_permissions_bulk`). |
+| `permissions.py:251 grant_user_permission()` | 4 | INSERT | **Expected.** Helper's own SQL leg of dual-write. permissions.py wasn't in 7.9 catalog because it didn't exist when 7.9 ran. |
+| `permissions.py:268 grant_user_permission()` | 1 | INSERT | **Expected.** Same. |
+| `permissions.py:278 grant_user_permission()` | 77 | SELECT | **Expected.** The `if user not in group.users` membership check inside the helper, before the append. |
+
+The 3 `permissions.py` sites are the migration helper's own SQL emission
+(intentional, dual-write design). They show up as "NEW" only because
+permissions.py post-dates the 7.9 catalog. Will continue to appear in
+post-Phase-4a runs until Chunk 12 drops the SQL tables (at which point the
+helper becomes Keto-only).
+
+The 2 actionable findings (`cache.py:195` + `gql_convert_dictionary.py:301`)
+are Chunk 8 retroactive-amendment scope — they're write sites the original
+inventory missed. Will be addressed before re-running iterative for
+post-Phase-4a regression check.
 
 ## Pass-count comparison vs stable baseline
 
