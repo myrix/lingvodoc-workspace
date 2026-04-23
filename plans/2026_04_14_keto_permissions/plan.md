@@ -45,6 +45,33 @@ Migrating from a custom ReBAC-like permission system (BaseGroup/Group/user_to_gr
 
 This plan may freely make coordinated changes to both `lingvodoc` (backend) and `lingvodoc-react` (frontend). Per established project practice (see `~/.claude/memory/project_coordinated_deploys.md`), coordinated FE+BE deploys are routine in lingvodoc — don't treat frontend-touching as a cost in design decisions. Specifically relevant to Chunk 9.3 which rewrites `UserAndOrganizationsRoles` wire format (decision: Approach A per `chunk_9_3_api_survey.md`, dual-format transitional release). Single frontend installation — no other consumers to coordinate with.
 
+## Plan status — at a glance
+
+Snapshot 2026-04-23 evening (during exp iterative for Chunk 9.5 signal collection).
+
+| Chunk | Status | Notes / remaining bar |
+|---|---|---|
+| 1 — Wildcards (BatchCheck + `__all__`) | ✅ design | decision chunk; verification rolled into 7 + 11 |
+| 2 — Deployment & install | ✅ | binary baked in image, init recipe, daemon healthy |
+| 3 — Namespace design (OPL) | ✅ design | minimal OPL; all decisions captured |
+| 4 — keto.yml config | ✅ design | minimal config; decisions captured |
+| 5 — Python Keto client (REST) | ✅ design | REST chosen over gRPC; client exists |
+| 6 — Data migration script | ✅ | 440k+ tuples migrated cleanly; idempotency reverified post-isolation |
+| 7 — `check_keto()` function body | ✅ | 5 acceptance bullets all met |
+| 7.5 — Pre-rollout parity sweeps | ✅ | A/B/C/D/E/F/G/H all canonically clean post template-DB isolation; ~1.74M probes total, zero unexplained drift; G now 12/12 incl. bulk path |
+| 7.9 — Static site enumeration | ✅ | catalog has 47 propagative symbols, ~600 site:line refs; phases a + b done |
+| 8 — Grant-write refactor + dead code removal | ✅ | structural ✓ + manual smoke ✓ + procedure G; **may receive retroactive amendments if Chunk 9.5 surfaces missed writers** |
+| 9 — Keto write-through on grant helpers | landed; behavioral via shadow window | manual smoke ✓ via REST + GraphQL paths; full behavioral via Chunk 11 shadow execution |
+| 9.3 — Enumeration-reads refactor | **partial: dual-format compat shim landed; full reader migration paused pending 9.5** | Step 2 helpers done (commit `0bd2fdc4`); Step 4 site rewrites await 9.5 results to enrich the site list (analyzer's NEW-callers + 7.9 catalog = full set to migrate); MUST land before Chunk 12 drops legacy tables |
+| 9.5 — Runtime legacy-table-access discovery | implementation done; signal collection in flight | poison_log + analyzer + opt-out wrapping committed; iterative against exp running (~70 min remaining); analyzer output → Chunk 8 retroactive + Chunk 9.3 Step 4 site list |
+| 10 — Cutover | wiring done; execution gated | dispatcher + KETO_ENABLED ini flag in place (`d9bc9345`); execution = flip flag, run iterative, no regression vs baseline; gated on 9.5 clean |
+| 11 — Shadow mode + reconciliation | wiring done; reconcile bar ✅; shadow window gated | shadow dispatcher + ini flag (`c03dca76`); reconcile dry-run + drift test ✅; shadow window execution gated on 9.5 clean (otherwise undocumented legacy readers might short-circuit shadow comparison) |
+| 12 — Backup setup + alembic drop + initializedb | drafted (alembic parked in drafts/, initializedb Keto-seed landed `130a059d`); execution gated | backup cron design pending; alembic drop + initializedb test gated on 9.5 + 10 + 11 (+ reader-side migration of 9.3 done first) |
+
+**Critical sequencing**: 9.3 reader migration MUST complete before 12's alembic drop. The "deferred to cleanup release (future)" framing in earlier acceptance.md notes is wrong for the read-side migration — it's a Chunk 12 prerequisite, not a post-cutover follow-up.
+
+**Currently waiting on**: exp iterative (Chunk 9.5 signal); stable iterative (post-isolation 248-baseline replication).
+
 ## Stack composition (live during plan development)
 
 Three isolated stacks running side-by-side throughout this plan's execution. Each scoped to a single purpose; full per-stack DB + redis-db + ports + storage isolation via the template-DB pattern (see [reference/parallel_stack_isolation.md](../../reference/parallel_stack_isolation.md)). Shared: PostgreSQL server, Keto daemon, MinIO, dedoc, Apertium.
@@ -985,9 +1012,16 @@ Full reasoning (alternatives: queued before-commit hook, transactional outbox, c
 
 ## Chunk 9.3: Enumeration-reads refactor + role catalog decision
 
+**Status as of 2026-04-23**:
+- ✅ **D1 API survey**: complete — see `chunk_9_3_api_survey.md` + rationale.md "Approach A vs B" decision (Approach A — dual-format transitional release)
+- ✅ **Step 3 dual-format scaffolding**: ROLE_CATALOG + ROLE_ID_TO_NAME + resolve_role_ids in `permissions.py`; `gql_dictionary.py` + `gql_dictionaryperspective.py` `resolve_roles` dual-emit (`roles_ids` + `roles_names`); 4 mutations dual-accept; frontend RolesModal dual-read with legacy-mutation fallback
+- ✅ **Step 2 Keto-read helpers** (commit `0bd2fdc4` lingvodoc subrepo): `list_permissions_on_object`, `list_permissions_of_user`, `copy_all_relations` in `keto_client.py`
+- ⏸ **Step 4 site rewrites**: PAUSED pending Chunk 9.5 results. Refactoring against current 7.9-only catalog risks missing sites that 9.5's runtime poison_log discovers. Once 9.5 analyzer produces its NEW-callers list, the comprehensive site set = (7.9 catalog ∪ 9.5 findings) − (expected exclusions). Refactor against the union.
+- ⚠ **MUST land before Chunk 12** (alembic drop of legacy permission tables) — otherwise unmigrated readers like `resolve_roles` will crash post-drop. Earlier "deferred to cleanup release (future)" framing in acceptance.md was wrong about timing for the read-side migration; it's a Chunk-12 prereq.
+
 **Goal:** rewrite all **permission enumeration read** sites (as opposed to check sites handled in Chunks 7+10 and grant-write sites in Chunks 8+9) to use Keto's `/relation-tuples` API instead of walking legacy ORM relationships (`group.users`, `user.groups`, `org.groups`, direct `dbGroup` / `dbBaseGroup` queries).
 
-**Scope driven by 7.9 catalog** (enumeration-reads category). Known major sites:
+**Scope driven by 7.9 catalog ∪ 9.5 analyzer findings** (enumeration-reads category). 7.9-known major sites:
 
 - `schema/gql_dictionary.py:725` `resolve_roles` (Dictionary GraphQL roles field) + `:98` sibling shape
 - `schema/gql_dictionaryperspective.py:1628` `resolve_roles`
