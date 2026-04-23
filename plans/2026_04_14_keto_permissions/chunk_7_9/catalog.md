@@ -139,6 +139,10 @@ Functions whose body materially propagates to Round 0 or Round 1 entities. Each 
 |---|---|---:|---|
 | `add_user_to_group` | `:74` | 41 (in 14 files) | Y — primary grant helper |
 | `edit_role` | `:873` | 16 (in 5 files) | Y — secondary grant/revoke helper |
+| `create_dbperspective` | `:~195` | 0 (leaf) | N — writer site (dual-write after Chunk 8 amendment `620a1075`); default-basegroup loop + `add_user_to_group` for creator/attached/owner. Cataloged retroactively after Chunk 11 shadow window surfaced its pre-amendment direct-SQL-only assignment. |
+| `create_dbdictionary` | `:~245` | 0 (leaf) | N — writer site (dual-write after Chunk 8 amendment `620a1075`); same shape as `create_dbperspective`. |
+| `create_dblanguage` | `:~365` | 0 (leaf) | N — writer site; already dual-writes via `add_user_to_group` (has since Chunk 8). |
+| `create_gists_with_atoms` | `:~825` | 0 (leaf) | N — writer site; already dual-writes via `add_user_to_group`. |
 
 ### In `lingvodoc/schema/query.py`
 
@@ -419,3 +423,30 @@ Throwaway DB `lingvodoc_keto_7_9b` can be dropped after this commit lands. Manua
 ### Phase 7.9c verdict
 
 **Zero new findings → validation mode**. The v3 catalog stands as Phase 7.9c's output, with this Phase 7.9b section as annotation "validated at DB layer, no residual sites."
+
+## Dynamic findings appendix — post-7.9 retroactive additions
+
+Catalog amendments made AFTER initial 7.9 close, as runtime signals
+(Chunk 9.5 poison_log) and shadow-window testing (Chunk 11) surfaced
+sites the static enumeration didn't categorize:
+
+### 2026-04-23 — creation.py writer sites
+
+Surfaced by: Chunk 11 shadow-window iterative (76
+`[keto-shadow] direct=True keto=False` mismatches) + Chunk 9.5
+analyzer re-run with the (file, symbol) filter fix (lingvodoc subrepo
+`5638907e`). Added to `### In lingvodoc/utils/creation.py` table above:
+
+- `create_dbperspective` (~:195) — writer; fixed in `620a1075`.
+- `create_dbdictionary` (~:245) — writer; fixed in `620a1075`.
+- `create_dblanguage` (~:365) — writer; already OK (uses `add_user_to_group`).
+- `create_gists_with_atoms` (~:825) — writer; already OK.
+
+**Lesson**: the original 7.9 pass catalogued propagative helpers
+(`add_user_to_group`, `edit_role`) but not the per-file writer
+functions that CALL those helpers (or that do their own direct
+writes). File-level basename matching in the Chunk 9.5 analyzer
+suppressed the non-cataloged writer sites when the file was
+already present in the catalog for some helper. Fix: analyzer now
+filters by (file, symbol) pair; catalog amendment pattern (this
+appendix) captures future analogous finds.
