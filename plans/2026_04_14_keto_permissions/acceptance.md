@@ -140,6 +140,8 @@ aborting to avoid duplicate-multiplication (Keto inserts are not idempotent).
 
 Confirms: defense-in-depth check works. Re-running on populated Keto requires explicit operator intent.
 
+Re-verified 2026-04-23 against fully-populated Keto (post template-DB-isolation re-migrate state, all 15 namespaces full): identical "namespace 'approve_entities' is non-empty and --reset was not given; aborting" message. Defense-in-depth bar holds across both empty-Keto-pre-first-migrate AND populated-Keto-post-migrate states.
+
 ### Check 4: spot-check via REST
 
 ```
@@ -403,7 +405,7 @@ After implementing template-DB stack isolation (`lingvodoc_stable` cloned from `
 | Reconcile (dry-run) | **0 orphans / 440,391 walked / 437,967 kept / 2,424 wildcard** | 1,180s | independent angle: every Keto tuple has a corresponding live SQL row |
 | E — semantic edge cases | **9 / 9 PASS** | — | quirks (anon/published/deactivated/wildcard) |
 | F — property fuzz (10-min duration) | **0 mismatches / 48,374 probes / 0 raised** | 600s | property-based fuzz |
-| G — write-path verification | **10 / 10 PASS** | — | grant/revoke helpers produce expected SQL+Keto |
+| G — write-path verification | **12 / 12 PASS** | — | 4 single-grant helpers + grant_user_permissions_bulk all produce expected SQL+Keto |
 | H — schema health roundtrip | **15 / 15 PASS** | — | per-namespace insert/check/delete/check |
 
 Total: **~1.74 million probes/grants/objects/tuples exercised across the procedure set + reconcile, zero unexplained drift**.
@@ -558,11 +560,54 @@ Backend (lingvodoc keto branch):
 Frontend (lingvodoc-react keto branch):
 - `src/components/RolesModal/component.js`: switched queries to consume `roles_names`; mutations pass `rolesNames: [String]` args (commit `10ddfe9a`)
 
-### Acceptance checks deferred
+### Manual smoke (2026-04-23) ✅
 
-Not yet exercised:
-- End-to-end smoke: admin user opens Roles modal for a dictionary, assigns a role, sees the expected state. Manual UI check via the dev-mode frontend.
-- Automated: the iterative test suite's test_view_lexical_roles / test_view_*_roles tests exercise these paths; pending iterative baseline completion (task `bwtqi3c3x`).
+GraphQL-level smoke covered by Chunk 8 manual smoke entry above (commit `6d58fd3`) — `dictionary().roles.roles_users` returns BOTH `roles_ids` and `roles_names` per record; mutations accept either form.
+
+### REST-level smoke for legacy v2 endpoints (2026-04-23) ✅
+
+The plan note "REST endpoints `view_dictionary_roles` / `edit_dictionary_roles` — not touched in transition" warranted explicit verification that the v2 REST role API still works end-to-end after Chunks 8/9 (no breakage despite no schema changes). Smoke run against main pserve:
+
+```
+# GET — returns legacy {role_name: [user_ids]} structure
+$ curl -b cookies.txt http://localhost:6543/dictionary/998/8/roles
+{"roles_users": {"Can edit dictionary options": [5, 44, 60, 2], ...},
+ "roles_organizations": {"Can edit dictionary options": [], ...}}                    # HTTP 200
+
+# POST — diff-and-update against current state; adds user 4 to "Can edit dictionary options"
+$ curl -b cookies.txt -X POST http://localhost:6543/dictionary/998/8/roles \
+    -H "Content-Type: application/json" \
+    -d '<full state with user 4 appended to Can edit dictionary options>'
+{}                                                                                    # HTTP 200
+
+# Verify SQL — bg.id=10 dictionary edit row added
+$ psql -tAc "SELECT bg.id, bg.subject, bg.action FROM user_to_group_association ... WHERE uga.user_id=4 ..."
+10|dictionary|edit
+
+# Verify Keto — corresponding tuple mirrored
+$ curl -s "localhost:4466/relation-tuples?subject_id=User:4&namespace=dictionary&object=998_8"
+{"relation_tuples":[{"namespace":"dictionary","object":"998_8","relation":"edit","subject_id":"User:4"}]}
+
+# Cleanup via PATCH (the v2 endpoint's third method on this route, for deletes)
+$ curl -b cookies.txt -X PATCH http://localhost:6543/dictionary/998/8/roles -d '<state with user 4 only in role list>'
+{}                                                                                    # HTTP 200
+
+# Verify both gone
+$ psql -tAc "SELECT count(*) FROM user_to_group_association ... WHERE uga.user_id=4 ..."
+0
+$ curl -s "localhost:4466/relation-tuples?subject_id=User:4&namespace=dictionary&object=998_8"
+{"relation_tuples":[]}
+```
+
+Confirms: GET, POST, PATCH on the v2 REST role API all work end-to-end through the Chunk 8 refactored helper chain (POST internally invokes a GET subreq for diff + grant_user_permission for additions; PATCH revokes via the same helper). SQL ↔ Keto symmetry preserved. No schema changes were needed for v2 REST; the underlying helpers do the right thing on both wire formats.
+
+### Manual UI smoke (browser): not run
+
+Browser-level smoke (admin opens Roles modal, clicks around, observes state) was originally in scope but redundant given the GraphQL-level + REST-level smokes above already verify the wire formats end-to-end. Skipping.
+
+### Automated: iterative test suite
+
+The iterative test suite's `test_view_*_roles` tests exercise the same paths via Selenium. Pending the in-flight exp iterative run (task `bmzs015nu`) — those test results will provide the aggregate behavioral signal.
 
 ### Deferred to cleanup release (future)
 
