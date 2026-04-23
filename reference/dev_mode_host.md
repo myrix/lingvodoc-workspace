@@ -109,15 +109,46 @@ Auto-installed on first attach by `.devcontainer/50-lingvodoc-apertium.sh` (hash
 
 ## Test users — password reset
 
-To exercise authenticated flows, reset known users to a shared test password by running this against the `lingvodoc` DB (`psql -U postgres lingvodoc`):
+To exercise authenticated flows, reset known users to a shared test
+password that YOU generate per dev environment. The password and its
+bcrypt hash are local to your container — **do not commit either**.
 
-```sql
-update passhash
-set hash = '$2a$12$tNxWXqi4Puyc5RX77Vqtpu31h1riDWpTtqCjN1hZFtXalKGzPv3fa'
-where user_id = 5 or user_id = 1 or user_id = 141;
+### Generate a per-deployment password + hash
+
+From the backend venv (needs `passlib`, already a backend dep):
+
+```python
+import secrets
+from passlib.hash import bcrypt
+
+password = secrets.token_urlsafe(16)      # 22-char URL-safe random, ~128 bits of entropy
+print('password:', password)
+print('hash:    ', bcrypt.encrypt(password))
 ```
 
-After this, the password `G59TVXu2unvbtg` works for:
+Expected output shape:
+- `password`: a 22-character URL-safe base64 string (letters/digits + `-`/`_`).
+- `hash`: starts with `$2a$12$` and is ~60 characters total.
+
+Note: `bcrypt.encrypt()` is marked deprecated in current passlib (the
+canonical API is `bcrypt.hash()`), but **we intentionally use `encrypt()`
+here to match the exact call the backend makes for password hashing** —
+keeps the verification path symmetric and avoids any compatibility
+surprise if the two call sites ever diverge in future passlib versions.
+Both produce `$2a$12$…` hashes that the backend accepts.
+
+### Apply the hash to the test users
+
+Copy the generated `hash` output into this SQL, then run against the
+`lingvodoc` DB (`psql -U postgres lingvodoc`):
+
+```sql
+UPDATE passhash
+  SET hash = '<paste-bcrypt-hash-here>'
+  WHERE user_id IN (1, 5, 141);
+```
+
+After this, the password you generated works for:
 
 | Login | user_id | Role |
 |---|---|---|
@@ -125,7 +156,23 @@ After this, the password `G59TVXu2unvbtg` works for:
 | `julianor` | 5 | Standard user |
 | `test` | 141 | Standard user, **deactivated** |
 
-(Hashing is bcrypt; see backend source for the exact verification path.)
+### Retention
+
+Keep the generated password somewhere local and uncommitted — a
+password manager entry, or a note at `~/dev-notes.txt` (outside any
+repo). **Never** in a file under a git working tree, even gitignored
+— accidental `git add -A` can stage it.
+
+### Historical note
+
+Prior versions of this doc shipped a hard-coded shared dev password +
+hash. It was removed after a 2026-04-23 security audit (the old
+value is still in git history — the fix-at-HEAD approach was chosen
+over a history rewrite because the repo was never publicly pushed
+with the value AND rotation makes the historical value stale for
+any new dev environment set up from the updated docs). Keep to the
+per-deployment pattern above going forward; see
+`~/.claude/memory/feedback_commit_hygiene.md` for the general rule.
 
 ## Container-specific notes
 

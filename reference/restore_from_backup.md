@@ -140,7 +140,9 @@ A few permission checks confirm post-restore state is sane:
 curl -s "http://localhost:6543/dictionary/<known_cid>/<known_oid>/perspective/<persp_cid>/<persp_oid>/lexical_entries"
 # Should return 200 with entries (not 403).
 
-# Admin login (modis / G59TVXu2unvbtg on dev; production creds elsewhere):
+# Admin login (use your environment's dev admin credentials — see
+# reference/dev_mode_host.md "Test users — password reset" for the
+# per-deployment password-generation pattern; production uses real creds):
 curl -c /tmp/admin-cookies.txt -X POST http://localhost:6543/signin \
     -H "Content-Type: application/json" \
     -d '{"login":"<admin>","password":"<password>"}'

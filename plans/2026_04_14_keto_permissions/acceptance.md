@@ -331,14 +331,16 @@ lingvodoc/permissions.py:15:- Chunk 8b dead code: `CreateBasegroup` (delete) + `
 Exercised the refactored Chunk 8 grant-write helpers via real GraphQL mutation through main pserve (HTTP path, not isolated function call), simultaneously providing Chunk 9 + 9.3 behavioral signal:
 
 ```
-# Setup: reset known test password (post-reseed)
-$ psql -c "UPDATE passhash SET hash='\$2a\$12\$tNxWXqi4Puyc5RX77Vqtpu31h1riDWpTtqCjN1hZFtXalKGzPv3fa' WHERE user_id IN (1, 5, 141);"
+# Setup: reset known test password (post-reseed). Hash generated per
+# `reference/dev_mode_host.md` "Test users — password reset" pattern
+# (secrets.token_urlsafe(16) + bcrypt.encrypt(...)).
+$ psql -c "UPDATE passhash SET hash='<bcrypt-hash>' WHERE user_id IN (1, 5, 141);"
 UPDATE 3
 
-# Login as admin (modis / G59TVXu2unvbtg)
+# Login as admin (modis / <dev-password>)
 $ curl -c /tmp/cookies.txt -X POST localhost:6543/signin \
     -H "Content-Type: application/json" \
-    -d '{"login":"modis","password":"G59TVXu2unvbtg"}'
+    -d '{"login":"modis","password":"<dev-password>"}'
 {"client_id":11806}  # HTTP 200
 
 # Pre-state: user 4 has no roles on dictionary (998, 8) in either SQL or Keto.
