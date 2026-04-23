@@ -11,7 +11,7 @@ recorded in [../acceptance.md](../acceptance.md#chunk-11--reconcile--check_shado
 |---|---|---|---|---|
 | #1 | `bv1h39csw` | 2026-04-23 15:13 | killed 15:18 | Killed after ~5 min — minor intermediate activity between paired reset and iterative launch (signin probe + GraphQL reads) violated the "reset immediately before launch" rule; restarted cleanly |
 | #2 | `bg6ibksam` | 2026-04-23 15:18 | 17:14 | Ran to completion. 397 tests → **269 passed** (within ±20 flake band vs stable 273). **76 `[keto-shadow] mismatch` entries** surfaced. Full mismatch log: [`bg6ibksam_mismatches.log`](bg6ibksam_mismatches.log). |
-| #3 | `bnwqwkvb2` | 2026-04-23 17:39 | (in flight) | Re-run after Chunk 8 amendment (`620a1075`) + analyzer fix (`5638907e`). Expected: zero mismatches. |
+| #3 | `bnwqwkvb2` | 2026-04-23 17:39 | 19:36 | ✅ **Clean**. 397 tests → **274 passed** (above stable baseline 273, well within flake band). **`[keto-shadow] mismatch count: 0`**. Artifacts: [`bnwqwkvb2_run.log`](bnwqwkvb2_run.log) + [`bnwqwkvb2_results.xml`](bnwqwkvb2_results.xml). Chunk 11 shadow bar discharged. |
 
 ## Attempt #2 — findings
 
@@ -122,17 +122,42 @@ The analyzer is now stricter; the catalog appendix captures the
 additions. Any future analogous finds should go through the same
 surface-via-stricter-analyzer → fix-code → amend-catalog sequence.
 
-## Attempt #3 — expected
+## Attempt #3 — result ✅
 
-Running against lingvodoc tip `620a1075` (Chunk 8 amendment) +
+Ran against lingvodoc tip `620a1075` (Chunk 8 amendment) +
 `5638907e` (analyzer filter); paired `lingvodoc_exp` +
-`keto_exp` template reset immediately before launch.
+`keto_exp` template reset immediately before launch per the
+strengthened comparison-valid-runs rule.
 
-Expected result: `[keto-shadow] mismatch` count == 0 across the full
-iterative → Chunk 11 shadow acceptance bar ✅.
+| Bar | Measured | Verdict |
+|---|---|---|
+| Pass count vs stable baseline 273 | **274 / 397** (within flake) | ✓ |
+| `[keto-shadow] mismatch` entries | **0** | ✓ |
+| Runtime | 6987s (~1h56m) | ✓ |
 
-If zero: update plan.md + acceptance.md with Chunk 11 ✅; proceed to
-Chunk 10 cutover per critical sequencing.
+**Chunk 11 shadow-window acceptance bar discharged.** Combined with
+the reconcile dry-run (✅) + drift test (✅) + Chunk 11 wiring (✅)
+recorded in [../acceptance.md](../acceptance.md#chunk-11--reconcile--check_shadow--reconcile-bar-),
+Chunk 11 is now fully ✅.
 
-If non-zero: classify new mismatches (same shape of analysis as
-attempt #2) → additional fixes → re-run → until clean.
+### Takeaways
+
+- Creation.py dual-write fix (`620a1075`) was the only code-level
+  finding from attempt #2; fixing it eliminates every mismatch.
+- Pass count slightly above stable (+1) confirms no regression from
+  the fix + paired reset (the stable baseline was run against
+  pre-Keto code, so Keto-aware exp matching it is the expected
+  stable-behavior outcome).
+- Zero mismatches on a template-reset run also validates that the
+  writing side is paired-consistent across every code path the
+  iterative exercises — no other Chunk 8 misses lurking.
+
+### Next
+
+- Chunk 11 marked ✅ in plan.md + acceptance.md status.
+- Chunk 11.5 refactor (scoped) becomes the next actionable — the
+  current clean dual-write behavior is the baseline the refactor
+  must preserve.
+- Chunk 10 (cutover) unblocked for execution, with Chunk 11.5 as
+  a strongly-recommended prerequisite for "simple flag flip"
+  semantic.

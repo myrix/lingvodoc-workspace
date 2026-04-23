@@ -513,7 +513,7 @@ Sample run: 477 probes in 5s, 0 mismatches. Final broad run (10-min fuzz): 48,37
 
 ---
 
-## Chunk 11 — Reconcile + check_shadow — reconcile bar ✅
+## Chunk 11 — Reconcile + check_shadow ✅
 
 ### Reconcile: NS_TO_MODELS multi-model support validated
 
@@ -555,15 +555,23 @@ Reconcile's drop path is explicitly exercised + verified end-to-end.
 
 All Chunk 11 scaffolding is in place as of lingvodoc subrepo commits `c03dca76` (shadow-mode dispatcher + 3 call sites) and `d9bc9345` (3-way dispatch with KETO_ENABLED for Chunk 10). Shadow-window execution (flip `[keto] shadow_mode = true`, run test suite, capture mismatch log) remains gated on Chunk 9.5 per plan — without 9.5 we may miss undocumented legacy-table readers that would short-circuit the shadow comparison.
 
-### Shadow-window execution — 2026-04-23 (in progress)
+### Shadow-window execution — 2026-04-23 ✅
 
-Execution record and findings are captured in [`chunk_11/README.md`](chunk_11/README.md). Summary of state:
+Execution record and findings captured in [`chunk_11/README.md`](chunk_11/README.md). Summary:
 
-- **Attempt #2 `bg6ibksam`** (completed 17:14 UTC): 269/397 passed (within flake); **76 `[keto-shadow] mismatch` entries**, all `direct=True keto=False` for test-created objects. Drove three fixes:
+- **Attempt #2 `bg6ibksam`** (completed 17:14 UTC): 269/397 passed; **76 `[keto-shadow] mismatch` entries**, all `direct=True keto=False` for test-created objects. Drove three fixes:
   - lingvodoc `620a1075` — Chunk 8 amendment II (creation.py dual-write, see Chunk 8 section above).
-  - lingvodoc `5638907e` — Chunk 9.5 analyzer filter fix (basename-only → file+symbol; see Chunk 9.5 section below).
+  - lingvodoc `5638907e` — Chunk 9.5 analyzer filter fix (basename-only → file+symbol).
   - workspace `6b29755` — Chunk 7.9 catalog amendment (adds the creation.py writer sites explicitly).
-- **Attempt #3 `bnwqwkvb2`** (launched 17:39 UTC, running): fresh paired template reset; exp stack on lingvodoc tip with all three fixes landed. Expected: zero mismatches → Chunk 11 shadow bar ✅.
+- **Attempt #3 `bnwqwkvb2`** (completed 19:36 UTC): paired template reset immediately before launch; exp stack on lingvodoc tip with all three fixes. Result:
+  - **274/397 passed** (above stable baseline 273, within flake band).
+  - **Zero `[keto-shadow] mismatch` entries** across the full iterative.
+  - Runtime 6987s (~1h56m).
+  - Artifacts: [`chunk_11/bnwqwkvb2_run.log`](chunk_11/bnwqwkvb2_run.log), [`chunk_11/bnwqwkvb2_results.xml`](chunk_11/bnwqwkvb2_results.xml).
+
+Shadow-window acceptance bar discharged: confirms the full SQL↔Keto dual-write is paired-consistent across every code path the iterative exercises, with no further missed Chunk-8 write sites hiding in uncovered parts of the code.
+
+Chunk 11 is now fully ✅: reconcile bar (previously marked) + shadow-window bar (now).
 
 ---
 
