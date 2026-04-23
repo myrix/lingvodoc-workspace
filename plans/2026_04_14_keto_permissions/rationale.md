@@ -1385,8 +1385,10 @@ single Keto daemon (as before); the second daemon is dev-only.
 
 Before **any iterative or parity-sweep run whose results will be
 compared against a baseline**, paired template-reset both the
-stack's data DB AND the stack's Keto DB to their templates. This
-applies to:
+stack's data DB AND the stack's Keto DB to their templates
+**immediately before launching the run** — with no intermediate
+permission-mutating activity between the reset and the launch.
+This applies to:
 
 - Chunk 11 shadow-window iterative (must compare `check_keto` vs `check_direct` on canonical starting state).
 - Chunk 10 cutover iterative (pass-count delta vs stable baseline must reflect only code changes, not accumulated state drift).
@@ -1396,6 +1398,27 @@ applies to:
 Runs where this does NOT apply: exploratory sanity checks, Chunk 9.5-style
 instrumentation discovery, anything whose signal is "does this code path
 execute?" rather than "are the numbers comparable across runs?".
+
+### "Immediately before" means what
+
+The reset should be the **last DB-touching operation** before the
+iterative/sweep launch. Between reset and launch, acceptable:
+
+- Starting the Keto daemon (no writes — it just connects).
+- `alembic upgrade head` on the data DB (deterministic schema migration; no user data changes).
+- Starting pserve (no writes on startup).
+- Flipping ini flags and restarting pserve (config change, no DB writes).
+
+NOT acceptable between reset and launch:
+
+- Signin probes (creates Client rows).
+- GraphQL probes that mutate state (role grants, dictionary creation, etc.).
+- Read-only parity sweeps that happen to touch Client-creation during bootstrap (script-level paster bootstrap generally doesn't, but verify).
+- Any intermediate run of `keto_verify/*` scripts that write state — check the script's docstring before relying on it as "probably read-only".
+
+If intermediate activity happened inadvertently, re-reset. The cost
+is seconds; the cost of an ambiguous mismatch log entry is a
+multi-hour investigation that concludes "it was stale state".
 
 ### Why this matters retroactively
 
