@@ -615,3 +615,11 @@ The iterative test suite's `test_view_*_roles` tests exercise the same paths via
 - Remove `rolesIds` argument from 4 mutations
 - Remove `ROLE_CATALOG` + `ROLE_ID_TO_NAME` + `resolve_role_ids` from permissions.py
 - REST endpoints `view_dictionary_roles` / `edit_dictionary_roles` — not touched in transition (they already use `base.name` strings, different naming scheme). Address in cleanup if a unified convention is desired.
+
+### Reader-side migration: surfaced as Chunk 12 prereq (2026-04-23)
+
+Chunk 9.5 analyzer spot-check on the in-flight exp iterative confirms `resolve_roles` (gql_dictionary.py:746/753/757 — `for base in bases`, `for user in group.users`, `for org in group.organizations`) is an active legacy reader at runtime. Chunk 9.3's transition release added the dual-format emit on top of the existing legacy reads but did NOT migrate the reads themselves to Keto-backed enumerations. This is consistent with the "Approach A — dual-format transitional release" decision in rationale.md.
+
+**Implication**: Chunk 12's alembic drop of basegroup / "group" / user_to_group_association would crash `resolve_roles` (and the equivalent in `gql_dictionaryperspective.py:resolve_roles`). The reader-side migration must land BEFORE Chunk 12, not as part of post-cutover cleanup. The "cleanup release (future)" items above (the `roles_ids` removal etc.) ARE post-Chunk-12; the read-side migration ISN'T — it's a Chunk 12 prereq.
+
+Action item: add an explicit "Chunk 9.3.5 — resolve_roles reader-side Keto migration" sub-chunk between Chunk 11 execution and Chunk 12 alembic drop. Decision deferred to user — for now, captured here as a known gap so it isn't lost.
