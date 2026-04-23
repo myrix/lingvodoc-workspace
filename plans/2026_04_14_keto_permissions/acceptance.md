@@ -670,11 +670,15 @@ acl exports for_user variants: True
 permissions has grant_user_permission_dedup: True
 ```
 
-#### Behavioral validation: deferred
+#### Behavioral validation: post-Phase-4a iterative ✅
 
-Per-call answer parity belongs to the iterative test suite + Chunk 11 shadow window. Once exp iterative `bmzs015nu` finishes the current run (poison_log on, pre-9.3 source), restart exp pserve to pick up Phase 4a → re-run iterative → analyzer over the new pserve log. Two outcomes worth distinguishing:
+Post-Phase-4a exp iterative ran 2026-04-23 04:59 → 06:42 UTC against `1ffcd4ce` + `ae73502c` (analyzer auto-tag). Both deferred signals came back clean:
 
-- Iterative pass rate matches or exceeds the pre-Phase-4a stable run (273/397). Confirms no behavioral regressions from the migration.
-- 9.5 analyzer's NEW-callers list (post-Phase-4a) is empty OR contains only legitimate exclusions. Confirms structural completeness — no remaining unmigrated legacy readers.
+- **Iterative pass rate**: 266/397 (107 errors + 20 failures + 4 skip). Vs stable baseline 273 and pre-Phase-4a exp 271 — within ±20 selenium flake band, no test in the failure list points at a Phase 4a code path. ✓
+- **9.5 analyzer NEW-callers list**: 5 sites identical to pre-Phase-4a baseline — `cache/through/cache.py:195` + `gql_convert_dictionary.py:301` (both auto-tagged as autoflush noise) + `permissions.py:235/252/262` (the `_ensure_group_and_membership` helper's own SQL emissions; line numbers shifted from 251/268/278 by Phase 4a's helper extraction). Zero actionable findings. Total `[keto-9.5]` entries dropped 2215 → 1193 (-46%) — confirms the catalog-known reader sites that Phase 4a migrated are no longer hitting legacy SQL paths in nosetests. ✓
 
-Final ✅ for Chunk 9.3 lands when both signals come back clean (or any divergence is root-caused + amended).
+Artifacts captured at [`chunk_9_5/post-phase-4a/`](chunk_9_5/post-phase-4a/) (`results.xml`, `run.log`, `analyzer_output.txt`).
+
+**Chunk 9.3 ✅** as of post-Phase-4a re-run. Per-call answer parity (semantic drift between Keto and direct paths) still flows through Chunk 11 shadow window — that's a separate acceptance gate, not a Chunk 9.3 sub-bar.
+
+**Chunk 9.5 ✅** discharged simultaneously: instrumentation operating as designed; both pre- and post-Phase-4a runs surface zero actionable findings; auto-tag heuristic catches the autoflush-noise common case; per-run interpretation procedure documented for future iterations.

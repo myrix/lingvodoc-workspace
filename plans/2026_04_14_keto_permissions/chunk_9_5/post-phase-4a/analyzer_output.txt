@@ -1,0 +1,19 @@
+[analyzer] loaded 32 known file basenames from catalog
+[analyzer] processed 1193 [keto-9.5] entries → 55 unique caller sites
+
+[analyzer] 50 caller sites in EXPECTED files (catalog-known) — use --show-expected to list
+
+[analyzer] 5 caller sites in NEW files (NOT in 7.9 catalog):
+
+  /tmp/lingvodoc-exp/lingvodoc/cache/through/cache.py:195 in set()  hits=2  kinds=['sql']
+      [likely autoflush noise: source line is `DBSession.flush()`]
+      sample: DELETE FROM user_to_group_association WHERE user_to_group_association.user_id = %(user_id)s AND user_to_group_associatio...
+  /tmp/lingvodoc-exp/lingvodoc/schema/gql_convert_dictionary.py:301 in mutate()  hits=2  kinds=['sql']
+      [likely autoflush noise: source line is `transaction.manager.commit()`]
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  /tmp/lingvodoc-exp/lingvodoc/permissions.py:235 in _ensure_group_and_membership()  hits=4  kinds=['sql']
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  /tmp/lingvodoc-exp/lingvodoc/permissions.py:252 in _ensure_group_and_membership()  hits=1  kinds=['sql']
+      sample: INSERT INTO user_to_group_association (user_id, group_id) VALUES (%(user_id)s, %(group_id)s)
+  /tmp/lingvodoc-exp/lingvodoc/permissions.py:262 in _ensure_group_and_membership()  hits=77  kinds=['sql']
+      sample: SELECT "user".additional_metadata AS user_additional_metadata, "user".created_at AS user_created_at, "user".id AS user_i...
