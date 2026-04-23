@@ -1793,8 +1793,9 @@ After Chunk 11.5's dispatch refactor, the "delete SQL paths" surgery is surgical
    - `list_permissions_on_object_direct`, `list_permissions_of_user_direct` — same.
    - `grant_shadow`, `revoke_shadow`, `grant_bulk_shadow`, `add_user_to_organization_shadow`, `remove_user_from_organization_shadow`, `list_*_shadow` — shadow variants depend on `_direct`; no longer meaningful.
    - `_ensure_group_and_membership` (if still present as helper), `_keto_tuples_for_bulk_entries`, etc. — any function referring to `Group` / `BaseGroup` / `user_to_group_association`.
-   - The `PERSPECTIVE_DEFAULTS` / `DICTIONARY_DEFAULTS` constants stay (Keto-agnostic).
+   - The `PERSPECTIVE_DEFAULTS` / `DICTIONARY_DEFAULTS` / `LANGUAGE_DEFAULTS` / `TRANSLATION_ATOM_DEFAULTS` / `TRANSLATION_GIST_DEFAULTS` / `ORGANIZATION_DEFAULTS` / `NEW_USER_WILDCARDS` / `BASEGROUP_NAMES` constants stay (all Keto-agnostic after the refactor).
    - `grant_default_permissions` body: remove the BaseGroup lookup; call `grant_keto` directly with (namespace, action, subject_id, user) shape. Signature unchanged for callers.
+   - `move_users_between_subjects` body: same — remove BaseGroup lookup; call `grant_keto`/`revoke_keto` directly per (namespace, action).
    - `grant_dispatch` / `revoke_dispatch` / etc. simplify to just `return *_keto(...)`, OR are deleted and the alias helpers call `grant_keto` directly.
    - `grant_user_permission_wildcard` — rewrite to call `grant_keto(..., subject_override=True)` directly (no more BaseGroup lookup; pass namespace + action).
 
@@ -1811,11 +1812,83 @@ After Chunk 11.5's dispatch refactor, the "delete SQL paths" surgery is surgical
    grep -rn "from lingvodoc.models import.*\(BaseGroup\|Group\|user_to_group_association\|organization_to_group_association\)" lingvodoc/ --include='*.py'
    ```
 
-   For each file: delete the dead import (if the symbol isn't used elsewhere in that file) OR remove specific uses. Most files use these only in legacy code paths that Phase 4a / Chunk 11.5 already migrated away from — the imports are dead.
+   For each file: delete the dead import (if the symbol isn't used elsewhere in that file) OR remove specific uses.
 
-4. **`lingvodoc/utils/creation.py`** — the thin wrapper `add_user_to_group(user, group)` references `group.parent` (BaseGroup) and `group.subject_{client,object}_id` — both inapplicable post-Chunk-12. Delete `add_user_to_group` entirely; callers were migrated to `grant_default_permissions` or direct `grant_dispatch` in Chunk 11.5.
+4. **`lingvodoc/utils/creation.py`** — the thin wrapper `add_user_to_group(user, group)` references `group.parent` (BaseGroup) and `group.subject_{client,object}_id` — both inapplicable post-Chunk-12. Delete `add_user_to_group` entirely; remaining callers (those NOT migrated in Chunk 11.5 — see §3.1 below) need individual refactor first.
 
-5. **`lingvodoc/scripts/initializedb.py`** — remove the legacy basegroup-seeding block (per `initializedb.py disposition` rationale). Only the Keto-seed blocks remain. `130a059d` landed the Keto-seeding; this chunk removes the SQL-seeding complement.
+5. **`lingvodoc/scripts/initializedb.py`** — remove the legacy basegroup-seeding block (per `initializedb.py disposition` rationale). Only the Keto-seed blocks remain. `130a059d` landed the Keto-seeding; this chunk removes the SQL-seeding complement. Specific blocks to remove (by line number as of 2026-04-23):
+   - `initializedb.py:481-484`: 3 `filter_by(name="Can create ...").first()` lookups for new-user wildcards.
+   - `initializedb.py:429`: `Group(base_group_id=base_group.id, subject_override=True)` admin wildcard seeding.
+   - `initializedb.py:539, 555, 571`: 3 `for base in BaseGroup.filter_by(*_default=True):` + `Group(parent=base, ...)` seeding loops for initial dictionary + perspectives.
+
+#### Chunk 11.5 out-of-scope sites that Chunk 12 MUST address before alembic drop
+
+Chunk 11.5 refactored all "default-permissions-on-create" + creation-pattern sites to route through `grant_default_permissions` / `grant_dispatch` / `list_*_dispatch` — no more `filter_by(*_default=True)`, `filter_by(name="Can ...")`, or `Group(parent=base, ...)` constructs outside initializedb.py. **But some structurally-different patterns remain** — they currently dual-write correctly via the aliased `add_user_to_group` → `grant_user_permission` → `grant_dispatch` chain, but they **break at Chunk 12 alembic drop** when `BaseGroup` / `Group` / `user_to_group_association` tables disappear. Chunk 12 must refactor them as part of the code-side cleanup step.
+
+##### §3.1 Role-iteration via `DBSession.query(Group).filter_by(id=role_id)` pattern
+
+The `grant.additional_metadata['roles']` JSON column stores `Group.id` UUIDs. Accepting-a-user-request flows iterate those roles and add the user to each corresponding Group. Post-Chunk-12 there is no Group table — the stored Group.id UUIDs become meaningless. **Requires data migration of `grant.additional_metadata['roles']` storage** from `[Group.id, ...]` format to `[(namespace, action, subject_id), ...]` or equivalent triples.
+
+Sites:
+- `views/v2/userrequests.py:152` — `grant_permission` request accept: iterates `grant.additional_metadata['roles']` → `DBSession.query(Group).filter_by(id=role).one()` → `add_user_to_group(user, group)`
+- `views/v2/userrequests.py:229, 234` — `participate_dict` / `add_dict_to_grant` variants: same pattern
+- `views/v2/userrequests.py:411, 416` — `participate_org` variants: same pattern
+- `views/v2/userrequests.py:181, 192, 200, 208` — `state_group` / `approve_group` lookups via `DBSession.query(Group).join(BaseGroup).filter(...)` — related, but query by (subject, action, subject_object_id, subject_client_id) — migrate to Keto lookup via `keto_client.check()` / `list_permissions_on_object_dispatch()`
+- `schema/gql_userrequest.py:183, 251` — same role-iteration pattern at the GraphQL layer
+
+##### §3.2 Role-management add/delete by role-name in REST dictionary endpoint
+
+Looks up BaseGroup by human-readable role name (e.g. "Can edit dictionary options") to resolve to (subject, action) for the grant/revoke. Needs a **reverse `BASEGROUP_NAMES` lookup** (name → (subject, action)) and then grant/revoke via dispatch.
+
+Sites:
+- `views/v2/dictionary.py:872, 913, 980, 1026` — 4 sites in `edit_dictionary_roles` + `edit_perspective_roles` POST handlers
+
+##### §3.3 Request-driven Group construction by caller-supplied `req['id']`
+
+`views/v2/views.py:985-994` — endpoint accepts `{'id': <group_uuid>, 'base_group_id': N, 'subject_client_id': X, 'subject_object_id': Y, 'users': [uid, ...]}` and constructs `Group(id=req['id'], ...)` if not already present. Post-Chunk-12 there's no Group table to insert into. The endpoint's external contract needs a different shape — probably `(namespace, action, subject_id, users)` — and the body replaced with per-user `grant_dispatch` calls. **API shape change**; may need FE coordination.
+
+##### §3.4 Group enumeration in sync endpoints
+
+`views/v2/sync.py` has four sites that enumerate all Groups (`DBSession.query(Group).all()` / `DBSession.query(Group).filter_by(id=entry).first()`) — part of the desktop-sync export/import flows. Post-Chunk-12 these fail. **The sync export format** (which includes Group identifiers) needs redesign to use Keto tuples or an equivalent post-Chunk-12 identity. May be non-trivial depending on what the desktop client expects.
+
+Sites:
+- `views/v2/sync.py:107` — group enumeration in export
+- `views/v2/sync.py:375` — same
+- `views/v2/sync.py:492` — group enumeration in import-apply
+- `views/v2/sync.py:504` — Group lookup by id in sync reconciliation
+
+##### §3.5 Admin wildcard grant via AddUserToBasegroup GraphQL mutation
+
+`schema/gql_basegroup.py:121` — `AddUserToBasegroup.mutate` looks up `BaseGroup` by name (via the `basegroup_name` kwarg). Straightforward refactor: use `BASEGROUP_NAMES` reverse lookup to get (subject, action), then `grant_keto(user, subject, action, subject_override=True)` directly. Small surface change, no API impact (the mutation still takes `basegroup_name` as input; just the lookup mechanism changes).
+
+##### §3.6 Merge.py minor basegroup lookups
+
+Three sites that query BaseGroup by (subject, action) for specific role operations:
+- `views/v2/merge.py:148` — `(subject='merge', action='create')` lookup for merge permission gate
+- `views/v2/merge.py:427, 430` — `(subject='approve_entities', action='create' / 'delete')` lookups for bulk-approve-entities flow
+
+Straightforward: replace `BaseGroup.filter_by(...)` with just passing `(subject, action)` pair to dispatch helpers directly (once they're Keto-only).
+
+##### §3.7 Edit-role helper in utils/creation.py
+
+`utils/creation.py:edit_role` (around line 930-990) — generic helper that takes a basegroup_id and iterates to grant/revoke. Queries BaseGroup by id. Post-Chunk-12 needs rework or replacement. Chunk 11.5-refactored `schema/query.py:add_roles_bulk` already uses a list of basegroup_ids derived from DICTIONARY_DEFAULTS/PERSPECTIVE_DEFAULTS + ROLE_CATALOG — the IDs are keto-agnostic (just numeric role identifiers), but `edit_role` still does a DB lookup internally that breaks.
+
+Site:
+- `utils/creation.py:965-985` (approximate) — `edit_role` body with `DBSession.query(BaseGroup).filter_by(id=...)` / similar.
+
+##### §3.8 Aggregate Chunk 12 code-cleanup estimate
+
+Roughly:
+- §3.1 role-iteration data migration: ~2 hours (data-migration code + callsite refactor across 10+ sites) — biggest single piece of work
+- §3.2 role-mgmt reverse lookup: ~30 min (4 sites + reverse dict)
+- §3.3 sync API shape: depends on FE coordination; ~1-4 hours
+- §3.4 views.py req-driven create: ~30 min (if FE can be coordinated; may be dead code)
+- §3.5 AddUserToBasegroup: ~15 min
+- §3.6 merge minor lookups: ~15 min
+- §3.7 edit_role helper: ~1 hour
+- Plus: models.py class deletions, import cleanup grep pass, initializedb.py seed removal, alembic drop validation
+
+Total estimate for Chunk 12 code-side: **~6-10 hours of careful work + test cycle**. Majority is §3.1 (data migration for `grant.additional_metadata['roles']`).
 
 #### Alembic drop
 
