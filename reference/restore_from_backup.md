@@ -125,15 +125,6 @@ counts. On a clean restore (no recent activity around the backup
 window), `dropped` should be near zero. Performance bar: <30 min for
 ~440k tuples; the validated dry-run result is ~5 min on the dev DB.
 
-**Optional count parity sanity-check** after reconciliation, before
-Step 6: run the comparison described in
-[keto_sql_count_parity.md](keto_sql_count_parity.md) — Keto tuple
-count should equal `user_to_group_association` +
-`user_to_organization_association`. A mismatch at this stage points
-at a reconcile over-drop (walked too many as orphans) or a backup-pair
-inconsistency (the two dumps weren't close enough in time); either
-warrants investigation before the application is exposed.
-
 ### Step 6 — Start the application
 
 ```bash

@@ -1345,6 +1345,77 @@ Implication: we do NOT need a separate "post-Keto test-pass baseline" captured e
 
 Where to run it: the main dev stack (with Keto) is the right target, once template-DB isolation for the stable stack is in place so that Chunk 11's permission-mutation load doesn't cross-contaminate any concurrent iterative work.
 
+### Step 0 — Pre-flight `_for_user`-overload parity sweep
+
+Before the shadow-window iterative, run a fast synthetic-inputs parity
+sweep targeting the user-form overloads added in Phase 4a
+(`acl.check_{dispatch,direct,keto,shadow}_for_user`). Same shape as
+Chunk 7.5's A/B/C/D/E/F/G/H pre-rollout parity procedures, but:
+
+- Targets the **`_for_user` overload path specifically** — Chunk 7.5 ran
+  before these functions existed.
+- Uses **`acl.check_shadow_for_user()` as the compare harness** — it
+  internally calls both `check_direct_for_user()` and
+  `check_keto_for_user()` and logs any mismatch. Perfect fit.
+- Runs against the fresh template-reset `lingvodoc_exp` +
+  `keto_exp` pair (template-paired-consistent by construction; any
+  mismatch is a code bug, not a state bug).
+
+#### Procedure
+
+~10k iterations, each:
+
+1. Pick a random `User` row from `lingvodoc_exp`.
+2. Pick a random `(namespace, action)` pair from the 34 valid
+   combinations (breakdown in `chunk_7_9/catalog.md`).
+3. Pick a `subject_id`:
+   - 50% — random existing object in that namespace (from the
+     namespace's corresponding DB table, by `(client_id, object_id)`
+     or `id`).
+   - 25% — random nonexistent id (sampled from a high-offset range
+     that's known to not exist; exercises "no permission" path).
+   - 25% — wildcard (`subject_id = None`; exercises wildcard-OR
+     logic on `_for_user` path specifically).
+4. Call `acl.check_shadow_for_user(user, action, namespace, subject_id)`.
+   Internal comparison logs `[keto-shadow] mismatch` on drift.
+5. Record: ran, mismatched, raised (exceptions count separately).
+
+Expected: **0 mismatches** / **0 raised** / **10k ran**. Any mismatch or
+exception gets root-caused before flipping `shadow_mode = true` for the
+iterative.
+
+#### Why this is worth doing as its own step
+
+The shadow-window iterative is slow (~2.5h) and its mismatch log is
+harder to interpret when there's a Phase-4a-specific bug hiding in
+the overload path — test fixtures don't broadly exercise
+script-context callers (which is where the `_for_user` overloads are
+primarily used in Phase 4a). A 10k-sample synthetic sweep runs in
+seconds, covers the overload code path evenly, and catches any
+`_for_user` bug BEFORE the iterative commits to the slow path.
+
+Runs once per major refactor touching the `_for_user` family (so
+future analogous work — post-Chunk-10 cutover, alembic-drop-related
+fallout — re-uses this procedure rather than rediscovering the need).
+
+#### Files added by this step
+
+- `lingvodoc/lingvodoc/scripts/keto_verify/check_for_user_parity.py` —
+  the sweep script. Follows the shape of existing
+  `lingvodoc/scripts/keto_verify/*.py` procedures (bootstrap Pyramid
+  via `paster`, use DBSession + `acl` + `keto_client`, CLI flags for
+  `--n-iterations` and `--seed`).
+
+#### Acceptance for Step 0
+
+- Sweep runs against post-template-reset exp stack. Report:
+  `ran=10000 mismatched=0 raised=0` (or explicit root-cause for any nonzero).
+- If mismatches surface: log the (user, namespace, action, subject_id)
+  tuple + direct/keto answers for each; diagnose; fix the `_for_user`
+  overload; re-run until clean.
+- On clean result: flip `shadow_mode = true` and proceed to the
+  shadow-window iterative.
+
 ### Shadow mode — what + why
 
 Run `check_direct()` and `check_keto()` in parallel on every permission check; log mismatches without affecting behaviour (the production answer remains `check_keto()`'s post-cutover, but `check_direct()` runs alongside as a verifier). Catches:
@@ -1412,6 +1483,7 @@ For each namespace in [`namespaces.ts`]:
 
 ### Acceptance
 
+- **Step 0 pre-flight parity**: `check_for_user_parity.py` sweep against the post-template-reset exp stack reports `ran=N mismatched=0 raised=0` (N≥10,000). Any nonzero counts are root-caused + fixed before the iterative.
 - **Shadow mode passive correctness**: with shadow_mode on and Chunks 6/7/8/9 live, exercising a representative sample of permission flows (login, dictionary view, grant, revoke, org join) produces ZERO unexplained `[keto-shadow] mismatch` log lines. Any mismatches are root-caused before Chunk 10 cutover.
 - **Reconciliation correctness on synthetic case**: insert a Keto tuple for a non-existent object_id (e.g., via `keto relation-tuple create`), run reconcile, observe the tuple gets dropped and counted in the dropped-per-namespace summary. Insert a tuple for an existing object_id, observe it's preserved.
 - **Reconciliation idempotency**: running reconcile twice in a row → second run reports 0 dropped per namespace.
