@@ -1024,7 +1024,7 @@ Chunk 9.3 (enumeration reads)        : depends on 5, 7.9 catalog + D1 API survey
 Chunk 9.5 (runtime poisoning)        : depends on 8, 9, 9.3
 Chunk 10 (cutover)                   : depends on 7.5 passing + 9.5 clean
 Chunk 11 (shadow + reconciliation)   : depends on 7, 8, 9 (infra built); shadow window runs between 10 and 12
-Chunk 12 (alembic drop + init-db)    : depends on 11 clean + "no-legacy-access" criterion (7.9 catalog + 9.5 clean)
+Chunk 12 (alembic drop + init-db)    : depends on 9.3 reader-migration complete + 11 clean + "no-legacy-access" criterion (7.9 catalog + 9.5 clean)
 ```
 
 ### Parallelism implications
@@ -1036,7 +1036,7 @@ Chunk 12 (alembic drop + init-db)    : depends on 11 clean + "no-legacy-access" 
 ### Execution ordering implications
 
 - **Cutover (Chunk 10) depends on both** 7.5 passing AND 9.5 clean. Neither alone is sufficient: 7.5 verifies Keto data parity; 9.5 verifies no remaining legacy reads in code.
-- **Chunk 12 depends on 11's shadow being clean** (real-traffic verification) AND on the "no-legacy-access" criterion (7.9 + 9.5 together). If any post-cutover code path still reads legacy, dropping the tables breaks it.
+- **Chunk 12 depends on 9.3 reader-migration AND 11's shadow being clean** (real-traffic verification) AND on the "no-legacy-access" criterion (7.9 + 9.5 together). The 9.3 reader-migration prereq is load-bearing: any unmigrated `for user in group.users` / `for group in user.groups` site would crash post-Chunk-12 when the legacy tables drop. (Originally framed as "deferred to cleanup release (future)" in earlier acceptance.md notes; that framing is wrong for the read-side migration — it's a Chunk-12 prereq, not a post-cutover follow-up.)
 
 
 ## Chunk 9.3 — basegroup_id wire format: Approach A (adjusted) vs Approach B

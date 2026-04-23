@@ -572,7 +572,7 @@ Where `encode_object(subject_id)`:
 - Tuple `(cid, oid)` → `f"{cid}_{oid}"`
 - Int `oid` → `str(oid)`
 
-`encode_object` lives in `keto_client.py` (sibling of `check_keto`'s call) so other call sites — including `migrate_to_keto.py` — share it.
+`encode_object` lives in `keto_client.py` (sibling of `check_keto`'s call). Note: `migrate_to_keto.py` carries its own local 3-arg variant (`encode_object(cid, oid, override)`) that takes raw SQL fields and dispatches to the same encoded form — kept local because the migration script reads pre-merged columns straight off the `Group` row, while `keto_client.encode_object(subject_id)` takes the already-merged shape used at check sites.
 
 ### Difference from `check_direct()`: no by-organization fallback
 
@@ -741,11 +741,7 @@ Output: `chunk_7_9/catalog.md` Phase 7.9b section with DB-dependency listing + r
 
 ### Phase 7.9c — merge
 
-Union 7.9a (Python grep catalog) + 7.9b (DB-layer findings) into `chunk_7_9/catalog.md`. If 7.9b surfaces references not in 7.9a's catalog, fold them into the per-category tables. If zero new findings, amend the catalog's "Limitations" section noting 7.9b validated no additional sites exist at the DB layer.
-
-### Phase 7.9c — merge (structure reference)
-
-Union the 7.9a and 7.9b outputs into `chunk_7_9/catalog.md` under the plan dir. The existing catalog.md v3 already has the structure; 7.9b findings get appended as a dedicated section.
+Union 7.9a (Python grep catalog) + 7.9b (DB-layer findings) into `chunk_7_9/catalog.md`. If 7.9b surfaces references not in 7.9a's catalog, fold them into the per-category tables. If zero new findings, amend the catalog's "Limitations" section noting 7.9b validated no additional sites exist at the DB layer. The existing `chunk_7_9/catalog.md` v3 already has the structure; 7.9b findings get appended as a dedicated section.
 
 ### Script exclusion filter
 
@@ -993,6 +989,8 @@ Full reasoning (alternatives: queued before-commit hook, transactional outbox, c
 - `lingvodoc/lingvodoc/permissions.py` — 5 helper bodies gain Keto calls (no new functions).
 - `lingvodoc/lingvodoc/keto_client.py` — possibly: add a `keto_tuples_for(entries)` convenience builder for the bulk case. Defer to execution time whether it's worth a helper vs. inline list comprehension.
 
+> **Forward-pointer**: `keto_client.py` later gains the read-side enumeration helpers (`list_permissions_on_object`, `list_permissions_of_user`, `copy_all_relations`) as part of Chunk 9.3 Step 2 (commit `0bd2fdc4`). Those are the read-path counterparts to Chunk 9's write-through helpers, and live in the same module by design.
+
 ### What this chunk does NOT do
 
 - No changes to `check_direct()` call sites (Chunk 10).
@@ -1225,6 +1223,8 @@ Small atomic change — the prep was the hard part. Once Chunks 6, 7, 8, 9 are a
 
 ### Changes
 
+> **Execution note (post-Chunk-9/11 wiring landed)**: the dispatcher (`acl.check_dispatch`) and `KETO_ENABLED` ini flag landed in commits `c03dca76` + `d9bc9345`. The 3 call sites already route through `check_dispatch`, NOT `check_direct` directly. Cutover is now a flag flip — `[keto] enabled = true` in the deployed ini + restart pserve. No source changes required at execution time. The "3-line rename" framing below describes the original pre-dispatcher design; the rollback section's dispatcher description is the actually-landed shape.
+
 Three lines flip from `check_direct` to `check_keto` (no other code changes):
 
 - `lingvodoc/lingvodoc/schema/query.py:9369` — inside `Context.acl_check_if()` cache wrapper (covers all 46 indirect GraphQL callers).
@@ -1397,6 +1397,8 @@ For each namespace in [`namespaces.ts`]:
 
 ### Files modified by this chunk
 
+> **Execution note (wiring landed)**: `check_shadow` + the 3-way `check_dispatch` shipped in commits `c03dca76` (shadow wrapper + 3 call sites routed via dispatcher) and `d9bc9345` (KETO_ENABLED added; dispatcher precedence: KETO_ENABLED → check_keto, SHADOW_MODE → check_shadow, default → check_direct). Shadow-window execution is now: flip `[keto] shadow_mode = true` + restart pserve + run iterative + capture mismatch log. No source changes at execution time. The list below describes the originally-planned shape; treat it as design intent rather than residual work.
+
 - `lingvodoc/lingvodoc/acl.py` — add `check_shadow()` wrapper next to `check_direct` and `check_keto`.
 - `lingvodoc/lingvodoc/keto_client.py` — add `iter_relationships(namespace, page_size=1000)` paginator if not already present (the existing `_rel_api_read` may already cover this; verify at execution time).
 - `lingvodoc/development.ini` — add `[keto] shadow_mode = true` for the shadow window.
@@ -1465,7 +1467,7 @@ Documented in `reference/restore_from_backup.md` (new doc). Step sequence:
 
 ### Files modified by this chunk
 
-- `lingvodoc/lingvodoc/scripts/initializedb.py` — per option (d), decouple schema setup from permission seeding. Before this chunk: initializedb seeds admin user + admin's legacy basegroups. After: initializedb does schema setup only; permission seeding lives in a separate step (admin's Keto relations). Pre-Chunk-12 both legacy and Keto seeding coexist; Chunk 12 removes the legacy block. See [rationale.md §"initializedb.py disposition"](rationale.md) for options a/b/c/d analysis and why (d) was selected.
+- `lingvodoc/lingvodoc/scripts/initializedb.py` — per option (d), decouple schema setup from permission seeding. **Pre-Chunk-12 landed (commit `130a059d`)**: Keto-seeding blocks added (admin tuples + test-user tuples; try/except wrapped, non-fatal during transition). Both legacy and Keto seeding now coexist. **Chunk 12 work**: remove the legacy basegroup-seeding block, leaving Keto-only seeding. See [rationale.md §"initializedb.py disposition"](rationale.md) for options a/b/c/d analysis and why (d) was selected.
 - **Alembic migration**: a new migration under `lingvodoc/alembic/versions/` that `DROP TABLE basegroup CASCADE`, same for `group`, `user_to_group_association`, `organization_to_group_association`. Must be verified on BOTH the at-HEAD upgrade path (drops current tables) AND on a from-empty rebuild (the full migration chain from scratch goes create-evolve-drop without error). Latter matters for CI fresh-DB provisioning and DR restores from old dumps.
 - No other in-repo changes for the backup cron — server-side production cron script gets the one-line addition. (If the production cron eventually moves into the repo, that's a separate refactor.)
 
