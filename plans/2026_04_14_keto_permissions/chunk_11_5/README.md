@@ -11,10 +11,10 @@
 | Chunk 11.5.1 fix (acl) | exp `0bd88286` / workspace `a37180f6` | ⚠️ partial — dispatch routes correctly but Keto writes hit wrong daemon |
 | Chunk 11.5.1 fix (keto_client URLs) | exp `c105e8b0` / workspace `25891347` | ✅ subprocess writes land in keto_exp |
 | Chunk 11.5.1 single-test verify | post-extended-fix run, new dict (11958, 1) has 8 DICTIONARY_DEFAULTS Keto tuples | ✅ |
-| Chunk 11.5.1 second single-test (corpus) | (in progress) | TBD |
-| Chunk 11.5.1 iterative re-run | (in progress) | TBD |
+| **Chunk 11.5.1 iterative re-run** | task `bzr8iowqa` (2026-04-24 01:43–03:33 UTC, 6595s); paired template reset verified pre-launch | ✅ **273 passed (exact stable baseline)**, 0 `[keto-shadow]`, 0 `[keto-list-shadow]`, 0 `[keto-write]` |
+| Post-iterative sweep | H 15/15, E 9/9, G 12/12, I 10000/10000, **D 0 divergences** | ✅ — canonical Chunk 11.5 + 11.5.1 ✅ bar discharged |
 
-Once D reports 0 divergences on the post-fix iterative, Chunk 11.5 + 11.5.1 are both ✅.
+**Both Chunk 11.5 and 11.5.1 ✅ as of 2026-04-24 03:35 UTC.** D reported 0 divergences on the fully-fixed iterative; canonical bar discharged.
 
 ## The Chunk 11.5 acceptance run (b4mwfnro6)
 
