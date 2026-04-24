@@ -1790,26 +1790,63 @@ This makes the Chunk 7.5 procedure set (and Chunk 9.7 Procedure I)
 
 The procedures don't need to change; only how often + when we run them.
 
-### Open item
+### Open item — resolved 2026-04-24 (subprocess-spawn ACL inheritance)
 
-The post-Chunk-11 drift pattern (17 dictionaries with SQL grants but
-no Keto tuples) was not fully traced to a specific code path. Candidate
-sites:
-- `views/v2/dictionary.py:145-150` — REST dictionary create, uses a
-  `Group(parent=base) + add_user_to_group + DBSession.add + flush`
-  pattern that may have subtle ordering issues with the dual-write
-  helper's lookup-or-create semantics.
-- Some `gql_sync.py` / `gql_convert_dictionary.py` path that handles
-  dictionary import/conversion and may populate Group rows via a
-  different mechanism.
+Initial candidates suspected (REST dict create at
+`views/v2/dictionary.py:145-150`, or some `gql_sync.py` /
+`gql_convert_dictionary.py` path) were **incorrect**. The Chunk 11.5
+shadow re-run (task `b4mwfnro6`) completed with 0 `[keto-shadow]`
+mismatches, and post-iterative Procedure D surfaced a REDUCED drift
+pattern (17 dicts → 4 dicts on `user_id=5`) that traced to a
+different root cause entirely.
 
-Tracked as a follow-up "Chunk 8 amendment III" candidate. If Chunk
-11.5 shadow re-run's post-iterative D shows the same divergence
-pattern, we investigate. If it doesn't (plausible — the Chunk 11.5
-creation.py refactor routes dictionary/perspective creates through
-`grant_default_permissions` which uses `grant_dispatch(dedup=True)`,
-same behavior-preserving chain), the drift came from a code path
-Chunk 11.5 also touched and inadvertently fixed.
+**Root cause**: `lingvodoc/__init__.py:867` calls
+`multiprocess.set_start_method("spawn")`.
+`lingvodoc/queue/mock/celery.py:32` uses `multiprocess.Process(target=func,
+...)` to run "celery tasks" in spawned subprocesses during development.
+Spawn mode creates a fresh Python interpreter per subprocess;
+module-level globals in `lingvodoc.acl` (`SHADOW_MODE`, `KETO_ENABLED`)
+re-initialize to `False` since `acl.configure(**)` runs only in the
+pserve wsgi `main()` factory, never in the subprocess. Inside the
+subprocess, `grant_dispatch` reads these defaults and routes to
+`grant_direct` — SQL only, no Keto mirror.
+
+**Evidence chain** (from b4mwfnro6 investigation):
+1. Procedure D: 4 SQL-only dicts on `user_id=5` (julianor) —
+   `(11843, 2)`, `(11847, 1)`, `(11848, 1)`, `(11850, 1)`
+2. `grep "'subject_client_id': 11843"` in pserve log: 0 hits. ZERO
+   `INSERT INTO "group"` statements in pserve's 2.3 GB SQL echo for
+   any of the 4 client IDs — writes happened OUTSIDE pserve's
+   SQLAlchemy session.
+3. Process tree: defunct Python child of pserve (`1431171 [python]
+   <defunct>`) — confirms subprocess activity.
+4. Test cross-reference by offset-to-time: first dict `(11843, 2)`
+   was created exactly while `test_import_starling_dict_02.test_import_starling_dict`
+   was running (offset 3520s of 6719s iterative, test at 3514–3554s).
+   Last dict `(11850, 1)` coincides with
+   `test_localization.test_create_corpus_loc`. Both paths go through
+   subprocess-spawned converter tasks (Starling CSV import +
+   corpus conversion).
+5. Sibling dict `(11842, 4)` — created by same user:5 in the same
+   iterative, but via a NON-subprocess path — HAS full Keto mirror.
+   Confirms difference is the code path that produced the grants,
+   not a bug in Keto / Postgres / dispatch itself.
+
+**Why shadow mismatches were zero despite drift**: shadow mode logs
+`[keto-shadow] mismatch` when a CHECK (read) disagrees between
+`check_direct` and `check_keto`. In the subprocess bug: SQL has
+grant, Keto doesn't; `check_direct` returns True, `check_keto` returns
+False, so the pair disagrees — BUT the check only fires when code
+actually calls `acl.check_dispatch` on that object. The 4 dicts were
+created + moved on; no subsequent check path exercised them during
+the iterative, so shadow never compared. The 20 `[keto-list-shadow]`
+mismatches DID capture this at list-aggregate granularity (user:5
+full permission set comparison) — a different shadow code path.
+
+The Chunk 11.5 callsite-refactor scope is **confirmed complete** for
+in-process paths. The subprocess gap is an adjacent architectural
+issue, addressed by the Chunk 11.5.1 fix (see the dedicated rationale
+section below).
 
 ### Also updates the "Template reset before comparison-valid runs"
 section (above) with:
@@ -1821,3 +1858,188 @@ section (above) with:
 
 See reference/parallel_stack_isolation.md "Per-stack reset workflow"
 section for the full procedure + troubleshooting.
+
+
+## Chunk 11.5.1 — subprocess-spawn ACL config propagation (2026-04-24)
+
+### The gap
+
+`lingvodoc.acl` keeps two config flags as module-level globals:
+`KETO_ENABLED` and `SHADOW_MODE`. Both are assigned by `acl.configure()`,
+called once from `lingvodoc/__init__.py:main()` when reading the
+`[keto]` section of the .ini. That's sufficient for the pserve
+process and any code path that runs in it.
+
+Background work executes via `@app.task` decorated functions. In
+production, celery is a real broker with long-lived pre-spawned
+workers — they get initialized the same way pserve does, and
+historically carry module-level config through their own startup
+sequence. In development, `lingvodoc/queue/mock/celery.py` substitutes
+a minimal in-repo mock:
+
+```python
+class MockTask:
+    def delay(self, *args, **kwargs):
+        p = Process(target=func, args=args, kwargs=kwargs)
+        p.start()
+        return True
+```
+
+That `Process` comes from `multiprocess` (third-party fork of
+`multiprocessing`) with `start_method="spawn"` (set in
+`lingvodoc/__init__.py:867`). Spawn means a brand-new Python
+interpreter — `lingvodoc.acl` re-imports fresh with
+`SHADOW_MODE=False, KETO_ENABLED=False`, and `configure()` is never
+called. Grants written from the subprocess go through
+`grant_dispatch` → `grant_direct` (SQL only) regardless of what the
+.ini says.
+
+This is invisible while legacy SQL tables are the source of truth
+(Chunks 1–9). It becomes visible at Chunk 11 shadow window (missed
+dual-writes → SQL-ahead-of-Keto drift → Procedure D surfaces it)
+and becomes a HARD failure post-Chunk-12 (legacy tables gone; any
+subprocess write to SQL-only path would raise against missing
+tables).
+
+### Alternatives considered
+
+**(a) `paster.bootstrap(ini)` in subprocess**
+
+Re-run the wsgi `main()` factory in the subprocess. Captures
+everything: acl config, cache config, keto client endpoints, routes,
+policies, SMTP, celery init.
+
+Pros:
+- Catches all future additions to config uniformly.
+- Single mechanism; no explicit list of what crosses the boundary.
+
+Cons:
+- Heavy: 100s of ms to re-parse ini, re-create SQLAlchemy engine,
+  re-register routes, etc.
+- Side effects: `main()` registers Pyramid routes, binds the engine,
+  potentially re-spawns subprocesses-of-subprocess. Replay of
+  unintended init work.
+- Double-initialization: engine reconfigured in subprocess scope may
+  interact badly with the subprocess's own SQL connection pool.
+- Novel pattern for this codebase: no other subprocess bootstrap
+  uses paster.bootstrap; introducing it would diverge from the
+  existing `cache_kwargs` → `initialize_cache()` norm.
+
+**(b) New top-level `settings['acl']` threaded through call sites**
+
+Pass an `acl_kwargs` dict through N call sites to subprocess task
+entry points, analogous to how `cache_kwargs` is currently threaded.
+
+Pros:
+- Semantically clean — ACL config isn't caching config.
+
+Cons:
+- Surface cost: tens of callsites. Every place that currently does
+  `cache_kwargs = info.context["request"].registry.settings["cache_kwargs"]`
+  + passes `cache_kwargs` into a task wrapper + the task wrapper
+  calls `initialize_cache(cache_kwargs)` in the subprocess would
+  need mirror edits for `acl_kwargs`.
+- High churn for config that's 2 booleans.
+
+**(c) Environment variables**
+
+Read `KETO_ENABLED` + `SHADOW_MODE` from env at `lingvodoc.acl` module
+import. Subprocess inherits parent's env vars for free (both fork
+and spawn on POSIX).
+
+Pros:
+- Zero call-site cost.
+- Subprocess inherits transparently.
+
+Cons:
+- Couples module-import-time to config — different pattern from
+  current `configure()` function approach. Harder to unit-test
+  the acl module in isolation.
+- Runtime config changes (between pserve start and subprocess spawn)
+  wouldn't propagate (not a concern today; config is startup-only).
+- Pollutes global env namespace with lingvodoc-specific vars.
+- Requires all subprocesses to come from a lineage with the env set
+  (not a problem in practice but another implicit dependency).
+
+**(d) Piggyback on `cache_kwargs` → `initialize_cache()`** — selected
+
+The codebase already has this channel. `settings['cache_kwargs']` is
+populated in `main()`, carried explicitly to every subprocess task
+entry point (each reads
+`info.context["request"].registry.settings["cache_kwargs"]` and
+passes the value into the spawned function), and the subprocess
+calls `initialize_cache(cache_kwargs)` as part of its own startup.
+Stashing `settings['cache_kwargs']['__acl__'] = acl_kwargs` extends
+the payload without touching any call site; `initialize_cache` grows
+one branch to pop `__acl__` and call `acl.configure(**)`.
+
+Pros:
+- Minimal surface: 2 files modified
+  (`lingvodoc/__init__.py` + `lingvodoc/cache/caching.py`).
+- Idiomatic: matches existing subprocess-bootstrap pattern.
+- Explicit: what crosses the subprocess boundary is visible and
+  auditable.
+- Fast: microseconds (assigns 2 module globals in the receiver).
+- No Pyramid side-effects in subprocess.
+- No env-var pollution.
+
+Cons:
+- Semantic leak: ACL config transported under a key named
+  `cache_kwargs`. Mitigated by the `__` prefix (Python convention
+  for "internal") and an explicit comment at the touchpoint.
+  Candidate for future refactor to a unified
+  `subprocess_init_kwargs` top-level setting.
+
+### Comparison table
+
+| Dimension | (a) paster.bootstrap | (b) separate settings['acl'] | (c) env vars | (d) piggyback (selected) |
+|-----------|----------------------|------------------------------|---------------|-------------------------|
+| Files modified | 1 + subprocess wrappers | ~N (call sites + signatures) | 1 | 2 |
+| Performance overhead | 100s of ms per spawn | O(1) | O(1) | O(1) |
+| Side effects in subprocess | route binds, engine re-init, etc. | None | None | None |
+| Idiomatic to repo | No (novel) | Duplicates `cache_kwargs` pattern | Novel | Matches existing |
+| Catches future module-level config automatically | Yes | No (explicit) | No (explicit) | No (explicit) |
+| Semantic cleanliness | Mixed | Clean | Okay | Leaky (documented) |
+| Unit-testability of acl module | Unchanged | Unchanged | Worse (env-coupling) | Unchanged |
+
+### Scope of the fix
+
+The fix applies wherever `initialize_cache(cache_kwargs)` runs in the
+subprocess. That includes every converter task that goes through the
+mock celery path:
+
+- `lingvodoc/utils/starling_converter.py:convert_start` — confirmed
+  calls `initialize_cache(cache_kwargs)` at line 462.
+- `lingvodoc/utils/corpus_converter.py` task wrapper (to verify).
+- `lingvodoc/scripts/dictionary_dialeqt_converter.py` task wrapper
+  (to verify).
+- `lingvodoc/scripts/convert_five_tiers.py` task wrapper (to verify).
+- `lingvodoc/views/v2/phonology.py` — phonology worker pool. Doesn't
+  create dicts or grants, so unaffected by the bug, but if it happens
+  to call `initialize_cache` it'll also pick up the fix benignly.
+
+All tasks launched via `MockTask.delay()` that don't currently call
+`initialize_cache` in their subprocess startup would not get the
+fix automatically. Part of acceptance is confirming the test
+suite's writes go through paths that DO call `initialize_cache`.
+The iterative re-run post-fix is the end-to-end coverage check.
+
+### Relation to Chunk 10
+
+Without this fix, Chunk 10's `[keto] enabled = true` flip would
+leave subprocesses reading `KETO_ENABLED=False` (default) →
+`grant_dispatch` routes to `grant_direct` → SQL write attempted →
+post-Chunk-12 (tables dropped) this RAISES. So this fix is a
+**Chunk 10 prerequisite**, not just a shadow-window cosmetic cleanup.
+
+### Future refactor candidate
+
+If subprocess bootstrap grows more module-level config items (e.g.,
+`poison_log` flag, `keto_client` endpoint overrides), the
+`cache_kwargs` carrier name becomes increasingly misleading. A
+natural refactor: rename the slot to `subprocess_init_kwargs` with
+sub-keys `cache`, `acl`, `keto_client`, etc.; `initialize_cache`
+becomes one of several initializers invoked from a
+`bootstrap_subprocess(subprocess_init_kwargs)` entry point. Call
+sites remain unchanged (same dict, new name). Tracked as a
+Chunk-12-adjacent code-cleanup candidate.

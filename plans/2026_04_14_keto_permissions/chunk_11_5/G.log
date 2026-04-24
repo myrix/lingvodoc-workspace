@@ -1,0 +1,19 @@
+2026-04-23 23:45:28,761 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:101: [keto-verify-G] Test 1: grant_user_permission on synthetic (998, 8)
+2026-04-23 23:45:28,793 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  grant_user_permission: SQL Group row created  
+2026-04-23 23:45:28,795 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  grant_user_permission: SQL user in group.users  
+2026-04-23 23:45:28,796 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  grant_user_permission: Keto check returns True  tuple=dictionary:998_8#edit@User:1
+2026-04-23 23:45:28,798 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  grant_user_permission: check_keto returns True  
+2026-04-23 23:45:28,798 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:131: [keto-verify-G] Test 2: revoke_user_permission on same synth
+2026-04-23 23:45:28,827 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  revoke_user_permission: SQL user removed from group.users  
+2026-04-23 23:45:28,828 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  revoke_user_permission: Keto check returns False  
+2026-04-23 23:45:28,828 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:151: [keto-verify-G] Test 3: add_user_to_organization + verify
+2026-04-23 23:45:28,835 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  add_user_to_organization: SQL user in org.users  (was_already_member=False)
+2026-04-23 23:45:28,837 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  add_user_to_organization: Keto members check True  
+2026-04-23 23:45:28,837 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:171: [keto-verify-G] Test 4: remove_user_from_organization cleanup
+2026-04-23 23:45:28,842 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  remove_user_from_organization: SQL user gone from org.users  
+2026-04-23 23:45:28,848 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  remove_user_from_organization: Keto members check False  
+2026-04-23 23:45:28,848 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:185: [keto-verify-G] Test 5: grant_user_permissions_bulk on synthetic group
+2026-04-23 23:45:28,875 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  grant_user_permissions_bulk: SQL row inserted  rowcount=1
+2026-04-23 23:45:28,876 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:95: [keto-verify-G] PASS  grant_user_permissions_bulk: Keto check returns True  
+2026-04-23 23:45:28,878 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:267: [keto-verify-G] rolling back SQL transaction (no permanent state changes).
+2026-04-23 23:45:28,878 INFO  [keto-verify-G][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/write_path_check.py:270: [keto-verify-G] DONE: 12 passed, 0 failed

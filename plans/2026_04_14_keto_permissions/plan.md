@@ -67,12 +67,12 @@ Snapshot 2026-04-23 evening (during exp iterative for Chunk 9.5 signal collectio
 | 9.7 — Post-rollout `_for_user`-overload parity sweep | ✅ — 10k + 100k sample sweeps both report `mismatched=0 raised=0` | Procedure I (random-input sweep through `check_direct_for_user` vs `check_keto_for_user`) — `keto_verify/check_for_user_parity.py` (lingvodoc subrepo `40a4a4d4`). Ran against template-reset exp stack (paired `lingvodoc_exp` + `keto_exp`; 440,391 tuples both sides). 786 active users × 34 (ns, action) pairs; 25/34 had real subject_id samples, 9 wildcard-only. Runtime: 10k in ~68s, 100k in ~750s. Artifacts: [chunk_9_7/run_10k.log](chunk_9_7/run_10k.log), [chunk_9_7/run_100k.log](chunk_9_7/run_100k.log). |
 | 10 — Cutover | wiring done; execution unblocked (9.5 ✅; 9.7 ✅); Chunk 11.5 is a prerequisite for "genuine flag flip" semantic on writes + enumerations | dispatcher + KETO_ENABLED ini flag in place (`d9bc9345`); execution = flip flag, run iterative, no regression vs baseline. Sequencing: run after 11 shadow window + 11.5 refactor so shadow has captured any Keto-vs-direct drift AND the dispatch machinery covers writes + enumerations cleanly. |
 | 11 — Shadow mode + reconciliation | ✅ — shadow iterative attempt #3 (`bnwqwkvb2`) completed 2026-04-23 19:36 UTC with 274/397 passed (above stable baseline 273) and **zero `[keto-shadow] mismatch` entries** | shadow dispatcher + ini flag (`c03dca76`); reconcile dry-run + drift test ✅. Shadow window discharged by attempt #3 after creation.py dual-write fix (lingvodoc `620a1075`). Full narrative: [`chunk_11/`](chunk_11/) + [`acceptance.md` Chunk 11 section](acceptance.md#chunk-11--reconcile--check_shadow--reconcile-bar-). |
-| 11.5 — Write-side + enumeration-read dispatch symmetry | structural refactor complete (5 commits on lingvodoc keto branch); iterative acceptance in flight | Extends dispatch pattern to writes (`grant_dispatch` / `grant_{direct,keto,shadow}`, same for revoke + bulk + org membership) + enumeration reads (`list_permissions_on_object_dispatch`, `list_permissions_of_user_dispatch`). Encapsulates creation-pattern sites via `grant_default_permissions(users, subject_id, defaults, subject_override=False)` with constants (PERSPECTIVE_DEFAULTS, DICTIONARY_DEFAULTS, LANGUAGE_DEFAULTS, TRANSLATION_ATOM_DEFAULTS, TRANSLATION_GIST_DEFAULTS, ORGANIZATION_DEFAULTS, NEW_USER_WILDCARDS, BASEGROUP_NAMES). Merge role-move via new `move_users_between_subjects(src_subject_id, dst_subject_id, defaults)` helper. Backwards-compat aliases for all pre-existing public function names. Acceptance gates: structural ✓ + smoke/fast G+H+E+I ✓ + thorough A+C+D ✓ + shadow iterative (running) + cutover rehearsal (next). See Chunk 11.5 section below + rationale.md. |
+| 11.5 — Write-side + enumeration-read dispatch symmetry | structural refactor complete (5 commits on lingvodoc keto branch); shadow iterative `b4mwfnro6` completed (397/101/21/4 → **271 passed**; 0 `[keto-shadow]` mismatches; post-iterative G/H/E/I all clean); **procedure D surfaced 4-dict drift traced to subprocess-spawn ACL inheritance gap → Chunk 11.5.1 fix in progress** | Core refactor unchanged — extends dispatch pattern to writes + enumeration reads, encapsulates creation-pattern sites via `grant_default_permissions(...)` with DEFAULTS constants + `move_users_between_subjects` helper, backwards-compat aliases kept. D surfaced residual drift (4 dicts user:5, down from 17 pre-11.5) traced to spawned subprocesses (mock-celery `multiprocess.Process`) running with default `SHADOW_MODE=False, KETO_ENABLED=False` — `acl.configure()` runs only in pserve `main()`, never in subprocess. Addressed by Chunk 11.5.1 subprocess ACL config propagation (see Chunk 11.5 section below + rationale.md "Chunk 11.5.1 — subprocess-spawn ACL config propagation"). Acceptance gates: structural ✓ + fast G+H+E+I ✓ + shadow iterative ✓ (drift root-caused) + **11.5.1 fix + single-test verify + iterative re-run** → ✅. |
 | 12 — Backup setup + alembic drop + initializedb | drafted (alembic parked in drafts/, initializedb Keto-seed landed `130a059d`); execution gated; becomes surgical after 11.5 | backup cron design pending; alembic drop + initializedb test gated on 9.5 + 10 + 11 + 11.5 (+ reader-side migration of 9.3 done first). Post-11.5, the alembic drop is paired with a ~30-min `_direct` backend deletion inside `permissions.py`; no callsite churn. |
 
 **Critical sequencing**: 9.3 reader migration MUST complete before 12's alembic drop. The "deferred to cleanup release (future)" framing in earlier acceptance.md notes is wrong for the read-side migration — it's a Chunk 12 prerequisite, not a post-cutover follow-up.
 
-**Currently unblocked for**: Chunk 11.5 execution (write-side + enumeration-read dispatch symmetry refactor — see Chunk 11.5 section + rationale.md), then Chunk 10 cutover (genuine flag flip after 11.5), then Chunk 12 (backup + alembic drop, surgical after 11.5).
+**Currently unblocked for**: Chunk 11.5.1 fix (subprocess ACL config propagation — surfaced by 11.5 acceptance D divergence; see Chunk 11.5.1 section below) → 11.5.1 verify single-test + full iterative → Chunk 11.5 ✅, then Chunk 10 cutover (genuine flag flip), then Chunk 12 (backup + alembic drop).
 
 Chunks ✅: 1-9.5, 9.7, **11** (as of 2026-04-23 19:36 UTC — shadow iterative attempt #3 `bnwqwkvb2` completed clean with 274/397 passed and zero `[keto-shadow] mismatch`; see [`chunk_11/README.md`](chunk_11/README.md) for the full shadow-window narrative across attempts #1 killed / #2 surfaced creation.py miss / #3 clean post-fix).
 
@@ -1712,6 +1712,47 @@ Both iteratives must start from paired template-reset state per the strengthened
 - **Prerequisite**: Chunk 11 shadow window clean (attempt #3 or subsequent). We want the current dual-write shape validated before refactoring it — the refactor preserves behavior.
 - **Unblocks**: Chunk 10 cutover (as a genuine flag flip) and Chunk 12 alembic drop (as a library-internal change).
 - **Risk gate**: if the refactor surfaces bugs in the dispatcher wiring, fix before Chunk 10. Previously-clean Chunk 11 attempt #3 is the behavioral baseline; post-11.5 shadow re-run should match it.
+
+---
+
+## Chunk 11.5.1: Subprocess ACL config propagation (2026-04-24)
+
+Adjacent fix surfaced by Chunk 11.5 acceptance. NOT a callsite-refactor miss — the 5 Chunk 11.5 commits ARE complete for in-process scope. This is an architectural gap in subprocess bootstrap.
+
+See [`chunk_11_5/README.md`](chunk_11_5/README.md) for the full investigation narrative + verification protocol, and [rationale.md "Chunk 11.5.1 — subprocess-spawn ACL config propagation"](rationale.md#chunk-1151--subprocess-spawn-acl-config-propagation-2026-04-24) for alternatives considered + comparison table.
+
+### The gap (one-paragraph summary)
+
+`lingvodoc/__init__.py:867` calls `multiprocess.set_start_method("spawn")`. `lingvodoc/queue/mock/celery.py:32` (`MockTask.delay`) uses `multiprocess.Process(target=func, ...)` to run "celery tasks" in subprocesses during dev. Spawn = fresh Python interpreter per subprocess; `lingvodoc.acl` re-imports with default `SHADOW_MODE=False, KETO_ENABLED=False` because `acl.configure(**)` runs only in the pserve wsgi `main()` factory, never in the subprocess. Subprocess writes go through `grant_dispatch` → `grant_direct` (SQL only). Surfaced by Chunk 11.5 acceptance procedure D: 4 dicts on user_id=5 (julianor) with SQL grants and zero Keto mirror — corresponds to `test_import_starling_dict_02` + `test_localization.test_create_corpus_loc` + tail-end async writes.
+
+### Fix design
+
+Piggyback on the existing `cache_kwargs` → `initialize_cache()` subprocess-bootstrap channel. Stash `acl_kwargs` under `settings['cache_kwargs']['__acl__']` in `__init__.py` after `acl.configure(**acl_kwargs)`. In `caching.py:initialize_cache()`, pop `__acl__` before passing remaining args to Redis, and call `acl.configure(**)` with the popped values.
+
+Selection rationale: minimal surface (2 files, no callsite churn), matches existing subprocess-bootstrap idiom, fast (microseconds), no Pyramid side-effects. Tradeoff: semantic leak (ACL config under a key named `cache_kwargs`); mitigated by `__` prefix + comment + future-refactor note. Alternatives `paster.bootstrap`, separate `settings['acl']`, env vars all rejected — see rationale.md for the comparison table.
+
+### Files to modify
+
+- `lingvodoc/lingvodoc/__init__.py:937-955` — after `acl.configure(**acl_kwargs)`, set `settings['cache_kwargs']['__acl__'] = acl_kwargs` (handle the case where cache_kwargs is None — skip the stash).
+- `lingvodoc/lingvodoc/cache/caching.py:52-61` — `initialize_cache(args)` pops `__acl__` from args (if present) and calls `acl.configure(**popped)` before constructing the Redis client.
+
+### Verification protocol
+
+1. **Pre-fix root-cause confirmation** — run minimal sequence (`test_user_sign.py + test_import_starling_dict_02.py`) on current code state. Snapshot user:5 SQL+Keto dict counts before/after; expect +1 SQL-only dict (confirms subprocess bypasses Keto).
+2. **Apply fix** (2 files above), commit on lingvodoc keto branch.
+3. **Post-fix root-cause closure** — same minimal sequence on fixed code. Expect +1 SQL dict AND +1 Keto mirror (8 DICTIONARY_DEFAULTS tuples for user:5 on the new dict).
+4. **Additional single-test check** — `test_localization.test_create_corpus_loc` (corpus_converter path); same pattern.
+5. **Full-iterative re-run** — fresh paired template reset, full 2h iterative, post-iterative G+H+E+I+D. **Procedure D must report 0 divergences.** This is the canonical Chunk 11.5 + 11.5.1 ✅ bar.
+
+### Sequencing
+
+- **Prerequisite**: Chunk 11.5 acceptance run completed (b4mwfnro6, ✓ structurally + 0 shadow mismatches; D drift identified + root-caused).
+- **Unblocks**: Chunk 11.5 ✅ status, then Chunk 10 cutover.
+- **Hard prerequisite for Chunk 10**: without this fix, `[keto] enabled = true` would still leave subprocesses routing to `grant_direct`. Post-Chunk-12 (legacy SQL tables dropped), subprocess writes would raise. So this fix is on the cutover critical path.
+
+### Future refactor candidate
+
+If subprocess bootstrap grows more module-level config items (poison_log, keto_client endpoint overrides), the `cache_kwargs` carrier name becomes increasingly misleading. Natural refactor: rename slot to `subprocess_init_kwargs` with sub-keys `cache`, `acl`, etc. Tracked as a Chunk-12-adjacent code-cleanup candidate.
 
 ---
 
