@@ -1,0 +1,7 @@
+AFTER DIAG TEST RUN:
+  SQL=1281  Keto=1274  drift=7
+
+Newest: (11952, 1) created=1776994116.102295 md={'license': 'proprietary', 'source_blob_id': [11951, 2]}
+  SQL actions=['delete', 'edit']
+  Keto actions=[]
+  IN KETO: False

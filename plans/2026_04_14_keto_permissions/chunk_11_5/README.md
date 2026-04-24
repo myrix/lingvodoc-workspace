@@ -8,8 +8,10 @@
 | Chunk 11.5 shadow iterative | task `b4mwfnro6` (2026-04-23 21:11–23:03 UTC) | 271 pass / 397 / 101 errors / 21 fail / 4 skip; **0 `[keto-shadow]` mismatches** |
 | Post-iterative G/H/E/I sweep | 12/12, 15/15, 9/9, 10000/10000 | ✅ all pass |
 | Post-iterative procedure D | 4-dict drift on user_id=5 | ⚠️ root-caused → Chunk 11.5.1 |
-| Chunk 11.5.1 fix | (in progress) | TBD |
-| Chunk 11.5.1 single-test verify | (in progress) | TBD |
+| Chunk 11.5.1 fix (acl) | exp `0bd88286` / workspace `a37180f6` | ⚠️ partial — dispatch routes correctly but Keto writes hit wrong daemon |
+| Chunk 11.5.1 fix (keto_client URLs) | exp `c105e8b0` / workspace `25891347` | ✅ subprocess writes land in keto_exp |
+| Chunk 11.5.1 single-test verify | post-extended-fix run, new dict (11958, 1) has 8 DICTIONARY_DEFAULTS Keto tuples | ✅ |
+| Chunk 11.5.1 second single-test (corpus) | (in progress) | TBD |
 | Chunk 11.5.1 iterative re-run | (in progress) | TBD |
 
 Once D reports 0 divergences on the post-fix iterative, Chunk 11.5 + 11.5.1 are both ✅.

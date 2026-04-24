@@ -2002,6 +2002,65 @@ Cons:
 | Semantic cleanliness | Mixed | Clean | Okay | Leaky (documented) |
 | Unit-testability of acl module | Unchanged | Unchanged | Worse (env-coupling) | Unchanged |
 
+### Two propagation gaps, one mechanism
+
+Initial fix (commit `0bd88286` / workspace `a37180f6`) propagated only
+`__acl__` — the production-relevant gap (acl.SHADOW_MODE /
+KETO_ENABLED). Post-fix verification on exp surfaced a second gap of
+the same shape: `lingvodoc.keto_client` also keeps `READ_URL` and
+`WRITE_URL` as module-level globals, set by `keto_client.configure()`
+in `main()`. Subprocess re-import resets to defaults
+(`localhost:4466/4467`).
+
+Verification trail (instructive — first single-test post-fix run was
+expected to land Keto mirror but didn't):
+1. Diagnostic stderr in `convert_start` → confirmed subprocess
+   receives `cache_kwargs` with `__acl__` and `acl.SHADOW_MODE=True`
+   after `initialize_cache`.
+2. Diagnostic in `grant_dispatch` → confirmed all 25 grant_dispatch
+   calls in the subprocess routed to `grant_shadow` (SHADOW_MODE=True).
+3. Diagnostic in `grant_shadow` → confirmed `grant_keto` returned OK
+   on every call (no exception, no `[keto-write]` failure).
+4. Snapshot of new dict in DB: SQL has 8 grants, **keto_exp has 0**.
+5. Counted Keto API calls in pserve log: 144 GETs to `:4476` (reads,
+   from probe scripts) but only 1 PATCH to `:4477` — far fewer than
+   the ~25 expected. Investigation: `keto_client.write_tuples` →
+   `_rel_api.patch_relationships()` → talks to `WRITE_URL` which in
+   subprocess defaults to `:4467` (the MAIN keto, not `keto_exp`).
+   The PATCHes succeeded — they just landed in the wrong daemon's DB.
+
+For production this gap is moot — Keto runs on the default ports
+there, so even with subprocess defaults the URLs are still correct.
+But for the exp test setup (which uses dedicated `keto_exp` on
+`4476/4477` to isolate writes from the main keto daemon), subprocess
+writes silently land in the WRONG Keto instance. PATCH calls succeed
+(no `[keto-write]` failure log entries) but the data goes into the
+unintended daemon's DB.
+
+Extended fix (commit `c105e8b0` / workspace `25891347`) adds
+`__keto_client__` alongside `__acl__`, single `SPECIAL_KEYS` tuple in
+caching.py, no extra machinery. Cleanup is identical — both extracted
+before Redis init, both re-applied via their respective `configure()`
+functions. keto_client is configured BEFORE acl in the receiver, so
+any subsequent acl-side keto traffic hits the right URL.
+
+Post-extended-fix verification: re-ran `test_import_starling_dict_02`,
+new dict (11958, 1) has all 8 DICTIONARY_DEFAULTS Keto tuples on
+keto_exp for user_id=5. Drift on this single dict: 0.
+
+### Future config items in this pattern
+
+If any other `lingvodoc/<module>.py` adopts the same module-level
+configurable-singleton pattern (called once from `main()`), the same
+gap would apply. Verified candidates:
+- `lingvodoc.scripts.poison_log` — already opt-out at runtime (Chunk
+  9.5); not subprocess-relevant.
+- SMTP / signup / desktop / locale config — read-only settings dict,
+  not module-level mutables.
+
+If the list grows, the future-refactor candidate (rename to
+`subprocess_init_kwargs`) becomes more compelling.
+
 ### Scope of the fix
 
 The fix applies wherever `initialize_cache(cache_kwargs)` runs in the

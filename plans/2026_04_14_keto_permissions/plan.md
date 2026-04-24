@@ -1733,8 +1733,14 @@ Selection rationale: minimal surface (2 files, no callsite churn), matches exist
 
 ### Files to modify
 
-- `lingvodoc/lingvodoc/__init__.py:937-955` — after `acl.configure(**acl_kwargs)`, set `settings['cache_kwargs']['__acl__'] = acl_kwargs` (handle the case where cache_kwargs is None — skip the stash).
-- `lingvodoc/lingvodoc/cache/caching.py:52-61` — `initialize_cache(args)` pops `__acl__` from args (if present) and calls `acl.configure(**popped)` before constructing the Redis client.
+- `lingvodoc/lingvodoc/__init__.py:937-955` — after `acl.configure(**acl_kwargs)` and `keto_client.configure(**keto_section)`, stash both under `settings['cache_kwargs']['__acl__']` and `settings['cache_kwargs']['__keto_client__']` (handle the case where cache_kwargs is None — skip the stash).
+- `lingvodoc/lingvodoc/cache/caching.py:52-61` — `initialize_cache(args)` extracts `__acl__` + `__keto_client__` from args (without mutating the caller's dict, since pserve's settings['cache_kwargs'] is shared) and calls `keto_client.configure(**)` then `acl.configure(**)` before constructing the Redis client. The dict-copy filter also protects Redis(**redis_args) from the unknown special kwargs.
+
+### Two propagation gaps in one fix (2026-04-24 finding)
+
+Initial fix (commit `0bd88286` → workspace `a37180f6`) propagated only `__acl__`. Verification on exp showed the per-call dispatch routing now goes through `grant_shadow` correctly (subprocess sees `acl.SHADOW_MODE=True`), but Keto writes still didn't land on `keto_exp`. Diagnosis: `lingvodoc/keto_client.py` has its OWN module-level `READ_URL` / `WRITE_URL` defaults pointing to `localhost:4466/4467` — overridden by `keto_client.configure()` in `main()` for the pserve, BUT the same spawn-defaults issue applies. Subprocess writes were succeeding (PATCH 204) — they just landed on the WRONG Keto daemon (the main `keto`, not `keto_exp`).
+
+Production isn't directly affected (default ports), but the propagation belongs in the same patch since the root cause is identical (module-level config not crossing spawn boundary). Extended fix in commit `c105e8b0` → workspace `25891347` adds `__keto_client__` alongside `__acl__`, with a single `SPECIAL_KEYS = ('__acl__', '__keto_client__')` tuple in caching.py to avoid hard-coding key strings twice.
 
 ### Verification protocol
 

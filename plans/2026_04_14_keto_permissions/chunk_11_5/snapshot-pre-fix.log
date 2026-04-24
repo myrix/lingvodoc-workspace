@@ -1,0 +1,9 @@
+PRE-FIX SNAPSHOT
+SQL total dicts for user:5  = 1278
+Keto total dicts for user:5 = 1274
+SQL-only dicts (drift)      = 4
+Latest 5 SQL-only dicts:
+  (11843, 2)
+  (11847, 1)
+  (11848, 1)
+  (11850, 1)
