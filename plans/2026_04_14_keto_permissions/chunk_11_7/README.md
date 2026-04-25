@@ -67,7 +67,20 @@ Post-Chunk-12 the Group table is gone; the stored ids become meaningless.
 path over the 1-alembic + on-read-derive alternative; rationale.md
 "Two alembic migrations vs one + derived-on-read" has the comparison):
 
-1. **Alembic A (Chunk 11.7 — pre-cutover)**: copy `roles` → `role_tuples`.
+1. **Alembic A (Chunk 11.7 — pre-cutover)**: copy `roles` → `role_tuples`. **Two-pass design** (resolved 2026-04-25, Open Item 5):
+
+   **Pass 1 (pre-flight scan; non-mutating)**:
+   - Iterate every `Grant` row with `additional_metadata['roles']` non-empty.
+   - For each `role_id` in `roles`: check whether `Group.id == role_id` exists in the `group` table.
+   - Collect orphan map `{grant_id: [orphan_role_ids]}` of role_ids that don't resolve to a Group.
+   - Don't modify any data.
+
+   **Decision gate**:
+   - If total orphans == 0 → proceed to Pass 2 within the same migration call.
+   - If total orphans > 0 → **abort migration with full orphan map logged**. Operator triages: either deletes orphan entries from `additional_metadata['roles']` manually OR investigates the data-quality issue that produced them. Re-run migration after triage.
+   - Why abort-on-orphans rather than skip-and-log: orphan Group.id references are not normal — they suggest data drift / referential issue. Auto-skipping silently could mask a real problem; aborting + surfacing it gives the operator the choice.
+
+   **Pass 2 (mutation; only runs if Pass 1 clean)**:
    - For each `Grant` row with `additional_metadata['roles']` non-empty:
      - For each `role_id` in `roles`:
        - SELECT (basegroup.subject, basegroup.action, group.subject_client_id, group.subject_object_id, group.subject_override) for `Group.id == role_id` JOIN `BaseGroup`.
@@ -75,7 +88,7 @@ path over the 1-alembic + on-read-derive alternative; rationale.md
        - Append to `role_tuples`.
      - Set `additional_metadata['role_tuples'] = role_tuples` (preserve the original `roles` field unchanged for rollback).
      - `flag_modified(grant, 'additional_metadata')`.
-   - Idempotent: re-running the migration recomputes `role_tuples` from the (still present) `roles`. Skip Grants that already have `role_tuples` matching what would be derived (cheap equality check).
+   - Idempotent: re-running the migration after a Pass-1-clean state recomputes `role_tuples` deterministically from the (still present) `roles`. Skip Grants that already have `role_tuples` matching what would be derived (cheap equality check).
    - Verification: post-migration, count grants with `role_tuples` non-empty == count of grants with `roles` non-empty; per-grant len(role_tuples) >= len(roles) (>= because each Group.id maps to exactly one tuple, but duplicate Group.ids would dedupe at the tuple level — so >=, not ==, is the looser correct check).
 
 2. **Handler refactor** lands in the same chunk (11.7), AFTER Alembic A:
