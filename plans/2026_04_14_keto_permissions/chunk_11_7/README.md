@@ -46,7 +46,7 @@ Verified 2026-04-25 against `/tmp/lingvodoc-exp/` working copy.
 | `lingvodoc/scripts/dictionary_dialeqt_converter.py:602,616` | same two predicates | same — duplicate copy of the function above. |
 | `lingvodoc/scripts/convert_five_tiers.py:316,329` | same two predicates | same — third duplicate. |
 | `lingvodoc/views/v2/lexical_entry.py:637-639` | `lexical_entries_and_entities/create` on perspective (during a lexical entry move) | `acl.check_dispatch_for_user(...)` — call sits inside a `for moved_entry in ...:` loop; cache the (user, perspective_id) decision per-iteration so we don't re-check the same perspective for every entry. |
-| `lingvodoc/views/v2/search.py:49-50, 101, 128-129, 133` (inside `basic_search`) | `lexical_entries_and_entities/view` and `create` filters across the search-result candidate set | This one is structurally different: the SQL JOIN doesn't make a per-candidate decision — it's a server-side WHERE filter that prunes candidates by reachable permissions in one query. Replacement strategy: either (a) enumerate the user's allowed perspective subject_ids via `permissions.list_permissions_of_user_dispatch(user_id)`, then pass `Perspective.id IN (...)` into the SQL query; or (b) candidate-then-filter — let the SQL return all matches and filter in Python via `check_dispatch_for_user`. Choice depends on candidate-set size; default to (a) for parity-with-current performance shape. **Decide at execution time after profiling a representative search**. |
+| `lingvodoc/views/v2/search.py:49-52, 100-104, 127-130, 133` (inside `basic_search`) | `lexical_entries_and_entities/view` and `create` filters across the search-result candidate set | **Decided 2026-04-25: Option B (SQL `tuple_().in_(allowed_set)`)**. The line-49 wildcard check refactors to `check_dispatch_for_user(user, 'view', 'lexical_entries_and_entities', None)` (subject_override=True case implicit). The line-100-104 / 127-130 / 133 Group×BaseGroup JOINs replace with: pre-fetch `allowed_view = {decode(k) for k in list_permissions_of_user_dispatch(user.id).get('lexical_entries_and_entities', {}).keys()}` (set of `(cid, oid)` tuples for perspectives where user has 'view'); apply via `tuple_(LexicalEntry.parent_client_id, LexicalEntry.parent_object_id).in_(allowed_view)` (pattern already in `advanced_search` line 238 — same file). For `can_add_tags=True`: also pre-fetch `allowed_create`; intersect; same IN-filter. Drop the Group/BaseGroup JOINs entirely. Performance: 1 extra Keto call (~10-50ms) per request; SQL plan similar-or-faster than current. See rationale.md Open Item 3 resolution for full reasoning. |
 | `lingvodoc/utils/merge.py:435-456` (`check_user_merge_permissions_direct`) | `lexical_entries_and_entities/create` and `delete` for the user, joined with `user_to_group_association` | Replace with two `check_dispatch_for_user(user, action, 'lexical_entries_and_entities', subject_id)` calls. The function name's `_direct` suffix is misleading — it's a check that just happened to be called `_direct` in legacy code; rename when refactoring to avoid future confusion with the dispatch `_direct` backend. Suggested rename: `check_user_merge_permissions`. |
 | `lingvodoc/utils/creation.py:edit_role:922-941` (inline permission gate) | walks `group.users`, `org.groups`, `override_group.users` directly | Replace with `check_dispatch_for_user(userlogged, action, namespace, (dict_or_persp.client_id, dict_or_persp.object_id))`. The `userlogged.id == 1` admin shortcut stays as-is (it's a User-side check, not a permission check). The override-fallback is automatically handled by `check_dispatch_for_user` since it resolves through `acl.check_*` family which already considers wildcards. |
 
@@ -54,7 +54,7 @@ Verified 2026-04-25 against `/tmp/lingvodoc-exp/` working copy.
 
 | File:line | What it writes | Replacement |
 |---|---|---|
-| `lingvodoc/views/v2/views.py:985-994` (`create_group` REST endpoint) | constructs `Group(id=req['id'], base_group_id=..., subject_client_id=..., subject_object_id=...)` directly + adds users via `add_user_to_group` | The `add_user_to_group(curr_user, group)` calls dispatch correctly (B'). The `Group(...)` construction is the A1 issue: a Group row appears in SQL with no Keto counterpart. Replacement: drop the Group construction; the `add_user_to_group` calls already dispatch through `grant_dispatch`, which creates the Group row implicitly via `grant_direct` (and Keto tuple via `grant_keto`). The endpoint reduces to: validate inputs → resolve users → for each user, `grant_dispatch(user, basegroup, subject_id=...)`. Net behavior at flag-flip: per-user grants land in Keto correctly. The `req['id']` field becomes ignored / deprecated (Group ids don't exist in Keto land). API-shape consideration: caller can keep sending `id` for backwards-compat; we just don't use it. **Open question for execution time**: is this endpoint actually called by the live frontend? If unused, simpler to delete (Bucket C); if used, refactor as above. Audit pserve route hits over a representative window before deciding. |
+| `lingvodoc/views/v2/views.py:971-994` (`create_group` REST endpoint, route `/group` POST) | constructs `Group(id=req['id'], base_group_id=..., subject_client_id=..., subject_object_id=...)` directly + adds users via `add_user_to_group` | **Resolved 2026-04-25 via local-evidence sweep: delete the endpoint** (Bucket C-style). Comprehensive grep across FE (`lingvodoc-react/src`) + backend (`lingvodoc/lingvodoc/`) + tests (`lingvodoc-tests/`) found ZERO callers. Local pyramid.log doesn't track URL-level access (application/SQL log only), so a production-side audit should still confirm zero `/group` POST hits over a 30-day window before deletion is fully confident; if any hit, switch to refactor-instead-of-delete (refactor shape: drop the `Group(id=req['id'], ...)` construction; the `add_user_to_group(curr_user, group)` calls already dispatch through `grant_dispatch`, so the endpoint reduces to: validate inputs → resolve users → for each user, `grant_dispatch(user, basegroup, subject_id=...)`. The `req['id']` field becomes ignored / deprecated). |
 | `lingvodoc/views/v2/userrequests.py + schema/gql_userrequest.py` — `additional_metadata['roles']` data shape | stores `Group.id` ints; once Group table is gone, the lookup fails | Two-alembic data migration (see "Item-14 alembic migrations" section below). |
 
 ### Item-14 alembic migrations (2 of them)
@@ -153,36 +153,62 @@ user_can_create = check_dispatch_for_user(
 client_id-resolution needed). Imports stay clean — no `BaseGroup` /
 `Group` / `user_to_group_association` after refactor.
 
-### "Search basic_search filter" — likely needs different shape
+### "Search basic_search filter" — Option B chosen (SQL `tuple_().in_()`)
 
-Pseudocode (option a, batch-list approach):
+Pseudocode (Option B, the chosen approach):
 
 ```python
-# Before (simplified)
-results = DBSession.query(LexicalEntry).join(...).filter(
-    Group.subject_client_id == LexicalEntry.parent_client_id,
-    Group.subject_object_id == LexicalEntry.parent_object_id,
-    BaseGroup.subject == 'lexical_entries_and_entities',
-    BaseGroup.action == 'view').all()
+# Before (simplified — current basic_search lines 100-104)
+results_cursor = (results_cursor
+    .join(Group, and_(DictionaryPerspective.client_id == Group.subject_client_id,
+                       DictionaryPerspective.object_id == Group.subject_object_id))
+    .join(BaseGroup)
+    .join(User, Group.users)
+    .join(Client)
+    .filter(Client.id == request.authenticated_userid,
+            Entity.content.like('%' + searchstring + '%'),
+            Entity.marked_for_deletion == False))
+# Then later (line 133): .filter(BaseGroup.subject=='lexical_entries_and_entities', BaseGroup.action=='view')
 
-# After (option a — batch list)
+# After (Option B — pre-fetch allowed-set + SQL tuple IN)
 from lingvodoc.permissions import list_permissions_of_user_dispatch
-allowed = list_permissions_of_user_dispatch(user.id).get('lexical_entries_and_entities', {})
-allowed_keys = set(allowed.keys())  # {'cid_oid', ...}
-results = DBSession.query(LexicalEntry).join(...).filter(...).all()
-results = [
-    e for e in results
-    if 'view' in allowed.get(f"{e.parent_client_id}_{e.parent_object_id}", [])
-       or 'view' in allowed.get('__all__', [])
-]
+from sqlalchemy import tuple_
+
+# Pre-fetch user's allowed perspectives for view (or view∩create for can_add_tags)
+def _decode_compound(s):
+    cid, oid = s.split('_', 1)
+    return int(cid), int(oid)
+
+ns_perms = list_permissions_of_user_dispatch(user.id).get('lexical_entries_and_entities', {})
+allowed_view = {_decode_compound(k) for k, actions in ns_perms.items() if 'view' in actions and '_' in k}
+if can_add_tags:
+    allowed_create = {_decode_compound(k) for k, actions in ns_perms.items() if 'create' in actions and '_' in k}
+    allowed_set = allowed_view & allowed_create
+else:
+    allowed_set = allowed_view
+
+# Drop the Group/BaseGroup/User/Client JOINs entirely; replace with tuple IN filter
+results_cursor = (results_cursor
+    .filter(Entity.content.like('%' + searchstring + '%'),
+            Entity.marked_for_deletion == False,
+            tuple_(DictionaryPerspective.client_id,
+                    DictionaryPerspective.object_id).in_(allowed_set)))
 ```
 
-Performance: pre-fetch one `list_permissions_of_user_dispatch` call per
-search request, then post-filter in Python. For active users this is
-typically O(100s) of allowed perspectives, well within memory.
+Wildcard-admin path (existing `if group:` branch, line 49-52 → 57-64):
+the line-49 group lookup becomes `if check_dispatch_for_user(user, 'view',
+'lexical_entries_and_entities', None):` — i.e., does the user have the
+subject_override ('__all__') wildcard view permission. If yes, no per-result
+filter needed (admin sees all results). The published_cursor branch
+(lines 107-115) is permission-independent (just filters by perspective
+state) and stays as-is.
 
-Note: `list_permissions_of_user_dispatch` ALREADY exists from Chunk
-11.5 — reuse it. No new helper needed.
+Performance: 1 extra `list_permissions_of_user_dispatch` call per search
+request (~10-50ms typical). For typical users `allowed_set` is 10-100
+perspectives; max few thousand for power users; well within PostgreSQL
+`tuple_().in_()` capacity. SQL plan should be similar-or-faster than
+the current Group/BaseGroup JOIN. `list_permissions_of_user_dispatch`
+ALREADY exists from Chunk 11.5 — reuse it. No new helper needed.
 
 ## Discovery + verification
 
