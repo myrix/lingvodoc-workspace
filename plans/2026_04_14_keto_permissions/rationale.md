@@ -2102,3 +2102,275 @@ becomes one of several initializers invoked from a
 `bootstrap_subprocess(subprocess_init_kwargs)` entry point. Call
 sites remain unchanged (same dict, new name). Tracked as a
 Chunk-12-adjacent code-cleanup candidate.
+
+## Chunks 11.7 + 11.8 — pre-Chunk-12 dispatch-shape conformance
+
+Drafted 2026-04-25 in response to user discussion enumerating 14 items
+previously called "out of Chunk 11.5 scope" and pushing for a stronger
+bar than the original "Chunk 12 will fix the callsites".
+
+### The user-stated bar
+
+Verbatim from the 2026-04-25 discussion:
+
+> I would like even before chunk 12 for everything, all the writes and
+> all the reads to either be explicitly ignored with clear and set plan
+> on what to do with it in chunk 12, or be refactored into the standard
+> direct/keto/shadow/dispatch way, so that it's controllable with a flag
+> flip and then can be refactored in the chunk 12 after removal of
+> BaseGroup, Group etc. simply and cleanly by just removing the direct,
+> shadow and dispatch branches.
+
+This raises the bar above the prior framing. Pre-discussion plan-state
+treated some sites (the original §3.1–§3.7 enumeration in Chunk 12)
+as "they currently dual-write correctly via aliases; refactor at
+Chunk 12 alongside alembic drop". User's bar collapses that into "no
+— pre-Chunk-12, every site must already be in dispatch shape OR be
+explicitly ignored, so that Chunk 12 is just deletion".
+
+### 3-tier categorization
+
+To operationalize the bar, every site that touches BaseGroup / Group /
+user_to_group_association is categorized into one of three buckets:
+
+| Bucket | Criterion | Where it goes |
+|---|---|---|
+| **A1** | Site bypasses dispatch today → would return *wrong answers* under `KETO_ENABLED=true` (SQL truth vs Keto truth divergence) | **Chunk 11.7** (cutover-correctness; pre-Chunk-10 prerequisite) |
+| **B'** | Site dispatches correctly today (alias chain reaches `*_dispatch`) but flows Group/BaseGroup ORM instances through callsite OR enumerates BaseGroup table — works through cutover, breaks at alembic drop | **Chunk 11.8** (callsite-shape cleanup; post-Chunk-10, pre-Chunk-12) |
+| **C** | Legacy out-of-scope code that the Keto transition deliberately leaves alone — gets comment-out + `raise NotImplementedError` | **Chunk 12** (alongside alembic drop) |
+
+Why the user's "either dispatch shape or explicit C" bar maps to A1 + B'
+(both before C): A1 is forced-by-correctness (would otherwise crash the
+cutover); B' is forced-by-the-user-bar (keeps the alembic drop
+surgical). Without B' as its own chunk, Chunk 12 would be a
+"refactor + alembic drop + bucket-C deletion" all-in-one — too large,
+too risky, too entangled.
+
+### "Orchestrator vs primitive" — when to split into a quartet
+
+Discussion clarified that "in dispatch shape" doesn't mean every helper
+gets a literal `_direct` / `_keto` / `_shadow` / `_dispatch` quartet. The
+quartet is needed for primitives that genuinely have different
+per-backend implementations (the storage-touching functions in
+`permissions.py`). For *orchestrators* — functions that don't talk to
+storage themselves, only call other dispatched primitives — the quartet
+would just be 4 functions calling the same primitives differently
+labeled.
+
+Working example: `utils/creation.py:edit_role`. Its body splits into:
+1. A permission check (lines 922-941) that walks `group.users` directly — bucket A1, needs replacement by `check_dispatch_for_user`.
+2. A mutation portion (lines 945-975) that calls `revoke_user_permission` + `add_user_to_group`, both already dispatching.
+
+The user proposed `edit_role_direct/keto/shadow/dispatch` quartet. The
+counter-proposal: refactor `edit_role`'s **inputs** to be keto-clean
+(`(namespace, action)` instead of `role_id`), replace its inline check
+with `check_dispatch_for_user`, and let it remain a single function. The
+mutation primitives it calls already dispatch — splitting the
+orchestrator into 4 doesn't add anything.
+
+The criterion that matters: **"no Group/BaseGroup ORM instance flowing
+through callsite, no direct user_to_group_association SQL"**. If both
+are clean, the function is dispatch-shape regardless of whether it has a
+quartet structure.
+
+### Per-item analysis from the 2026-04-25 discussion
+
+User enumerated 14 items. Verified placement after spot-checking each:
+
+| # | Site | Bucket | Notes |
+|---|---|---|---|
+| 1 | `views/v2/sync.py` | C | User decision: out of Keto-transition scope; "if revived, treated as separate feature later". Comment-out + NIE in Chunk 12. |
+| 2 | `acl_by_groups()`, `acl_by_groups_single_id()`, `acl_by_subject_override()` in models.py | C | User initially hypothesized unused — verified IN USE by legacy `acl.check()` (acl.py:239,244,249) AND by SQLAlchemy `__acl__` getter properties (models.py:2454, 2467, 2479, 2592, 2611) which power Pyramid resource-traversal ACL. But the entire chain is in the explicitly-out-of-scope legacy `check()` / `groupfinder()` machinery (plan.md preamble). Goes to C. Audit-then-delete in Chunk 12. |
+| 3 | `views/v2/views.py:create_group` | A1 | Confirmed at lines 985-994. SQL-only Group construction — write doesn't reach Keto. **Open question**: live or dead? Audit pserve route hits → refactor or delete. |
+| 4 | `utils/creation.py:edit_role` | A1 (inline check) + B' (write portion) | Inline permission gate at 922-941 walks SQL directly → A1. Mutation portion (945-975) dispatches via aliases → B'. Split across 11.7 + 11.8. |
+| 5 | `views/v2/dictionary.py` REST role-mgmt | B' | 4 sites at 872, 913, 980, 1026. BaseGroup-by-name lookup feeds aliased dispatch chain. → 11.8 BASEGROUP_NAMES_REVERSE. |
+| 6 | `schema/gql_basegroup.py:121` (`AddUserToBasegroup`) | B' | Already refactored in Chunk 8 to call `grant_user_permission(... subject_override=True)`. Just needs name→(ns,action) lookup replacement. → 11.8. The `BaseGroup` GraphQL type itself goes away in Chunk 12 alongside the model. |
+| 7 | `scripts/initializedb.py` | already-planned | Plan option (d), Keto-seed landed `130a059d`; legacy seed removal in Chunk 12. No re-categorization needed. |
+| 8 | `check_perspective_perm` / `check_dictionary_perm` × 3 files (corpus_converter / dialeqt / convert_five_tiers) | A1 | Verified bodies: direct `BaseGroup × Group × user_to_group_association` JOINs. Bypass `check_dispatch` entirely. **Real bypass-divergence sites the original plan missed.** |
+| 9 | `views/v2/lexical_entry.py:637-639` | A1 | Direct-SQL CHECK for `lexical_entries_and_entities/create` on perspective. **Real bypass-divergence site missed.** |
+| 10 | `views/v2/merge.py` BaseGroup uses + `utils/merge.py:check_user_merge_permissions_direct` | mixed | merge.py:148, 427, 430 (BaseGroup lookups feeding dispatch) → 11.8 B'. utils/merge.py:435-456 (direct `user_to_group_association` CHECK) → 11.7 A1. Plan §3.6 had only the first three; missed the second — **real bypass-divergence site missed**. |
+| 11 | `views/v2/organization.py:178-184, 192-199` | B' | Membership writes route through `add_user_to_organization` (dispatched). Per-basegroup Group iteration via `BaseGroup.filter_by(subject='organization')` then `add_user_to_group(user, group)` — dispatches via alias chain. → 11.8 (use `grant_default_permissions` over a new `ORGANIZATION_MEMBERSHIP_DEFAULTS`). |
+| 12 | `views/v2/search.py:basic_search` | A1 | Direct-SQL CHECK as a JOIN-side filter on candidate result set. **Real bypass-divergence site missed.** Different shape from per-call checks — see chunk_11_7/README.md "Search basic_search filter" for the option-a / option-b refactor approaches. |
+| 13 | "How to ensure all sites caught" (general point) | methodology | User proposed rename-Group gambit; rejected (see "Why not the rename-Group gambit" below). Adopted: grep sub-cycle + analyzer + Procedure D + shadow iterative, in the Chunks-9.5 / 11 / 11.5 cycle that already worked. |
+| 14 | `gql_userrequest.py` / `userrequests.py` `grant_permission` + `add_dict_to_grant` branches | A1 (data shape + alembic) + B' (handler post-cutover cleanup) | Storage shape (`additional_metadata['roles']` → `role_tuples`) + Alembic A → 11.7. Handler dual-write removal + Alembic B → 11.8. User's denormalized-tuples-not-Keto-graph approach adopted (preserves auditability; Keto subject-set graph deferred as future-improvement). |
+
+**The 4 newly-discovered A1 sites (8, 9, 10-extension, 12)** are
+the most important value the 2026-04-25 discussion produced — these
+are pre-cutover bugs that would have surfaced at Chunk 10 flag flip
+as silent answer divergence. The plan's Chunk 9.3 reader-migration
+catalog missed them; without 11.7, Chunk 10 would have been
+unsafe.
+
+### Two alembic migrations vs one + derived-on-read (Item 14)
+
+Decision 2026-04-25: **two separate alembic migrations**, with
+`roles` field present-but-unused for the Chunk 10 → Chunk 11.8
+window.
+
+Alternative considered: single alembic adds `role_tuples` derived
+on-read from `roles` for the cutover release; second alembic
+(deferred to 11.8) drops `roles`.
+
+Comparison:
+
+| Dimension | Two alembics + dual-write window (chosen) | One alembic + on-read derivation |
+|---|---|---|
+| Alembic count | 2 (A in 11.7, B in 11.8) | 1 (in 11.7); 11.8 just drops |
+| Code complexity (handler) | Reads `role_tuples` directly; `add_dict_to_grant` dual-writes both lists | Reads `role_tuples` derived per-call from `roles` (BaseGroup lookup needed); `add_dict_to_grant` writes only `roles` |
+| Data-at-rest shape | Matches code expectations (data has what code reads) | Data has `roles` only; `role_tuples` is a code-derived view |
+| Rollback safety | `roles` present + accurate through Chunk 11.8 → can revert cutover code without data restore | `roles` is the only stored shape → can revert trivially |
+| Performance | Read from JSON column, no per-call lookup | Per-call BaseGroup lookup to derive tuples |
+| Failure mode if data drifts (e.g. concurrent writer) | Easy to detect (compare `roles` vs `role_tuples` derivation) | Cannot detect — `role_tuples` is computed each time |
+
+Chosen the two-alembic path because:
+- Data-at-rest matching code expectations is the safer invariant. Future
+  bugs in the on-read derivation would silently produce wrong tuples
+  (BaseGroup lookup miss → silent skip of role).
+- The "one less alembic" win of the alternative is small. Alembic
+  migrations are cheap to write, cheap to apply, easy to reason about.
+- The dual-write-window cost (handler writes both `roles` and `role_tuples`
+  in `add_dict_to_grant`) is local to one branch in 2 files.
+- Rollback safety is symmetric: both approaches leave `roles` recoverable
+  through the Chunk 10 → 11.8 window.
+
+### Why not the rename-Group gambit
+
+User proposed: rename `Group` → `_Group_` in models.py, let imports
+break, fix one usage, repeat until app starts cleanly. Discovers
+hidden usages via Python's import-time errors.
+
+Rejected because:
+- SQLAlchemy declarative class processing happens at module import.
+  The `Group` class isn't just imported in places — it's bound into
+  relationship/backref machinery on `User`, `Organization`,
+  `BaseGroup` simultaneously. First import after rename fails inside
+  models.py itself; no usage information surfaces.
+- To get past the first import, you'd need a placeholder `Group` class
+  with the right relationship bindings. At that point you've added
+  scaffolding rather than removed code, and the gambit's information
+  value drops.
+- Existing tools cover the same ground:
+  - **Grep** finds every literal symbol reference (proven in Chunk 7.9
+    method note: ruff F821 fails the same way for the same reason;
+    grep doesn't).
+  - **Analyzer** (`scripts/analyze_legacy_access_log.py` over a
+    pserve+iterative cycle) finds runtime callsites that grep misses
+    (dynamic dispatch, getattr, etc.). Auto-tag mechanism keeps the
+    catalog current.
+  - **Procedure D** (user-list parity) catches CHECK divergence at the
+    behavior level — a missed CHECK callsite produces a wrong answer
+    that D surfaces. **Already proved its value** this cycle: caught
+    the Chunk 11.5.1 subprocess-spawn drift after the in-process
+    refactor was clean.
+  - **Shadow iterative** under SHADOW_MODE=true catches dual-write
+    divergence at the behavior level — a missed WRITE callsite
+    produces a `[keto-shadow]` mismatch.
+
+The four together approach exhaustiveness without the
+import-machinery-breakage cost.
+
+### Methodology for 11.7 site discovery
+
+Bounded cycle (stop when two consecutive iterations surface zero new
+sites):
+
+1. **Grep sub-cycle**: `Grep` for each legacy symbol; cross-check hits
+   against the chunk_11_7/README.md "Site list". Re-grep after each
+   site refactor lands; sites should monotonically shrink toward
+   bucket-B' + bucket-C residual.
+2. **Analyzer re-run** after pserve+iterative cycle — `[keto-9.5]`
+   entries not already auto-tagged or in catalog = candidate misses.
+3. **Procedure D + shadow iterative** as the final behavioral gates.
+
+The "sub-cycle of grep alone" is sufficient until two clean rounds
+in a row, then promote to analyzer + behavioral. User accepted this
+in the discussion: "if can't catch more with a subcycle like 'grep' →
+'process' → 'grep more' → 'process more' → 'grep more', that seems fine".
+
+### Chunk-split decision: 11.7 + 11.8 separate, vs folded
+
+User confirmed two separate chunks. Reasoning:
+- 11.7 is **forced-before-Chunk-10** (cutover-correctness). Has its
+  own behavioral acceptance bar — shadow + cutover rehearsal both
+  clean before declaring ✅.
+- 11.8 is **forced-before-Chunk-12** but **not before Chunk 10**
+  (callsite-shape only; no behavioral risk at flag flip). Wants its
+  own bake-in window after Chunk 10 lands so the cutover stabilizes
+  before the cleanup-side refactor introduces any unexpected
+  interactions.
+- Each can be reviewed independently. 11.7 reviewers focus on
+  cutover-correctness (does this CHECK go through dispatch? does this
+  WRITE reach Keto?); 11.8 reviewers focus on callsite-shape (is this
+  callsite keto-clean? do the new constants match prod data?).
+- The "single chunk" alternative would conflate these axes, making
+  review harder and hiding risk between the cutover-relevant changes
+  and the cosmetic-shape changes.
+
+Cost: one extra chunk in the plan (now 11 total + 0.5 + 0.7 + 0.8 +
+0.1 = 14 ish). Acceptable given the gain.
+
+### Cost-benefit summary for 11.7 + 11.8
+
+**Pre-discussion plan-state** (Chunk 10 right after Chunk 11.5.1, Chunk
+12 picks up the 7-item §3 enumeration as part of alembic-drop):
+- Chunk 10 cutover would have flipped flag with 4 known A1 sites
+  unrefactored (8, 9, 10-extension, 12 from above). Result: silent
+  answer divergence on convert-five-tiers, dialeqt-conversion,
+  corpus-conversion, lexical-entry-move, search results, merge
+  permissions. Some surfaced as test failures; some quietly returned
+  wrong answers.
+- Chunk 12 would have been a multi-day refactor + alembic drop +
+  bucket-C cleanup all in one commit — high blast radius, hard to
+  review, hard to bisect on regression.
+
+**Post-discussion plan-state** (11.7 → 10 → bake → 11.8 → 12):
+- Chunk 10 is a real flag flip. All callsites either dispatch (A1
+  done) or are bucket C (sync.py NIE'd in 12, deferred deliberately).
+- Chunk 11.8 is a low-behavioral-risk shape cleanup with its own
+  acceptance bar. Lands at its own pace post-cutover-bake.
+- Chunk 12 reduces to: delete `_direct` / `_shadow` from permissions.py
+  (4 functions × ~40 lines each), delete classes from models.py
+  (BaseGroup, Group, association tables), bucket-C deletions
+  (sync.py NIE, legacy `check()` + `__acl__`), alembic drop
+  migration. Surgical commit, ~30 min of careful work + test cycle.
+
+**Cost**: two new chunks of work (~6h + ~4h estimated, + the alembics
++ the iteratives + the bake-in calendar time between Chunk 10 and 11.8).
+
+**Benefit**: cutover-correctness assured before flag flip; Chunk 12 made
+surgical; review burden distributed across three reviewable
+commits/chunks instead of one mega-commit.
+
+### Sequencing summary
+
+```
+  ✅ 11 + 11.5 + 11.5.1
+       ↓
+  Chunk 11.7  (A1 sites + Alembic A)
+       ↓
+  Chunk 10    (flag flip; production cutover)
+       ↓
+  Bake-in     (≥7 days clean operation)
+       ↓
+  Chunk 11.8  (B' sites + Alembic B drop roles)
+       ↓
+  Chunk 12    (alembic drop + permissions.py cleanup + bucket C deletion)
+       ↓
+  Plan close-out (outcome.md)
+```
+
+### Files added by this categorization decision
+
+- `chunk_11_7/README.md` — site-by-site work plan
+- `chunk_11_8/README.md` — site-by-site work plan
+- This rationale.md section
+- plan.md — Chunk 11.7 + Chunk 11.8 sections + status table rows + sequencing diagram + Chunk 12 §3 redirection note + Chunk 12 sequencing update
+
+### Open items at draft time (resolve before 11.7 execution)
+
+1. **`views/v2/views.py:create_group` audit** — pserve route hits over a representative window to determine refactor-vs-delete.
+2. **`acl.py` legacy `check()` + traversal-ACL audit** — check `view_config(..., permission='...')` decorators across the codebase to determine whether the legacy groupfinder path is still hit live. If yes, refactor (escapes bucket C); if no, confirm bucket C deletion.
+3. **`search.py:basic_search` profiling** — option-a (allowed-set pre-fetch + Python filter) vs option-b (SQL `IN (allowed-set)`); decide at execution after profiling a representative search query.
+4. **`organization.py` constants** — verify `ORGANIZATION_MEMBERSHIP_DEFAULTS` matches `psql -d lingvodoc -tAc "SELECT subject || '/' || action FROM basegroup WHERE subject='organization' ORDER BY id;"` at execution time.
+5. **`role_tuples` derivation completeness** — verify Alembic A produces `role_tuples` whose count equals or exceeds `roles` count per-grant; investigate any `roles[i]` that fails to resolve to a Group during migration (orphan Group.id reference — log + skip; surfaces data-quality issue if any).
+

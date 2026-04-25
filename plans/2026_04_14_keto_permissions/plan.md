@@ -65,14 +65,32 @@ Snapshot 2026-04-23 evening (during exp iterative for Chunk 9.5 signal collectio
 | 9.3 — Enumeration-reads refactor | ✅ structural + post-Phase-4a iterative (no regression vs flake; analyzer surfaces zero new actionable readers); behavioral coverage via shadow window still ahead | All 4 steps landed: D1 survey + Step 3 dual-format wire (earlier) + Step 2 helpers (`0bd2fdc4`) + Step 4 site rewrites (`1ffcd4ce` — 25 sites across 15 files; user-form acl overloads added; new `grant_user_permission_dedup` helper; scripts in scope). Post-Phase-4a iterative confirms reader-migration coverage (catalog readers no longer dominate analyzer output; `[keto-9.5]` total entries dropped 2215 → 1193). May still receive retroactive amendments if subsequent runs surface missed sites — same shape as Chunk 8 amendment policy. |
 | 9.5 — Runtime legacy-table-access discovery | ✅ (amended) — original analyzer passes clean; 2026-04-23 retroactive filter fix landed after Chunk 11 shadow window exposed a blind spot | poison_log + analyzer (`ae73502c` auto-tag) + opt-out wrapping committed. Pre-Phase-4a baseline (271/397; 5 NEW sites all expected/noise) and post-Phase-4a re-run (266/397, within flake; same 5 NEW sites with auto-tag now applied + permissions.py line shifts) both captured at [`chunk_9_5/`](chunk_9_5/) and [`chunk_9_5/post-phase-4a/`](chunk_9_5/post-phase-4a/). Workflow doc + per-run interpretation procedure at [`chunk_9_5/analyzer_workflow.md`](chunk_9_5/analyzer_workflow.md). **Analyzer filter fix 2026-04-23** (lingvodoc `5638907e`): basename-only catalog match → `(file, symbol)` match; surfaced previously-hidden creation.py writer sites retroactively. Post-✅ amendment section in `chunk_9_5/README.md`. |
 | 9.7 — Post-rollout `_for_user`-overload parity sweep | ✅ — 10k + 100k sample sweeps both report `mismatched=0 raised=0` | Procedure I (random-input sweep through `check_direct_for_user` vs `check_keto_for_user`) — `keto_verify/check_for_user_parity.py` (lingvodoc subrepo `40a4a4d4`). Ran against template-reset exp stack (paired `lingvodoc_exp` + `keto_exp`; 440,391 tuples both sides). 786 active users × 34 (ns, action) pairs; 25/34 had real subject_id samples, 9 wildcard-only. Runtime: 10k in ~68s, 100k in ~750s. Artifacts: [chunk_9_7/run_10k.log](chunk_9_7/run_10k.log), [chunk_9_7/run_100k.log](chunk_9_7/run_100k.log). |
-| 10 — Cutover | wiring done; execution unblocked (9.5 ✅; 9.7 ✅); Chunk 11.5 is a prerequisite for "genuine flag flip" semantic on writes + enumerations | dispatcher + KETO_ENABLED ini flag in place (`d9bc9345`); execution = flip flag, run iterative, no regression vs baseline. Sequencing: run after 11 shadow window + 11.5 refactor so shadow has captured any Keto-vs-direct drift AND the dispatch machinery covers writes + enumerations cleanly. |
+| 10 — Cutover | wiring done; execution unblocked (9.5 ✅; 9.7 ✅); **Chunks 11.5 + 11.7 are prerequisites** for "genuine flag flip" semantic on EVERY write + read site (not just dispatched-via-aliases majority) | dispatcher + KETO_ENABLED ini flag in place (`d9bc9345`); execution = flip flag, run iterative, no regression vs baseline. Sequencing: run after 11 shadow window + 11.5 refactor + 11.7 cutover-correctness so shadow has captured drift AND dispatch covers all sites cleanly. |
 | 11 — Shadow mode + reconciliation | ✅ — shadow iterative attempt #3 (`bnwqwkvb2`) completed 2026-04-23 19:36 UTC with 274/397 passed (above stable baseline 273) and **zero `[keto-shadow] mismatch` entries** | shadow dispatcher + ini flag (`c03dca76`); reconcile dry-run + drift test ✅. Shadow window discharged by attempt #3 after creation.py dual-write fix (lingvodoc `620a1075`). Full narrative: [`chunk_11/`](chunk_11/) + [`acceptance.md` Chunk 11 section](acceptance.md#chunk-11--reconcile--check_shadow--reconcile-bar-). |
 | 11.5 — Write-side + enumeration-read dispatch symmetry | ✅ — post-Chunk-11.5.1 iterative `bzr8iowqa` (2026-04-24 01:43–03:33 UTC, 6595s) completed clean: **273 passed (exact stable baseline match)**, 0 `[keto-shadow]`/`[keto-list-shadow]`/`[keto-write]` mismatches. Post-iterative sweep H 15/15, E 9/9, G 12/12, I 10000/10000, **D 0 divergences** | Core refactor: extends dispatch pattern to writes + enumeration reads, encapsulates creation-pattern sites via `grant_default_permissions(...)` with DEFAULTS constants + `move_users_between_subjects` helper, backwards-compat aliases kept. First acceptance run (b4mwfnro6) surfaced subprocess-spawn config-inheritance gap → Chunk 11.5.1 follow-up fix (see below). Final acceptance: 5 lingvodoc commits for 11.5 (`435cba2d`, `7984fbd3`, `342640d8`, `01327125`, `d26290dd`) + 2 for 11.5.1 (`a37180f6`, `25891347`). |
-| 12 — Backup setup + alembic drop + initializedb | drafted (alembic parked in drafts/, initializedb Keto-seed landed `130a059d`); execution gated; becomes surgical after 11.5 | backup cron design pending; alembic drop + initializedb test gated on 9.5 + 10 + 11 + 11.5 (+ reader-side migration of 9.3 done first). Post-11.5, the alembic drop is paired with a ~30-min `_direct` backend deletion inside `permissions.py`; no callsite churn. |
+| 11.7 — Cutover-correctness refactor (NEW 2026-04-25) | drafted (this chunk's section + [`chunk_11_7/`](chunk_11_7/) site list); execution pending | A1 sites identified during user discussion 2026-04-25: 8 direct-SQL CHECK sites (corpus_converter / dialeqt / convert_five_tiers `check_*_perm` × 3, lexical_entry, search.basic_search, utils/merge.check_user_merge_permissions_direct, edit_role inline gate) + 1 SQL-only WRITE site (views.create_group) + Alembic A migration for `grant.additional_metadata['roles']` → `role_tuples` data shape. Pre-Chunk-10 prerequisite — these sites would diverge under `KETO_ENABLED=true`. |
+| 11.8 — Callsite-shape cleanup (NEW 2026-04-25) | drafted ([`chunk_11_8/`](chunk_11_8/)); execution gated on Chunk 10 cutover stable | B' sites: BaseGroup-by-name lookups in dictionary.py (4) + gql_basegroup.py (1), BaseGroup-by-id in edit_role, per-basegroup iteration in organization.py, minor merge.py BaseGroup lookups (3), state_group/approve_group queries in userrequests.py (4), Item-14 handler post-cutover dual-write removal + Alembic B dropping `roles`. NOT cutover-correctness blockers (these dispatch via aliases today); landed pre-Chunk-12 to make alembic drop a surgical commit. |
+| 12 — Backup setup + alembic drop + initializedb + bucket-C deletion | drafted (alembic parked in drafts/, initializedb Keto-seed landed `130a059d`); execution gated; becomes purely-deletion after 11.7 + 11.8 | backup cron design pending; alembic drop + initializedb test gated on 9.5 + 10 + 11 + 11.5 + 11.7 + 11.8. **Bucket C deletions added 2026-04-25**: sync.py comment-out + NIE (out of Keto-transition scope, treat as separate feature if revived); legacy `acl.check()` / `groupfinder()` / model `__acl__` getters (legacy resource-traversal ACL — unused per audit, candidate for deletion). Post-11.8 the alembic drop is paired with `_direct`/`_shadow` backend deletion inside `permissions.py` + bucket-C deletions; no callsite churn anywhere else. |
 
 **Critical sequencing**: 9.3 reader migration MUST complete before 12's alembic drop. The "deferred to cleanup release (future)" framing in earlier acceptance.md notes is wrong for the read-side migration — it's a Chunk 12 prerequisite, not a post-cutover follow-up.
 
-**Currently unblocked for**: Chunk 10 cutover (genuine flag flip; Chunk 11.5 + 11.5.1 both ✅ as of 2026-04-24 03:35 UTC), then Chunk 12 (backup + alembic drop).
+**Sequencing as of 2026-04-25** (after dispatch-shape conformance discussion):
+
+```
+  ✅ 11 + 11.5 + 11.5.1 (today)
+       ↓
+  Chunk 11.7  — cutover-correctness refactor (A1 sites)
+       ↓                  + Alembic A: roles → role_tuples
+  Chunk 10    — flag flip (KETO_ENABLED=true) — production cutover
+       ↓                  bake-in period (suggest ≥7 days clean)
+  Chunk 11.8  — callsite-shape cleanup (B' sites)
+       ↓                  + Alembic B: drop roles field
+  Chunk 12    — alembic drop + permissions.py _direct/_shadow deletion
+                          + sync.py NIE + legacy check()/__acl__ deletion
+                          + initializedb legacy seed removal
+```
+
+**Currently unblocked for**: Chunk 11.7 (draft + acceptance run). Chunk 10 gated on 11.7 ✅. Chunk 11.8 gated on Chunk 10 stable. Chunk 12 gated on 11.8 ✅.
 
 Chunks ✅: 1-9.5, 9.7, **11** (as of 2026-04-23 19:36 UTC — shadow iterative attempt #3 `bnwqwkvb2` completed clean with 274/397 passed and zero `[keto-shadow] mismatch`; see [`chunk_11/README.md`](chunk_11/README.md) for the full shadow-window narrative across attempts #1 killed / #2 surfaced creation.py miss / #3 clean post-fix).
 
@@ -1762,6 +1780,195 @@ If subprocess bootstrap grows more module-level config items (poison_log, keto_c
 
 ---
 
+## Chunk 11.7: Cutover-correctness refactor (NEW 2026-04-25)
+
+Drafted 2026-04-25 in response to user discussion enumerating 14 items
+previously called "out of Chunk 11.5 scope". Strengthens the bar from
+the original "Chunk 12 will fix the callsites" to "every read/write
+either dispatches via the standard direct/keto/shadow/dispatch chain
+or is an explicit bucket-C exception". This chunk handles the subset
+that would produce **divergent answers** at flag flip (bucket A1).
+The shape-only cleanup goes to Chunk 11.8; bucket-C exceptions to
+Chunk 12.
+
+See [`chunk_11_7/README.md`](chunk_11_7/README.md) for the full
+site-by-site work plan + per-site refactor approaches + alembic
+migration design + verification protocol.
+
+See [rationale.md "Chunks 11.7 + 11.8 — pre-Chunk-12 dispatch-shape
+conformance"](rationale.md#chunks-117--118--pre-chunk-12-dispatch-shape-conformance)
+for the categorization framework, the per-item analysis, the
+"orchestrator vs primitive" distinction, the two-alembic-vs-one
+sequencing decision, and the rejection of the rename-Group discovery
+gambit.
+
+### Scope
+
+**A1 sites** — those that bypass the dispatch family today and would
+return SQL-truth answers under `KETO_ENABLED=true` (Keto-truth
+elsewhere). Two shapes:
+
+1. **Direct-SQL CHECK sites (5)** — query
+   `BaseGroup × Group × user_to_group_association` directly to resolve
+   a permission decision without `acl.check_*` / `permissions.list_*`:
+   - `lingvodoc/utils/corpus_converter.py:279,292` — `check_perspective_perm`, `check_dictionary_perm`
+   - `lingvodoc/scripts/dictionary_dialeqt_converter.py:602,616` — duplicate copies
+   - `lingvodoc/scripts/convert_five_tiers.py:316,329` — third copies
+   - `lingvodoc/views/v2/lexical_entry.py:637-639` — `lexical_entries_and_entities/create` check during entry move
+   - `lingvodoc/views/v2/search.py:49-50, 101, 128-129, 133` — `basic_search` filter (different shape — needs `list_permissions_of_user_dispatch` pre-fetch + post-filter, OR SQL `IN (...)` from the allowed-subject_id set)
+   - `lingvodoc/utils/merge.py:435-456` — `check_user_merge_permissions_direct`
+   - `lingvodoc/utils/creation.py:edit_role:922-941` — inline permission gate walking `group.users` / `org.groups` / `override_group.users`
+
+2. **SQL-only WRITE site (1)** — landing in SQL only, never reaching Keto:
+   - `lingvodoc/views/v2/views.py:985-994` — `create_group` REST endpoint constructing `Group(id=req['id'], ...)` directly. **Open question for execution time**: is this endpoint live in production? Audit pserve route hits over a representative window before deciding refactor-vs-delete (delete = bucket C if dead).
+
+3. **Item-14 data migration (1 alembic)** — `grant.additional_metadata['roles']`
+   stores `Group.id` ints; for the cutover to be correct, callers must
+   read permission triples from a Keto-clean source. Convert storage to
+   `additional_metadata['role_tuples']` as a list of `(namespace, action, encoded_object)`.
+   - **Alembic A**: copy `roles` → `role_tuples` (preserve `roles` for rollback).
+   - Handler refactor (`views/v2/userrequests.py:151-152` + `schema/gql_userrequest.py:180-181`): switch read site to `role_tuples`; in `add_dict_to_grant`, dual-write to BOTH lists during the dual-write window.
+   - Alembic B (drops `roles`) lives in **Chunk 11.8**, after Chunk 10 cutover stabilizes — see `chunk_11_7/README.md` "Item-14 alembic migrations" for the why-two-alembic decision.
+
+### Refactor approach
+
+| Site shape | Replacement |
+|---|---|
+| Direct-SQL CHECK (5 of 6 above) | `acl.check_dispatch_for_user(user, action, namespace, subject_id)` |
+| basic_search filter | `permissions.list_permissions_of_user_dispatch(user.id)` pre-fetch + Python post-filter (option a, default — profile-decide at execution if option b SQL `IN (...)` is needed for performance) |
+| SQL-only Group construction | `grant_dispatch(user, basegroup, subject_id=...)` per user; drop the explicit `Group(id=req['id'], ...)` construction |
+| Item-14 storage | Alembic A data migration adds `role_tuples` alongside `roles`; handlers read `role_tuples`, dual-write both during dual-write window |
+
+### Files expected to change
+
+- `lingvodoc/utils/corpus_converter.py`, `lingvodoc/scripts/dictionary_dialeqt_converter.py`, `lingvodoc/scripts/convert_five_tiers.py` — `check_*_perm` rewrites
+- `lingvodoc/views/v2/lexical_entry.py` — line 637 check rewrite
+- `lingvodoc/views/v2/search.py` — `basic_search` filter rewrite
+- `lingvodoc/utils/merge.py` — `check_user_merge_permissions_direct` rewrite + rename to `check_user_merge_permissions`
+- `lingvodoc/utils/creation.py:edit_role` — inline permission gate (lines 922-941) rewrite (write-side stays for 11.8)
+- `lingvodoc/views/v2/views.py` — `create_group` rewrite OR delete (audit-decided)
+- `lingvodoc/views/v2/userrequests.py`, `lingvodoc/schema/gql_userrequest.py` — `grant_permission` + `add_dict_to_grant` handler refactor
+- `lingvodoc/alembic/versions/<new_id>_grant_role_tuples.py` — Alembic A: copy `roles` → `role_tuples`
+
+### Acceptance
+
+Same staged ladder as Chunk 11.5, with cutover rehearsal as the
+canonical bar (not just a recommendation):
+
+| Stage | Bar |
+|---|---|
+| Structural | Imports + signatures compile |
+| Smoke (~5 min, manual GraphQL + REST) | Each refactored site exercised once; tail pserve.log shows zero `[keto-shadow]` / `[keto-9.5]` / `[keto-write]` entries from refactored sites |
+| Fast gates (G+H+E+I-10k, ~2 min) | All 0 divergence |
+| Procedure D (~25s) | 0 divergences (canonical from Chunk 11.5.1) |
+| Procedure C (~17 min, 100k samples) | 0 divergences |
+| Shadow iterative (~2h) under SHADOW_MODE=true | 0 `[keto-shadow]` and 0 `[keto-list-shadow]`; pass count within selenium flake of stable baseline (273) |
+| **Cutover rehearsal iterative (~2h)** under KETO_ENABLED=true | Pass count within selenium flake of shadow run; this is the actual Chunk 10 preview |
+
+Both iteratives start from paired template-reset state per
+`reference/parallel_stack_isolation.md`.
+
+### Sequencing
+
+- **Prerequisite**: Chunks 11.5 + 11.5.1 ✅
+- **Unblocks**: Chunk 10 cutover (now safe across ALL read/write sites, not just dispatched-via-aliases majority)
+- **Followed by**: Chunk 10 production flag flip; then bake-in; then Chunk 11.8
+
+### What this chunk does NOT do
+
+- Does not flip `KETO_ENABLED=true` (that's Chunk 10).
+- Does not refactor sites that currently dispatch via aliases — those go in 11.8.
+- Does not touch `lingvodoc/views/v2/sync.py` (bucket C — out of Keto-transition scope per user 2026-04-25).
+- Does not delete `permissions.py` `_direct` / `_shadow` backends (Chunk 12).
+- Does not drop the `roles` field on Grant — that's Alembic B in 11.8 (decided 2026-04-25 to use the safer two-alembic + dual-write-window path; rationale.md "Two alembic migrations vs one + derived-on-read" has the comparison).
+- Does not delete BaseGroup / Group / user_to_group_association from models.py (Chunk 12).
+
+---
+
+## Chunk 11.8: Callsite-shape cleanup (NEW 2026-04-25)
+
+Drafted 2026-04-25 alongside Chunk 11.7. Where 11.7 closes the
+cutover-correctness gap (sites whose answers would diverge at flag
+flip), 11.8 closes the **shape-cleanup** gap: sites that today
+dispatch correctly through `add_user_to_group` /
+`grant_user_permission` / etc., but flow Group/BaseGroup ORM
+instances OR enumerate the BaseGroup table — both of which break at
+Chunk 12 alembic drop. After 11.8, every callsite uses keto-clean
+inputs `(namespace, action, subject_id)`, and Chunk 12's alembic
+drop becomes purely deletion.
+
+See [`chunk_11_8/README.md`](chunk_11_8/README.md) for the full
+site-by-site work plan + per-site refactor approaches + Alembic B
+design.
+
+### Scope
+
+**B' sites** — dispatch correctly today (no cutover divergence) but
+fail at alembic drop:
+
+1. **BaseGroup-by-name lookups** — replace with new `BASEGROUP_NAMES_REVERSE` constant (inverse of existing `BASEGROUP_NAMES` from `permissions.py`):
+   - `lingvodoc/views/v2/dictionary.py:872, 913, 980, 1026` — REST role-mgmt POST handlers (4 sites)
+   - `lingvodoc/schema/gql_basegroup.py:121` — `AddUserToBasegroup` mutation
+
+2. **BaseGroup-by-id lookups** — replace with `(namespace, action)` passed in:
+   - `lingvodoc/utils/creation.py:edit_role:904-915` — signature change `role_id` → `namespace, action`; callers update via `permissions.ROLE_ID_TO_NAME` reverse map (already present from Chunk 9.3)
+
+3. **Per-basegroup Group iteration**:
+   - `lingvodoc/views/v2/organization.py:178-184, 192-199` — replace BaseGroup enumeration + per-Group dispatch with `grant_default_permissions(...)` / new `revoke_default_permissions(...)` over a new `ORGANIZATION_MEMBERSHIP_DEFAULTS` constant (full list of organization namespace actions)
+
+4. **Minor BaseGroup lookups in merge.py** (plan §3.6 originals):
+   - `lingvodoc/views/v2/merge.py:148, 427, 430` — replace with direct dispatch calls passing `(namespace, action)`
+
+5. **`state_group` / `approve_group` Group lookups in userrequests.py**:
+   - `lingvodoc/views/v2/userrequests.py:181, 192, 200, 208` — replace with `keto_client.list_permissions_on_object_dispatch(...)` per call (specific replacement primitive depends on the actual usage at each site)
+
+6. **Item-14 handler post-cutover dual-write removal + Alembic B**:
+   - **Alembic B**: drop `roles` from Grant.additional_metadata (one-way; no auto-downgrade)
+   - Handlers stop touching `roles` (write `role_tuples` only)
+
+### Files expected to change
+
+- `lingvodoc/permissions.py` — adds `BASEGROUP_NAMES_REVERSE`, `ORGANIZATION_MEMBERSHIP_DEFAULTS`, `revoke_default_permissions`
+- `lingvodoc/views/v2/dictionary.py` — 4 lookups replaced
+- `lingvodoc/schema/gql_basegroup.py` — `AddUserToBasegroup` lookup replaced; flag `BaseGroup` GraphQL type as deprecated (final removal in Chunk 12)
+- `lingvodoc/utils/creation.py:edit_role` — signature change + body rewrite + caller updates
+- `lingvodoc/views/v2/organization.py` — both sides rewritten via grant/revoke_default_permissions
+- `lingvodoc/views/v2/merge.py` — 3 lookups replaced
+- `lingvodoc/views/v2/userrequests.py`, `lingvodoc/schema/gql_userrequest.py` — `state_group`/`approve_group` lookups + `add_dict_to_grant` `roles` write removal
+- `lingvodoc/alembic/versions/<new_id>_drop_grant_roles.py` — Alembic B
+
+### Acceptance
+
+| Stage | Bar |
+|---|---|
+| Structural | Imports + signature changes compile; all `edit_role` callers updated |
+| Smoke (~5 min) | Each refactored REST/GraphQL endpoint exercised once; no `[keto-9.5]` from refactored sites |
+| Fast gates (G+H+E+I-10k) | All 0 divergence |
+| Procedure D + C | 0 divergences |
+| Iterative under KETO_ENABLED=true (~2h) | Pass count within selenium flake of 11.7 cutover-rehearsal baseline |
+| **Final grep sweep** | `Grep("BaseGroup\|user_to_group_association\|dbBaseGroup\|dbGroup", path="lingvodoc/")` returns ONLY: permissions.py (`_direct` backends), models.py (class defs), acl.py (legacy `check()`/groupfinder bucket C), views/v2/sync.py (bucket C), scripts/initializedb.py (legacy seed), excluded scripts. Anything else = missed callsite. |
+
+Shadow iterative is OPTIONAL (Chunk 10 has flipped; SHADOW_MODE no
+longer the production config). Run only if dispatch routing
+suspected to have drifted.
+
+### Sequencing
+
+- **Prerequisite**: Chunk 10 cutover landed and stable in production for ≥7 days clean operation
+- **Unblocks**: Chunk 12 (alembic drop becomes surgical commit — only `_direct`/`_shadow` deletion + bucket-C deletion + table drops)
+- **Rollback**: Alembic B is one-way. Rollback to legacy SQL truth is possible through Chunk 11.8 (BaseGroup table still present, `roles` could be re-derived from `role_tuples` if needed). After Chunk 12 alembic-drop, rollback to legacy is no longer possible.
+
+### What this chunk does NOT do
+
+- Does not change runtime behavior under `KETO_ENABLED=true` (refactor is callsite-shape only).
+- Does not delete `permissions.py` `_direct` / `_shadow` backends (Chunk 12).
+- Does not drop BaseGroup / Group / user_to_group_association from models.py (Chunk 12).
+- Does not run the alembic-drop migration (Chunk 12).
+- Does not touch `views/v2/sync.py` (bucket C — Chunk 12 comment-out + NIE).
+- Does not touch `acl.py` legacy `check()` / `groupfinder()` (bucket C — Chunk 12).
+
+---
+
 ## Chunk 12: Backup setup (post-cutover)
 
 Operationalise the backup strategy locked in earlier (see "Locked-in decisions" → "Backup strategy"). Separate `pg_dump` of the Keto Postgres database added to the existing main-DB dump cron, restore procedure documented end-to-end with reconciliation as a step.
@@ -1868,9 +2075,34 @@ After Chunk 11.5's dispatch refactor, the "delete SQL paths" surgery is surgical
    - `initializedb.py:429`: `Group(base_group_id=base_group.id, subject_override=True)` admin wildcard seeding.
    - `initializedb.py:539, 555, 571`: 3 `for base in BaseGroup.filter_by(*_default=True):` + `Group(parent=base, ...)` seeding loops for initial dictionary + perspectives.
 
-#### Chunk 11.5 out-of-scope sites that Chunk 12 MUST address before alembic drop
+#### Chunk 11.5 out-of-scope sites — re-categorized 2026-04-25
 
-Chunk 11.5 refactored all "default-permissions-on-create" + creation-pattern sites to route through `grant_default_permissions` / `grant_dispatch` / `list_*_dispatch` — no more `filter_by(*_default=True)`, `filter_by(name="Can ...")`, or `Group(parent=base, ...)` constructs outside initializedb.py. **But some structurally-different patterns remain** — they currently dual-write correctly via the aliased `add_user_to_group` → `grant_user_permission` → `grant_dispatch` chain, but they **break at Chunk 12 alembic drop** when `BaseGroup` / `Group` / `user_to_group_association` tables disappear. Chunk 12 must refactor them as part of the code-side cleanup step.
+The §3.1–§3.7 enumeration below was the original Chunk 12 worklist
+(written when Chunk 11.5 closed). After the 2026-04-25 dispatch-shape
+conformance discussion, those sites have been **redistributed across
+11.7 + 11.8 + bucket-C-in-12**:
+
+- **A1 sites** (cutover-correctness; would diverge at flag flip) → **Chunk 11.7**:
+  - §3.1 Item-14 data-shape (`additional_metadata['roles']` → `role_tuples`) → 11.7 handler refactor + Alembic A
+  - §3.3 `views/v2/views.py:create_group` SQL-only Group construction → 11.7 (audit-then-rewrite-or-delete)
+  - **Plus** newly-discovered direct-SQL CHECK sites the original §3 list missed:
+    `corpus_converter`/`dialeqt`/`five_tiers` `check_*_perm`,
+    `lexical_entry.py:637`, `search.py:basic_search`,
+    `utils/merge.py:check_user_merge_permissions_direct`,
+    `utils/creation.py:edit_role` inline gate. See Chunk 11.7 scope.
+- **B' sites** (dispatch correctly today but flow Group/BaseGroup instances) → **Chunk 11.8**:
+  - §3.2 dictionary.py REST role-mgmt by name → 11.8 BASEGROUP_NAMES_REVERSE
+  - §3.5 `AddUserToBasegroup` GraphQL → 11.8 same
+  - §3.6 minor merge.py BaseGroup lookups → 11.8 direct dispatch
+  - §3.7 `utils/creation.py:edit_role` write portion → 11.8 signature change
+  - **Plus**: `views/v2/userrequests.py` `state_group`/`approve_group` lookups (181, 192, 200, 208), organization.py per-basegroup iteration (178-184, 192-199), Item-14 handler post-cutover dual-write removal + Alembic B. See Chunk 11.8 scope.
+- **Bucket C** (out of Keto-transition scope; comment-out + NIE) → **stays in Chunk 12**:
+  - §3.4 `views/v2/sync.py` (4 sites) — desktop-sync export/import. User decision 2026-04-25: out of Keto-transition scope; if revived, refactored as a separate feature.
+  - Legacy `acl.check()` + `acl.groupfinder()` + `acl_by_groups()` / `acl_by_groups_single_id()` / `acl_by_subject_override()` in models.py + the model `__acl__` getter properties at models.py:2454, 2467, 2479, 2592, 2611. Audit pending — likely unused per user; deletion in 12 if confirmed.
+
+The §3 enumeration below is preserved as historical record for the
+inventory it captured + because Chunk 12 still references its
+patterns as the "what must NOT remain" check before alembic-drop.
 
 ##### §3.1 Role-iteration via `DBSession.query(Group).filter_by(id=role_id)` pattern
 
@@ -1991,19 +2223,41 @@ Acceptance gate: smoke completes without errors; observed reconcile counts match
 
 #### Sequencing within Chunk 12
 
+Updated 2026-04-25 to reflect 11.7 + 11.8 prerequisites + bucket-C deletion scope.
+
 ```
   Prerequisites:
-    Chunks 10 + 11.5 complete
-    Production on Keto, clean for bake-in period
+    Chunks 10 + 11.5 + 11.7 + 11.8 all complete
+    Production on Keto, clean for bake-in period (≥7 days)
+    Final grep sweep (per Chunk 11.8 acceptance) clean — only bucket-C
+      + permissions.py _direct + models.py + excluded scripts referencing
+      legacy symbols
 
   Execution order (single commit or tightly-coupled sequence):
-    1. Land code-side cleanup (permissions.py + models.py + import cleanup + creation.py + initializedb.py)
-    2. Verify tests + smoke still pass (G + H + E + I from keto_verify, now against post-cleanup code)
-    3. Land alembic drop migration (move from drafts/ to versions/; `alembic upgrade head`)
-    4. Verify post-drop state (tables absent; app starts; smoke passes)
-    5. Land backup cron on server (human op, outside repo)
-    6. Run restore runbook self-smoke on exp stack
-    7. Mark Chunk 12 ✅ in plan + acceptance; plan close-out begins
+    1. Bucket-C deletions:
+       a. Comment out sync.py code referencing legacy permission models;
+          `raise NotImplementedError("sync.py is out of Keto-transition
+          scope; if desktop-sync is revived, refactor as separate feature")`
+          in functions/methods that lost code.
+       b. Delete acl.py legacy: `check()`, `groupfinder()`, the legacy
+          imports of `acl_by_groups` / `acl_by_groups_single_id` /
+          `user_to_group_association`.
+       c. Delete models.py: `acl_by_groups`, `acl_by_groups_single_id`,
+          `acl_by_subject_override` functions; the `__acl__` getter
+          properties at lines 2454, 2467, 2479, 2592, 2611 that depend
+          on them.
+    2. Land code-side cleanup (permissions.py _direct/_shadow deletion,
+       models.py BaseGroup/Group/user_to_group_association deletion,
+       widespread import cleanup grep pass, initializedb.py legacy seed
+       removal).
+    3. Verify tests + smoke still pass (G + H + E + I from keto_verify,
+       now against post-cleanup code).
+    4. Land alembic drop migration (move from drafts/ to versions/;
+       `alembic upgrade head`).
+    5. Verify post-drop state (tables absent; app starts; smoke passes).
+    6. Land backup cron on server (human op, outside repo).
+    7. Run restore runbook self-smoke on exp stack.
+    8. Mark Chunk 12 ✅ in plan + acceptance; plan close-out begins.
 ```
 
 Rollback: see Chunk 10's config-flag rollback (flip `[keto] enabled = false`). Chunk 12's alembic drop is NOT cleanly rollbackable once tables are gone — data is lost. The ability to revert is effectively gated on Chunk 10's rollback path being usable; Chunk 12 is the point-of-no-return.
