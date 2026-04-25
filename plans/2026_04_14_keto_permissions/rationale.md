@@ -2369,8 +2369,293 @@ commits/chunks instead of one mega-commit.
 ### Open items at draft time (resolve before 11.7 execution)
 
 1. **`views/v2/views.py:create_group` audit** — pserve route hits over a representative window to determine refactor-vs-delete.
-2. **`acl.py` legacy `check()` + traversal-ACL audit** — check `view_config(..., permission='...')` decorators across the codebase to determine whether the legacy groupfinder path is still hit live. If yes, refactor (escapes bucket C); if no, confirm bucket C deletion.
+2. ~~**`acl.py` legacy `check()` + traversal-ACL audit**~~ — **resolved 2026-04-25, see "Item 2 audit findings — REST traversal-ACL chain is live" below**. Bucket-C deletion not viable; new dedicated chunk required (Chunk 11.9).
 3. **`search.py:basic_search` profiling** — option-a (allowed-set pre-fetch + Python filter) vs option-b (SQL `IN (allowed-set)`); decide at execution after profiling a representative search query.
-4. **`organization.py` constants** — verify `ORGANIZATION_MEMBERSHIP_DEFAULTS` matches `psql -d lingvodoc -tAc "SELECT subject || '/' || action FROM basegroup WHERE subject='organization' ORDER BY id;"` at execution time.
-5. **`role_tuples` derivation completeness** — verify Alembic A produces `role_tuples` whose count equals or exceeds `roles` count per-grant; investigate any `roles[i]` that fails to resolve to a Group during migration (orphan Group.id reference — log + skip; surfaces data-quality issue if any).
+4. ~~**`organization.py` constants**~~ — **resolved 2026-04-25**: `psql -d lingvodoc -tAc "SELECT id, subject || '/' || action FROM basegroup WHERE subject='organization' ORDER BY id;"` returned exactly 3 rows: organization/create (id=3), organization/edit (id=18), organization/approve (id=32). So `ORGANIZATION_MEMBERSHIP_DEFAULTS = (('organization', 'create'), ('organization', 'edit'), ('organization', 'approve'))`. Note: `members` relation exists only in Keto's namespace (populated from `user_to_organization_association`), NOT as a basegroup, so it's NOT in this list — handled separately by `add_user_to_organization_dispatch`.
+5. ~~**`role_tuples` derivation completeness**~~ — **resolved 2026-04-25 via two-pass design**: Alembic A runs in two passes. Pass 1 (pre-flight): scan all `Grant.additional_metadata['roles']`; for each role-id check if `Group.id` exists; collect orphan map `{grant_id: [orphan_role_ids]}`; don't modify anything. Decision gate: if total orphans == 0 → proceed to pass 2; if > 0 → abort migration with the orphan map logged, require operator triage. Pass 2 (mutation): runs only after pass 1 clean; resolves each role-id → `(namespace, action, encoded_object)` triple, writes to `additional_metadata['role_tuples']`, preserves `roles`. Idempotent on re-run.
+
+## Item 2 audit findings — REST traversal-ACL chain is live (2026-04-25)
+
+**Stance going in**: assumed `acl.check()` + `acl.groupfinder()` + `acl_by_*` + model `__acl__` getters were all dead-code legacy machinery — bucket C deletion candidate. Plan preamble said "Not touched: `check()`, `groupfinder()`" which I read as "out of scope because also unused".
+
+**What the audit found**: the REST traversal-ACL chain is **load-bearing for live FE traffic**. ~50 REST routes wire `factory='lingvodoc.models.<X>Acl'` against `ACLAuthorizationPolicy` (declared in `__init__.py:1016-1020`). 14 ACL factory classes (`LanguageAcl`, `PerspectiveAcl`, `DictionaryAcl`, `LexicalEntriesEntitiesAcl`, `PerspectiveEntityAcl`, `LexicalViewAcl`, `DictionaryRolesAcl`, `DictionaryStatusAcl`, `PerspectivePublishAcl`, `ApproveAllAcl`, `TranslationAcl`, `GrantAcl`, `AuthenticatedAcl`, `AdminAcl`) declared in models.py, all but `AdminAcl` and `AuthenticatedAcl` inherit `ACLMixin` / `SimpleAclMixin` / `NoIdAclMixin` whose `__acl__` properties walk `BaseGroup × Group × user_to_group_association` via `acl_by_*`.
+
+### Empirical verification (audit experiment 2026-04-25)
+
+Methodology: instrumented `acl_by_groups`, `acl_by_groups_single_id`, `acl_by_subject_override`, and `groupfinder` with file-based stderr trace (`/tmp/acl_trace.log`); restarted main pserve (PID 943068 → 1809668); curled REST endpoints with various permission shapes; reverted; restarted clean (PID 1810335).
+
+Findings:
+
+| Request | Permission decorator | Acl factory | Result | Trace |
+|---|---|---|---|---|
+| `GET /dictionary/998/8/roles` (anon) | `permission='view'` | `DictionaryRolesAcl` (ACLMixin) | HTTP 403 | `acl_by_groups('8', '998', 'dictionary_role')` fired |
+| `PUT /dictionary/998/8` (anon) | `permission='edit'` | `DictionaryAcl` (ACLMixin) | HTTP 403 | `acl_by_groups('8', '998', 'dictionary')` fired |
+| `POST /graphql` (anon) | none | none | HTTP 200 | nothing fired |
+| `GET /translationgist/{id}` (anon) | none | `TranslationAcl` | HTTP 200 | nothing fired |
+| `GET /language/{id}` (anon) | none | `LanguageAcl` | HTTP 500 | nothing fired |
+
+Interpretation:
+- **The chain fires for any view with `permission='X'`** that uses a non-trivial Acl factory. Even a 403 response means the table walk happened (and didn't yield a matching tuple) — the table walk IS the load-bearing computation.
+- GraphQL doesn't go through the chain — it uses its own `acl_check` path (calling `acl.check_dispatch` via `Context.acl_check_if`).
+- GET routes WITHOUT `permission='X'` don't trigger the chain (Pyramid only invokes `ACLAuthorizationPolicy.permits` when a permission is declared).
+
+This means at Chunk 12 alembic drop, **every REST endpoint with `permission='create'/'edit'/'view'/'delete'` + a non-AdminAcl factory breaks**. That includes (extracted from `view_config` grep): all dictionary CRUD (`dictionary.py:206, 244, 750, 800, 958, 1090`), all lexical-entry mutations (`lexical_entry.py:411, 495, 496, 529, 549`), all language CRUD (`language.py:77, 109, 142`), all translations REST (`translations.py:42, 63, 88, 149, 174`), grants (`grant.py:106, 119, 166`), some merge.py + group_entity.py + userrequests.py.
+
+### Why this was missed earlier
+
+Plan preamble line 25 said: "Not touched: `check()`, `groupfinder()`, anything outside `check_direct` call sites (for checks) and outside the 7.9 catalog (for enumeration reads)."
+
+The "Not touched" framing was accurate as a description of *what was refactored*, but it **didn't account for the consequence** that the legacy-table dependency persists in the entire REST traversal-ACL chain (groupfinder + `acl_by_*` + `__acl__` getters + Acl factory classes) and breaks at alembic drop. The original gap analysis treated REST as "GraphQL is the modern path; REST is legacy and ignorable" — empirically wrong.
+
+The user's discussion 2026-04-25 also initially treated the legacy chain as bucket C, until the audit experiment confirmed live use.
+
+### Implication for the plan
+
+`groupfinder` + `acl_by_*` + `__acl__` getters cannot go to bucket C as deletion targets. They need a real refactor before Chunk 12 alembic drop, OR the alembic drop breaks REST permission resolution completely.
+
+**New chunk required**: **Chunk 11.9 — REST traversal-ACL Keto-ization**. Sits between 11.7 and Chunk 10 (cutover-correctness for REST permissions). Drafted in the next rationale section.
+
+### Bucket re-categorization
+
+| Component | Old bucket (before audit) | New bucket (after audit) |
+|---|---|---|
+| `acl_by_groups`, `acl_by_groups_single_id`, `acl_by_subject_override` (models.py) | C (delete in Chunk 12) | **A1 → Chunk 11.9** (refactor to dispatch) |
+| `groupfinder` (acl.py) | C (delete in Chunk 12) | **handled in Chunk 11.9 + cleanup in Chunk 12** (output becomes unused after 11.9; can be unwired + deleted in 12) |
+| Model `__acl__` getter properties (ACLMixin / SimpleAclMixin / NoIdAclMixin in models.py) | C (delete in Chunk 12) | **A1 → Chunk 11.9** (signature change to pass request through to refactored `acl_by_*`) |
+| `acl.check()` (legacy permission-check function — separate from `groupfinder`) | C (delete in Chunk 12) | **C — confirmed dead** per static analysis (only caller is the legacy `check_direct()`'s comparator path; can be deleted alongside `acl_by_*` cleanup in 12) |
+| 14 Acl factory classes (`DictionaryAcl` etc. in models.py) | C (delete in Chunk 12) | **stays valid post-11.9** (no signature changes; mixins refactored under them); deleted in Chunk 12 only if Pyramid traversal-ACL system is also stripped (otherwise kept as factories) |
+
+### Methodology lesson
+
+The 7.9 static catalog + the runtime analyzer (Chunks 9.5 + 11.5) caught references to legacy symbols inside *function bodies that we'd identified for refactor*. They did NOT catch the load-bearing infrastructural use because:
+- 7.9 catalogued symbol references but didn't trace through Pyramid's auth-policy callback mechanism — `groupfinder` is referenced once in `__init__.py:1017` and then invoked indirectly by Pyramid for every request.
+- The runtime analyzer (`[keto-9.5]`) tagged direct ORM queries; auto-tag suppresses noise from already-known sites. `acl_by_*` got auto-tagged as known-noise once seen, masking that they were active in production traffic.
+- Procedure D (user-list parity) compared SQL vs Keto for the same user — identified divergence in dispatch coverage, but didn't touch the question of "is the SQL truth being consulted by anything that shouldn't be?".
+
+**Recommendation for future audits**: when claiming a function is "out of scope" because it's "legacy", verify with a runtime trace that the function isn't actually invoked on live traffic. The 30-minute experiment we ran here would have closed this gap two months ago if executed during 7.9 or 9.5.
+
+## Chunk 11.9 — REST traversal-ACL Keto-ization (drafted 2026-04-25)
+
+Triggered by Item 2 audit findings above. Required to keep REST endpoints with `permission='X'` decorators working through Chunk 12 alembic drop.
+
+### The user's proposed strategy
+
+Per discussion 2026-04-25:
+
+> let's go with 1 [refactor `groupfinder` + `acl_by_*` to use Keto]; I don't think we need to refactor groupfinder, just refactor acl_by_* functions to use our check_direct/keto/shadow/dispatch way, and then groupfinder should no longer have any uses and could be simply dropped later on chunk 12.
+
+Refined strategy: refactor only `acl_by_*` (with the standard `_direct/_keto/_shadow/_dispatch` quartet); leave `groupfinder` essentially untouched in 11.9; drop `groupfinder` in Chunk 12.
+
+### Why this works (the key insight)
+
+Pyramid's permission-check flow:
+1. `AuthTktAuthenticationPolicy.effective_principals(request)` calls `groupfinder(client_id, request)` → returns principal-string set like `{"create:perspective:5_3", "view:dictionary:998_8", "Admin"}`.
+2. View permission check: `ACLAuthorizationPolicy.permits(context, principals, permission)` where `context` = the Acl factory instance.
+3. `ACLAuthorizationPolicy` iterates `context.__acl__` (which calls `acl_by_*`) and matches each `(Allow, principal_str, perm)` against the principals set.
+
+`groupfinder` and `acl_by_*` are tightly coupled: their principal-string formats must match for ACL matching to succeed. Today both walk the same SQL tables and produce the same `"{action}:{subject}:{cid}_{oid}"` strings.
+
+**The refactor insight**: if `acl_by_*_keto` returns `(Allow, Authenticated, action)` tuples instead of group-specific principal strings, the ACL match becomes "any authenticated user gets all the actions Keto says they have on this resource". The `Authenticated` principal is in Pyramid's defaults — no group-string indirection needed.
+
+This makes `groupfinder`'s output **mostly irrelevant** under `KETO_ENABLED=true`:
+- `Authenticated` is always in principals (Pyramid built-in)
+- `Admin` is added by groupfinder for user.id=1 (still useful for AdminAcl-decorated routes)
+- The group-string output (`"create:perspective:5_3"` etc.) becomes unused dead weight
+
+`groupfinder` is still WIRED in `__init__.py:1017` as the auth callback — Pyramid still calls it on every request, it still walks Group×BaseGroup, the result is computed and discarded. Wasteful but harmless until alembic drop.
+
+In Chunk 12: unwire `groupfinder` (`callback=None` in `__init__.py:1017` — one-line change), then delete the function. After alembic drop, the table walk would crash, but unwiring it first means it never runs.
+
+### Refactor design
+
+**`permissions.py`** (or `acl.py` — placement TBD at execution time):
+
+```python
+def acl_by_groups_direct(object_id, client_id, subject, request):
+    """Current SQL-walk behavior, signature-extended with `request` parameter
+    (needed by _keto branch; _direct ignores it). Body identical to current
+    acl_by_groups in models.py."""
+    # ... existing body ...
+
+def acl_by_groups_keto(object_id, client_id, subject, request):
+    """Keto-derived ACL. Returns (Allow, Authenticated, action) tuples for
+    each action the requesting user has on (subject, encoded_object). Includes
+    wildcard (subject_override) handling — wildcards add (Allow, Authenticated, action)
+    same as per-object grants. Special-cases the Published-perspective + 
+    approve_entities Everyone-view path that the legacy direct branch handles.
+    """
+    from pyramid.security import Allow, Authenticated, Everyone
+    acls = []
+    
+    # Special case: Published / Limited-access perspective gets Everyone view+preview
+    # for approve_entities subject (preserves anonymous-read semantics)
+    if subject == 'approve_entities' and client_id and object_id:
+        persp = DBSession.query(DictionaryPerspective).filter_by(
+            client_id=client_id, object_id=object_id).first()
+        if persp and persp.state in ('Published', 'Limited access'):
+            acls += [(Allow, Everyone, 'view'), (Allow, Everyone, 'preview')]
+    
+    # Resolve user from request; anonymous → return only Everyone-acls (if any)
+    userid = request.authenticated_userid if request else None
+    if not userid:
+        return acls
+    client = DBSession.query(Client).filter_by(id=userid).first()
+    if not client:
+        return acls
+    user_id = client.user_id
+    
+    # Per-object grants from Keto
+    obj_str = encode_object((client_id, object_id) if client_id else object_id)
+    user_perms = keto_client.list_permissions_of_user(user_id)
+    namespace_perms = user_perms.get(subject, {})
+    
+    # Add (Allow, Authenticated, action) for each granted action on this object
+    for action in namespace_perms.get(obj_str, []):
+        acls.append((Allow, Authenticated, action))
+    # Wildcard (subject_override) grants apply to any object
+    for action in namespace_perms.get(ALL, []):  # ALL = '__all__'
+        acls.append((Allow, Authenticated, action))
+    
+    return acls
+
+def acl_by_groups_shadow(object_id, client_id, subject, request):
+    """Run both, compare DECISION outcomes (not raw ACL shapes — they differ
+    by design), log mismatches. Returns the direct-branch ACL (Pyramid uses it).
+    
+    Decision comparison: for each (action) in the union of actions appearing
+    in either ACL list, compute would-direct-permit vs would-keto-permit
+    given the request's principals. Log mismatches with full context.
+    """
+    direct = acl_by_groups_direct(object_id, client_id, subject, request)
+    try:
+        keto = acl_by_groups_keto(object_id, client_id, subject, request)
+    except Exception as exc:
+        log.warning("[keto-acl-shadow] keto branch raised %s: %s — using direct",
+                    type(exc).__name__, exc)
+        return direct
+    
+    _compare_acl_decisions(direct, keto, request, subject, object_id, client_id)
+    return direct
+
+def acl_by_groups_dispatch(object_id, client_id, subject, request):
+    from lingvodoc import acl as _acl
+    if _acl.KETO_ENABLED:
+        return acl_by_groups_keto(object_id, client_id, subject, request)
+    if _acl.SHADOW_MODE:
+        return acl_by_groups_shadow(object_id, client_id, subject, request)
+    return acl_by_groups_direct(object_id, client_id, subject, request)
+```
+
+Same shape for `acl_by_groups_single_id_*` and `acl_by_subject_override_*`.
+
+**`models.py` ACLMixin / SimpleAclMixin / NoIdAclMixin updates**:
+
+```python
+class ACLMixin(object):
+    @classmethod
+    def get_subject(cls):
+        return cls.subject
+
+    def __acl__(self):
+        from lingvodoc.permissions import acl_by_groups_dispatch
+        object_id = self.request.matchdict.get(self.object_id, None)
+        client_id = self.request.matchdict.get(self.client_id, None)
+        return acl_by_groups_dispatch(object_id, client_id, self.subject, self.request)
+
+    def __init__(self, request):
+        self.request = request
+```
+
+(SimpleAclMixin and NoIdAclMixin updated identically.)
+
+### Shadow-comparison shape
+
+The non-trivial part. `acl_by_groups_direct` returns `[(Allow, "create:perspective:5_3", "create"), ...]`; `acl_by_groups_keto` returns `[(Allow, Authenticated, "create"), ...]`. These have different principal-string schemes — comparing the lists for equality won't work.
+
+What matters for production correctness: **would Pyramid have permitted the same actions** given the request's principals? So shadow comparison evaluates each ACL list against the principals set and compares outcomes.
+
+```python
+def _compare_acl_decisions(direct_acls, keto_acls, request, subject, object_id, client_id):
+    """For each action seen in either ACL, evaluate whether direct vs keto
+    would permit. Log mismatches. Used in shadow mode."""
+    actions = set()
+    for _allow, _principal, action in direct_acls + keto_acls:
+        if hasattr(action, '__iter__'):
+            continue  # ALL_PERMISSIONS or similar — handle separately if needed
+        actions.add(action)
+    
+    principals = request.effective_principals  # invokes auth policy → groupfinder
+    for action in actions:
+        direct_permits = _evaluate_acl(direct_acls, principals, action)
+        keto_permits = _evaluate_acl(keto_acls, principals, action)
+        if direct_permits != keto_permits:
+            log.warning(
+                "[keto-acl-shadow] mismatch on action=%s subject=%s obj=(%s,%s): "
+                "direct=%s keto=%s principals=%r",
+                action, subject, client_id, object_id,
+                direct_permits, keto_permits, principals)
+
+def _evaluate_acl(acls, principals, action):
+    """Mirrors ACLAuthorizationPolicy.permits's iteration logic."""
+    for allow, principal, perm in acls:
+        if principal in principals:
+            if hasattr(perm, '__iter__'):
+                if action in perm:
+                    return allow == Allow
+            elif perm == action:
+                return allow == Allow
+    return False
+```
+
+### Sites changing
+
+- `lingvodoc/permissions.py` — adds the 3-quartet `acl_by_groups_{direct,keto,shadow,dispatch}` plus `acl_by_groups_single_id_*` plus `acl_by_subject_override_*` plus `_compare_acl_decisions` + `_evaluate_acl` helpers
+- `lingvodoc/models.py` — `acl_by_groups`, `acl_by_groups_single_id`, `acl_by_subject_override` either DELETED (if moved to permissions.py) or kept as backwards-compat aliases delegating to permissions.py; `ACLMixin.__acl__`, `SimpleAclMixin.__acl__`, `NoIdAclMixin.__acl__` updated to call `acl_by_groups_dispatch` etc. with `self.request` passed through
+- No view_config changes; no Acl factory class changes
+
+### Acceptance
+
+- Structural: import + smoke load
+- Repeat the audit experiment (instrumented trace + curl 4-5 REST endpoints with `permission='X'`):
+  - Default mode: `acl_by_groups_dispatch` → `acl_by_groups_direct` (current behavior). Same 403/200 outcomes as today.
+  - SHADOW_MODE: same outcomes; `[keto-acl-shadow] mismatch` logs only on real divergence.
+  - KETO_ENABLED: outcomes match direct mode for representative requests.
+- Smoke: log into FE, exercise dictionary CRUD + lexical entry mutations + grant flows under each mode; manually verify same UX.
+- Iterative: shadow + cutover-rehearsal under SHADOW_MODE / KETO_ENABLED. Pass count within selenium flake of stable baseline.
+
+### Sequencing
+
+```
+  ✅ 11.5 + 11.5.1
+       ↓
+  Chunk 11.7  (A1 sites in business logic + Alembic A)
+       ↓
+  Chunk 11.9  (REST traversal-ACL Keto-ization — this chunk)
+       ↓
+  Chunk 10    (flag flip)
+       ↓
+  Bake-in
+       ↓
+  Chunk 11.8  (B' sites + Alembic B)
+       ↓
+  Chunk 12    (alembic drop + groupfinder unwire + bucket-C deletion)
+```
+
+11.7 and 11.9 can in principle land in either order (no functional dependency between them) — both must complete before Chunk 10. Suggested order: 11.7 first because its scope is well-defined and mostly tested already through the existing dispatch chain; 11.9 second because its shadow-comparison shape is novel and benefits from having the Procedure-D-style verification mature.
+
+### What this chunk does NOT do
+
+- Does NOT refactor `groupfinder` body (per user's preferred scope)
+- Does NOT unwire `groupfinder` from auth policy callback (Chunk 12)
+- Does NOT delete `acl.check()` legacy function (Chunk 12 — confirmed unused by audit)
+- Does NOT change view_config decorators or Acl factory classes (callsites/factories preserved)
+- Does NOT touch GraphQL acl_check chain (already migrated via `acl.check_dispatch`)
+
+### Open questions (resolve at execution)
+
+1. **Performance impact of Keto-call-per-ACL-build**: every REST request with `permission='X'` triggers `keto_client.list_permissions_of_user(user_id)` (cached?) plus possibly `list_permissions_on_object` if the keto branch needs object-side data. Profile representative requests; cache `list_permissions_of_user` per-request.
+2. **Org-membership-derived principals**: today's `groupfinder` walks `user.organizations` and includes `org.groups`-derived principals. Are these covered by `keto_client.list_permissions_of_user`? Verify Keto's `members` subject-set rule (if defined in `namespaces.ts`) covers transitive org-membership permissions; if not, may need to enumerate org memberships separately and add their permissions.
+3. **`AuthenticatedAcl` factory**: doesn't inherit any of the mixins (separate class). Its `__acl__` is presumably static. Verify it doesn't need any refactor.
+4. **Reliance on `request.effective_principals` in shadow comparison**: this triggers `groupfinder` (Pyramid auth callback). Recursion concern? `__acl__` runs after authentication, so principals are already cached — should be safe; verify at execution.
+5. **`PerspectivePublishAcl`, `ApproveAllAcl`**: special factories not covered by the 3 mixins. Read their `__acl__` bodies; refactor analogously.
 

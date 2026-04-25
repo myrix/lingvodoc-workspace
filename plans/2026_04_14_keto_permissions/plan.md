@@ -70,27 +70,36 @@ Snapshot 2026-04-23 evening (during exp iterative for Chunk 9.5 signal collectio
 | 11.5 — Write-side + enumeration-read dispatch symmetry | ✅ — post-Chunk-11.5.1 iterative `bzr8iowqa` (2026-04-24 01:43–03:33 UTC, 6595s) completed clean: **273 passed (exact stable baseline match)**, 0 `[keto-shadow]`/`[keto-list-shadow]`/`[keto-write]` mismatches. Post-iterative sweep H 15/15, E 9/9, G 12/12, I 10000/10000, **D 0 divergences** | Core refactor: extends dispatch pattern to writes + enumeration reads, encapsulates creation-pattern sites via `grant_default_permissions(...)` with DEFAULTS constants + `move_users_between_subjects` helper, backwards-compat aliases kept. First acceptance run (b4mwfnro6) surfaced subprocess-spawn config-inheritance gap → Chunk 11.5.1 follow-up fix (see below). Final acceptance: 5 lingvodoc commits for 11.5 (`435cba2d`, `7984fbd3`, `342640d8`, `01327125`, `d26290dd`) + 2 for 11.5.1 (`a37180f6`, `25891347`). |
 | 11.7 — Cutover-correctness refactor (NEW 2026-04-25) | drafted (this chunk's section + [`chunk_11_7/`](chunk_11_7/) site list); execution pending | A1 sites identified during user discussion 2026-04-25: 8 direct-SQL CHECK sites (corpus_converter / dialeqt / convert_five_tiers `check_*_perm` × 3, lexical_entry, search.basic_search, utils/merge.check_user_merge_permissions_direct, edit_role inline gate) + 1 SQL-only WRITE site (views.create_group) + Alembic A migration for `grant.additional_metadata['roles']` → `role_tuples` data shape. Pre-Chunk-10 prerequisite — these sites would diverge under `KETO_ENABLED=true`. |
 | 11.8 — Callsite-shape cleanup (NEW 2026-04-25) | drafted ([`chunk_11_8/`](chunk_11_8/)); execution gated on Chunk 10 cutover stable | B' sites: BaseGroup-by-name lookups in dictionary.py (4) + gql_basegroup.py (1), BaseGroup-by-id in edit_role, per-basegroup iteration in organization.py, minor merge.py BaseGroup lookups (3), state_group/approve_group queries in userrequests.py (4), Item-14 handler post-cutover dual-write removal + Alembic B dropping `roles`. NOT cutover-correctness blockers (these dispatch via aliases today); landed pre-Chunk-12 to make alembic drop a surgical commit. |
+| 11.9 — REST traversal-ACL Keto-ization (NEW 2026-04-25) | drafted (rationale.md "Chunk 11.9 — REST traversal-ACL Keto-ization"); execution pending | **Discovered via 2026-04-25 audit experiment**: `acl_by_groups` / `acl_by_groups_single_id` / `acl_by_subject_override` (in models.py) are LIVE-USED by ~50 REST routes with `permission='X'` decorators via Pyramid's traversal-ACL system. Cannot go to bucket C as planned. Refactor: `acl_by_*_direct/keto/shadow/dispatch` quartet pattern; `_keto` branch returns `(Allow, Authenticated, action)` tuples derived from `keto_client.list_permissions_of_user`; ACLMixin / SimpleAclMixin / NoIdAclMixin `__acl__` methods updated to call dispatch; `groupfinder` left untouched (its output becomes mostly unused under KETO_ENABLED=true; unwired + deleted in Chunk 12). Pre-Chunk-10 prerequisite. |
 | 12 — Backup setup + alembic drop + initializedb + bucket-C deletion | drafted (alembic parked in drafts/, initializedb Keto-seed landed `130a059d`); execution gated; becomes purely-deletion after 11.7 + 11.8 | backup cron design pending; alembic drop + initializedb test gated on 9.5 + 10 + 11 + 11.5 + 11.7 + 11.8. **Bucket C deletions added 2026-04-25**: sync.py comment-out + NIE (out of Keto-transition scope, treat as separate feature if revived); legacy `acl.check()` / `groupfinder()` / model `__acl__` getters (legacy resource-traversal ACL — unused per audit, candidate for deletion). Post-11.8 the alembic drop is paired with `_direct`/`_shadow` backend deletion inside `permissions.py` + bucket-C deletions; no callsite churn anywhere else. |
 
 **Critical sequencing**: 9.3 reader migration MUST complete before 12's alembic drop. The "deferred to cleanup release (future)" framing in earlier acceptance.md notes is wrong for the read-side migration — it's a Chunk 12 prerequisite, not a post-cutover follow-up.
 
-**Sequencing as of 2026-04-25** (after dispatch-shape conformance discussion):
+**Sequencing as of 2026-04-25** (after dispatch-shape conformance discussion + Item 2 audit findings):
 
 ```
   ✅ 11 + 11.5 + 11.5.1 (today)
        ↓
-  Chunk 11.7  — cutover-correctness refactor (A1 sites)
-       ↓                  + Alembic A: roles → role_tuples
+  Chunk 11.7  — cutover-correctness refactor (A1 sites: business logic)
+                          + Alembic A: roles → role_tuples
+       ↓
+  Chunk 11.9  — REST traversal-ACL Keto-ization
+                          (acl_by_*_direct/keto/shadow/dispatch quartet;
+                           ACLMixin / SimpleAclMixin / NoIdAclMixin updated;
+                           groupfinder untouched, becomes mostly-unused)
+       ↓ (11.7 and 11.9 can land in either order; both must precede 10)
   Chunk 10    — flag flip (KETO_ENABLED=true) — production cutover
        ↓                  bake-in period (suggest ≥7 days clean)
   Chunk 11.8  — callsite-shape cleanup (B' sites)
        ↓                  + Alembic B: drop roles field
   Chunk 12    — alembic drop + permissions.py _direct/_shadow deletion
-                          + sync.py NIE + legacy check()/__acl__ deletion
+                          + sync.py NIE + legacy acl.check() deletion
+                          + groupfinder unwire + delete (auth callback → None)
+                          + acl_by_* in models.py deletion (now in permissions.py)
                           + initializedb legacy seed removal
 ```
 
-**Currently unblocked for**: Chunk 11.7 (draft + acceptance run). Chunk 10 gated on 11.7 ✅. Chunk 11.8 gated on Chunk 10 stable. Chunk 12 gated on 11.8 ✅.
+**Currently unblocked for**: Chunk 11.7 + Chunk 11.9 (draft + acceptance runs, can be parallelized or serialized). Chunk 10 gated on BOTH 11.7 + 11.9 ✅. Chunk 11.8 gated on Chunk 10 stable. Chunk 12 gated on 11.8 ✅.
 
 Chunks ✅: 1-9.5, 9.7, **11** (as of 2026-04-23 19:36 UTC — shadow iterative attempt #3 `bnwqwkvb2` completed clean with 274/397 passed and zero `[keto-shadow] mismatch`; see [`chunk_11/README.md`](chunk_11/README.md) for the full shadow-window narrative across attempts #1 killed / #2 surfaced creation.py miss / #3 clean post-fix).
 
@@ -1965,7 +1974,115 @@ suspected to have drifted.
 - Does not drop BaseGroup / Group / user_to_group_association from models.py (Chunk 12).
 - Does not run the alembic-drop migration (Chunk 12).
 - Does not touch `views/v2/sync.py` (bucket C — Chunk 12 comment-out + NIE).
-- Does not touch `acl.py` legacy `check()` / `groupfinder()` (bucket C — Chunk 12).
+- Does not touch `acl.py` legacy `check()` / `groupfinder()` (bucket C — Chunk 12, but see Chunk 11.9 finding that re-categorizes some legacy items).
+
+---
+
+## Chunk 11.9: REST traversal-ACL Keto-ization (NEW 2026-04-25)
+
+Drafted 2026-04-25 in response to Item 2 audit finding (rationale.md
+"Item 2 audit findings — REST traversal-ACL chain is live"). The
+audit experiment (instrumented `acl_by_*` + `groupfinder` traces +
+curled REST endpoints) confirmed the legacy traversal-ACL chain is
+load-bearing for ~50 REST routes with `permission='X'` decorators.
+Cannot be deleted as bucket C; must be refactored before Chunk 10
+flag flip OR Chunk 12 alembic drop breaks REST permission resolution
+completely.
+
+See [rationale.md "Chunk 11.9 — REST traversal-ACL Keto-ization"](rationale.md#chunk-119--rest-traversal-acl-keto-ization-drafted-2026-04-25)
+for the full design including: per-quartet function pseudocode,
+shadow-comparison shape (decisions-not-shapes), `groupfinder`
+treatment (untouched in 11.9, deleted in 12), open questions.
+
+### Scope
+
+Refactor the 3 module-level functions in `lingvodoc/models.py` that
+build ACL lists from `BaseGroup × Group × user_to_group_association`
+joins:
+
+- `acl_by_groups(object_id, client_id, subject)` (compound-id resources: dictionary, perspective, etc.)
+- `acl_by_groups_single_id(object_id, subject)` (single-int resources: organization)
+- `acl_by_subject_override(subject)` (wildcard-only resources)
+
+Each gets the standard `_direct` / `_keto` / `_shadow` / `_dispatch`
+quartet treatment. Move out of `models.py` into `permissions.py`
+(or `acl.py`) — placement decided at execution.
+
+The 3 mixin classes in `models.py` that consume these (`ACLMixin`,
+`SimpleAclMixin`, `NoIdAclMixin`) get their `__acl__` methods
+updated to call the new `acl_by_*_dispatch` and pass `self.request`
+through. Mixin signatures otherwise unchanged.
+
+The 14 Acl factory classes (`DictionaryAcl`, `PerspectiveAcl`, etc.)
+are NOT changed — they inherit the updated mixins. View_configs are
+NOT changed — same `factory='lingvodoc.models.<X>Acl'` declarations
+work.
+
+### Key design decisions
+
+1. **`_keto` branch returns `(Allow, Authenticated, action)` tuples**
+   instead of group-specific principal strings. ACL match becomes
+   "any authenticated user gets the actions Keto says they have".
+   `Authenticated` is in Pyramid's default principal set — no
+   group-string indirection needed.
+
+2. **`groupfinder` left untouched in 11.9** (per user 2026-04-25
+   discussion). Its group-string output becomes mostly-unused under
+   `KETO_ENABLED=true` (only `Admin` for user.id=1 still relevant).
+   Pyramid still calls it on every request; it still walks
+   Group×BaseGroup; result is computed and discarded. Wasteful but
+   harmless until alembic drop. **Chunk 12 unwires** it
+   (`callback=None` in `__init__.py:1017`, one-line change) and
+   deletes the function.
+
+3. **Shadow-mode comparison is decisions-not-shapes**. Direct branch
+   returns `(Allow, "create:perspective:5_3", "create")` style;
+   keto branch returns `(Allow, Authenticated, "create")` style.
+   Comparing raw lists won't work because shapes differ by design.
+   Instead, evaluate each ACL list against the request's principal
+   set per-action and compare permit/deny outcomes. New helper
+   `_evaluate_acl(acls, principals, action)` mirrors
+   `ACLAuthorizationPolicy.permits` iteration logic.
+
+4. **Special-case Published-perspective `Everyone` view path**
+   preserved in `_keto` branch identically to `_direct` (anonymous
+   read of published lexical entries semantically required;
+   Everyone→view+preview tuples added regardless of Keto).
+
+### Files to modify
+
+- `lingvodoc/permissions.py` (or new `acl_factory_helpers.py`) — adds the 3 quartets + `_compare_acl_decisions` + `_evaluate_acl` helpers
+- `lingvodoc/models.py`:
+  - `acl_by_groups`, `acl_by_groups_single_id`, `acl_by_subject_override` — either kept as backwards-compat aliases delegating to permissions.py OR deleted (their callers — the mixins — get updated to use the dispatch directly)
+  - `ACLMixin.__acl__`, `SimpleAclMixin.__acl__`, `NoIdAclMixin.__acl__` — call `acl_by_groups_dispatch(object_id, client_id, subject, self.request)` etc.
+- `lingvodoc/acl.py` — no changes (groupfinder untouched; `check()` not touched here either, deletion in 12)
+- View_configs / Acl factory classes / Pyramid auth-policy wiring — NO changes
+
+### Acceptance
+
+| Stage | Bar |
+|---|---|
+| Structural | Imports + signature changes compile; mixins updated; smoke load |
+| Audit-experiment regression | Repeat the 2026-04-25 trace experiment under each mode (default / SHADOW_MODE / KETO_ENABLED). All 4-5 representative REST endpoints (anon GET dictionary_roles, anon PUT dictionary, GraphQL POST, etc.) produce same HTTP status codes as today's main stack |
+| Smoke (~10 min, manual via FE) | Login → exercise dictionary CRUD + lexical entry mutations + grant flows under each of the 3 modes; visually verify same UX |
+| Shadow iterative (~2h) under SHADOW_MODE=true | Zero `[keto-acl-shadow] mismatch` log entries (signal that direct + keto ACL decisions agree). Pass count within selenium flake of stable baseline. |
+| **Cutover rehearsal iterative (~2h)** under KETO_ENABLED=true | Pass count within selenium flake of shadow run; this is the real Chunk 10 preview for the REST permission path. |
+
+### Sequencing
+
+- **Prerequisite**: Chunks 11.5 + 11.5.1 ✅ (dispatch infrastructure in place)
+- **Parallel-able with Chunk 11.7**: no functional dependency; both must complete before Chunk 10. Suggested order: 11.7 first (mature dispatch shape), 11.9 second (novel shadow-comparison; benefits from 11.7's verification practice maturing).
+- **Unblocks**: Chunk 10 cutover (now safe across BOTH GraphQL + REST permission paths)
+
+### What this chunk does NOT do
+
+- Does not refactor `groupfinder` body (per user's preferred minimal scope; deferred to Chunk 12 where it gets unwired + deleted).
+- Does not change view_config decorators (50 routes preserved).
+- Does not change Acl factory classes (14 classes preserved).
+- Does not change Pyramid auth-policy wiring (deferred to Chunk 12).
+- Does not delete legacy `acl.check()` (Chunk 12 — confirmed dead-code by audit).
+- Does not touch GraphQL `acl_check` chain (already migrated via `acl.check_dispatch`).
+- Does not touch `views/v2/sync.py` (still bucket C).
 
 ---
 
@@ -2234,18 +2351,27 @@ Updated 2026-04-25 to reflect 11.7 + 11.8 prerequisites + bucket-C deletion scop
       legacy symbols
 
   Execution order (single commit or tightly-coupled sequence):
-    1. Bucket-C deletions:
+    1. Bucket-C deletions + Chunk-11.9 follow-ups:
        a. Comment out sync.py code referencing legacy permission models;
           `raise NotImplementedError("sync.py is out of Keto-transition
           scope; if desktop-sync is revived, refactor as separate feature")`
           in functions/methods that lost code.
-       b. Delete acl.py legacy: `check()`, `groupfinder()`, the legacy
-          imports of `acl_by_groups` / `acl_by_groups_single_id` /
-          `user_to_group_association`.
-       c. Delete models.py: `acl_by_groups`, `acl_by_groups_single_id`,
-          `acl_by_subject_override` functions; the `__acl__` getter
-          properties at lines 2454, 2467, 2479, 2592, 2611 that depend
-          on them.
+       b. Unwire `groupfinder` from auth-policy callback in
+          `__init__.py:1017` (change `callback=groupfinder` → `callback=None`
+          OR a trivial Admin-only callback). Then delete `groupfinder` in
+          acl.py. Verify post-unwire that REST routes with `permission='X'`
+          decorators still resolve correctly (Chunk 11.9 made the principal
+          set output of groupfinder mostly unused, so unwiring is safe).
+       c. Delete legacy `acl.check()` function (confirmed dead-code by 2026-04-25
+          audit; see rationale.md "Item 2 audit findings" section).
+       d. Delete `acl_by_groups`, `acl_by_groups_single_id`, `acl_by_subject_override`
+          from models.py — they are now in permissions.py per Chunk 11.9 (or
+          their backwards-compat shims in models.py if 11.9 chose that path).
+          Mixin classes (`ACLMixin`, `SimpleAclMixin`, `NoIdAclMixin`) and
+          their dependent Acl factory classes can be deleted IFF Pyramid's
+          traversal-ACL system is also stripped (otherwise they remain as
+          factory factories — see Chunk 11.9 Open Question 5). Decide at
+          execution time.
     2. Land code-side cleanup (permissions.py _direct/_shadow deletion,
        models.py BaseGroup/Group/user_to_group_association deletion,
        widespread import cleanup grep pass, initializedb.py legacy seed
