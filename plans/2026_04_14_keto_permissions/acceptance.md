@@ -1112,3 +1112,52 @@ Captured as feedback memory `feedback_edit_and_test_same_stack.md`: edit AND tes
 | [`chunk_12/inventory.md`](chunk_12/inventory.md) | Pre-flight inventory of all surface; ordered execution plan |
 | [`chunk_12/final_iterative/`](chunk_12/final_iterative/) | Final verification iterative output (run.log, reset.log, results.xml) — populated post-completion |
 
+
+### Amendments (post-iterative-v1 cycle)
+
+#### Amendment 01 — fix 3 missed `dbBaseGroup` references in `query.py` (lingvodoc `d8917a4a`)
+
+Final-verification iterative v1 (`bovrzizuh`) completed 2026-04-26 22:10 UTC: **199/397 PASS, -74 vs 273 baseline**. Root cause: 3 resolvers in `lingvodoc/schema/query.py` (`resolve_get_user_groups`, `resolve_dictionaries`, `resolve_all_basegroups`) still called `DBSession.query(dbBaseGroup)` in their bodies after my Chunk 12 commit 5 (`8d7c1247`) bulk-regex-stripped the `BaseGroup as dbBaseGroup` import from the file.
+
+Fix: replaced all 3 sites with constants from `permissions.py`:
+- `resolve_get_user_groups`: `BASEGROUP_NAMES.get((namespace, relation))` for the (subject, action) → name mapping
+- `resolve_dictionaries`: set membership against `DICTIONARY_DEFAULTS` and `PERSPECTIVE_DEFAULTS`
+- `resolve_all_basegroups`: iteration over `BASEGROUP_NAMES.keys()` constructing synthetic `_BaseGroupRow` objects
+
+Verified post-fix: targeted GraphQL smoke against all 3 resolvers returns `{"data": {...}}` (not `{"errors": [...]}`); aggressive grep across the full codebase confirms 0 remaining live refs to deleted ORM types.
+
+This is the failure that motivated the methodology evolution captured in `chunk_12/methodology_import_removal.md` and the global-memory `feedback_dynamic_lang_static_analysis.md` (pyflakes-on-every-edit).
+
+#### Amendment 02 — fix dangling `base_groups` reference in initializedb.py (lingvodoc `717bd473`)
+
+Pyflakes audit (post-amendment-01) flagged `lingvodoc/scripts/initializedb.py:431`: `undefined name 'base_groups'`. Bug from Chunk 12 commit 4 (`1e09f40a` initializedb seed removal) — deleted the `base_groups` list construction but missed a downstream reference at line 431-434 iterating it.
+
+Fix: replaced with direct ROLE_CATALOG lookup `ROLE_CATALOG['dictionary_status_edit']` → 33. Same numeric id the pre-Chunk-12 code resolved via name lookup.
+
+Affects fresh-DB provisioning only; does not affect the iterative (paired-template-reset CREATEs from existing template, never invokes initializedb).
+
+#### Amendment 03 — body-import justification comments (lingvodoc `f6039f4e`)
+
+Per the Python-specific sub-principle of the dynamic-lang static-analysis methodology: every body-level import should EITHER be hoisted OR carry a `# inline import: <reason>` comment.
+
+Audit findings: 166 body-imports across 33 of 43 Keto-touched files; 90% (150) Keto-era additions (introduced 2026-04-21 onwards, mostly to break circular dependencies during the permissions/models/schema refactor).
+
+Mechanical-pass approach (per user's recommendation, in favor of per-site review which would be days of work): applied uniform comment to every site lacking justification:
+> # inline import: quick and simple to prevent potential circular dependency; can be investigated more closely and perhaps refactored in the future.
+
+122 distinct comment insertions covering all 166 body-imports (some sites batch-counted as multi-name imports on the same line). Verified via `bin/check-body-imports`: 0 unjustified body-imports remaining across the change-set.
+
+No runtime behavior change (comments are no-ops). Optional out-of-plan follow-up: per-site review to refine comments + restructure dep graph to eliminate circular-break necessity (multi-day effort).
+
+### Updated Artifacts
+
+| File | Description |
+|---|---|
+| [`chunk_12/inventory.md`](chunk_12/inventory.md) | Pre-flight inventory of all surface; ordered execution plan |
+| [`chunk_12/final_iterative/`](chunk_12/final_iterative/) | v1 iterative output: 199/397 PASS, -74 vs baseline. Root cause + fix: amendment 01. |
+| [`chunk_12/final_iterative_v2/`](chunk_12/final_iterative_v2/) | v2 iterative (in flight at writeup time; post-amendment-01) |
+| [`chunk_12/methodology_import_removal.md`](chunk_12/methodology_import_removal.md) | Decision narrative covering 3 reframings: post-commit safety net → pre-commit pyflakes for import-removal-only → pyflakes-on-every-edit as primary |
+| [`chunk_12/audit_module_level_imports.md`](chunk_12/audit_module_level_imports.md) | Body-imports audit + git-blame attribution + categorization + decision to mechanically apply uniform comment |
+| [`chunk_12/out_of_plan_followups.md`](chunk_12/out_of_plan_followups.md) | Items discovered during Chunk 12 that are not Chunk 12's responsibility but should be tracked |
+| [`workspace/bin/post-import-cleanup-check`](../../bin/post-import-cleanup-check) | Git-history body-grep tool (layer 3 retroactive audit) |
+| [`workspace/bin/check-body-imports`](../../bin/check-body-imports) | Body-import justification-comment checker |
