@@ -2,13 +2,16 @@
 
 End-to-end procedure for restoring lingvodoc to operation from `pg_dump`
 backups, in the post-Keto-cutover world (Chunk 12 of
-`plans/2026_04_14_keto_permissions/`).
+`plans/2026_04_14_keto_permissions/` ✅).
 
-This runbook is **draft**. The cron-side and operational-monitoring
-specifics are server-environment-dependent and will firm up during Chunk
-12 execution. Pre-cutover (current state) the only relevant change vs.
-the pre-Keto restore procedure is the addition of step 3 (Keto restore)
-and step 5 (reconcile).
+Status: **finalized as of Chunk 12 ✅** (2026-04-26). The cron-side
+remains server-environment-dependent (the actual cron script lives
+outside this repo); the in-repo procedure below is the canonical
+operator runbook. Post-Chunk-12 the legacy SQL permission tables
+(`basegroup` / `group` / `user_to_group_association` /
+`organization_to_group_association`) are gone; permission state lives
+exclusively in Keto. The runbook reflects this — there is no
+SQL-permission-fallback path.
 
 ## Backup invariants (recap from rationale.md)
 
@@ -202,8 +205,9 @@ To validate this runbook end-to-end before relying on it in production:
 4. Confirm reconciliation drops the expected orphan(s); confirm the
    missing-tuple case behaves per the table above.
 
-This smoke is itself part of the Chunk 12 acceptance bar (see
-[plan.md Chunk 12](../plans/2026_04_14_keto_permissions/plan.md#chunk-12-backup-setup-post-cutover)).
+This self-smoke is recommended once per environment after the Chunk 12
+deploy and after any subsequent change to the cron script, the
+reconciliation script, or the Keto OPL (namespaces.ts).
 
 ## Future evolution
 
