@@ -113,8 +113,11 @@ helpers). The signals to watch are:
 |---|---|
 | Iterative pass count | Within selenium flake (typically ±5) of stable baseline (273) |
 | Pserve log signals | Zero entries from the monitor pattern above |
-| Post-iter G+H+E+I+D sweep | All 0 failures (same as Phase E sweep pattern) |
+| Post-iter G — SQL-side checks | **Expected to FAIL** (3 failures: `grant_user_permission: SQL user in group.users`, `add_user_to_organization: SQL user in org.users`, `grant_user_permissions_bulk: SQL row inserted`). Under KETO_ENABLED=true, dispatch routes to `_keto` which doesn't write SQL — the failures confirm cutover semantic. **Keto-side checks must still PASS.** |
+| Post-iter H+E+I+D sweep | All 0 failures (same as shadow run; these don't depend on dual-write semantic) |
 | Smoke regression on representative endpoints | Same HTTP status codes as shadow run |
+
+**Note on Procedure G under KETO_ENABLED=true**: G was designed for the dual-write era (Chunks 9-11 shadow mode). Its SQL-side assertions assume `grant_*` dispatches to `_direct` (which writes SQL) or `_shadow` (which writes both). Under KETO_ENABLED=true, dispatch routes to `_keto` exclusively — SQL is bypassed by design. So 3-of-12 G failures are EXPECTED semantic confirmations, not refactor regressions. Future enhancement: add a `--mode keto` flag to G that flips its assertion polarity for SQL-side checks.
 
 ## Post-iterative actions
 
