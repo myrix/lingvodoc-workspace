@@ -414,6 +414,133 @@ Both iteratives start from paired template-reset state per
 
 6. **Backwards-compat shims**: `acl_by_groups` etc. may have external import sites in scripts (`scripts/migrate/`, `scripts/restore_entities_fields/` — these are excluded scope but might import). Verify with grep before deleting from models.py; if external imports exist, keep shims that delegate to `acl_by_*_dispatch`.
 
+## Lessons from Chunk 11.7 execution that inform 11.9
+
+Captured 2026-04-26 during Phase E of 11.7 (while shadow iterative was
+running). These directly shape 11.9's acceptance plan.
+
+### 1. Selenium-test coverage audit before relying on iterative
+
+Chunk 11.7 Phase E (`phase_e_userrequest_probe.md` "Test-coverage
+audit") found that the selenium suite has **zero coverage** of the
+`accept_userrequest` flow — the iteratives wouldn't have caught a
+Phase D bug. Decision: write a custom probe.
+
+**For 11.9, the same audit must run before assuming iteratives suffice.**
+Specifically: which REST endpoints with `permission='X'` decorators
+are actually exercised by the selenium suite? Endpoints that ARE
+exercised (dictionary CRUD, lex entry mutations, language CRUD,
+translations REST, role mgmt, search) get coverage from iteratives;
+endpoints that are NOT exercised need targeted probes. Quick grep
+mapping needed before declaring Phase E ✅.
+
+Prior expectation was that ~50 REST endpoints would be exercised by
+iteratives — likely true for the active CRUD paths but worth
+confirming per-endpoint, not assumed wholesale.
+
+### 2. Custom-probe pattern works (3-mode coverage)
+
+`chunk_11_7/phase_e_userrequest_probe.py` exercised the userrequest
+handler under default + shadow + keto modes (172 dispatch calls × 3
+modes = 516 successful dispatches, zero failures). The same pattern
+applies for 11.9:
+
+- Pick a representative REST endpoint with each Acl factory shape
+  (ACLMixin, SimpleAclMixin, NoIdAclMixin, custom `__acl__` overrides)
+- Snapshot the ACL list returned by `acl_by_groups_dispatch` /
+  `acl_by_groups_single_id_dispatch` / `acl_by_subject_override_dispatch`
+  under each mode
+- Verify ACL list equivalence (or decision equivalence) across modes
+- Optionally trace through `ACLAuthorizationPolicy.permits` to verify
+  the principal-string match yields the right answer
+
+Probe shape: bootstrap pyramid + DBSession; flip `acl.KETO_ENABLED` /
+`acl.SHADOW_MODE` flags directly; snapshot+compare; rollback. ~30-60
+min to write, faster verification than waiting for iterative.
+
+### 3. Live-trace experiment is the canonical "is this actually called?"
+audit
+
+The 2026-04-25 trace experiment (instrumenting `acl_by_*` +
+`groupfinder` with file-based stderr trace, then curling REST endpoints)
+was decisive in proving the legacy chain is live. Same experiment shape
+applies post-11.9 to verify:
+
+- `acl_by_*_dispatch` actually fires (not bypassed somewhere)
+- The right backend is selected per mode (`_direct` in default, `_keto`
+  under KETO_ENABLED, `_shadow` under SHADOW_MODE)
+- The Authenticated-principal ACL match yields the same HTTP outcomes
+  as the legacy direct-branch ACL match (per representative request)
+
+Pattern: instrument all 3 quartets' branches with file-based trace;
+restart pserve; curl 4-5 representative endpoints with various
+permission shapes (anon GET dictionary_roles, anon PUT dictionary,
+authenticated GET, etc.) under each mode; revert; restart clean.
+
+This is **stronger evidence than fast gates** because it confirms
+runtime routing. Should be part of 11.9 Phase E acceptance.
+
+### 4. Shadow-comparison shape novelty — extra-careful verification
+
+11.7's dispatch refactor reused existing direct/keto/shadow patterns.
+11.9 introduces a NEW shape: shadow comparison at the
+**permission-decision** level (not ACL-list level), because
+direct-branch ACLs use group-string principals and keto-branch ACLs
+use `Authenticated`. The `_evaluate_acl(acls, principals, action)`
+helper mirrors `ACLAuthorizationPolicy.permits` iteration logic —
+**any bug in `_evaluate_acl` would mask real divergences**.
+
+Pre-execution sanity check: write a unit test for `_evaluate_acl` that
+covers:
+- principal in principals + action match → True
+- principal in principals + action mismatch → False
+- principal not in principals → False (regardless of action)
+- ALL_PERMISSIONS handling (perm is iterable)
+- Empty acls list → False
+- Empty principals list → False (except for Everyone-shaped acls)
+
+Roughly 6-10 hand-curated assertions. Cheap insurance.
+
+### 5. Keto write-failure resilience proven; reuse pattern
+
+Phase D's `_keto_write_tuples_safe` log-don't-raise wrapper has been
+exercising in production-like flows for chunks 9-11. 11.9 can rely on
+the same pattern for `_keto_delete_tuple_safe` cleanup paths in shadow
+mode (Keto failures during shadow comparison shouldn't break the
+direct-branch return).
+
+### 6. Idempotency assertions in write-side helpers
+
+Phase D's `role_tuple_for_group` / `_add_rt` dedup pattern
+(set-based) is the canonical shape. 11.9's shadow-comparison helpers
+should similarly avoid double-counting ACLs that appear in both
+branches.
+
+### 7. Iterative verification timing pattern
+
+Phase E's "fast gates first, then iterative in background" pattern
+worked well — ~5 min of fast gates gave high confidence the refactor
+was sound, then the 2h iterative ran as background regression
+coverage. Same pattern for 11.9:
+
+- 11.9 fast gates: G+H+E+I+D+C (read-side dispatch invariants —
+  the same set as 11.7's gates, since the refactor doesn't change
+  these paths' shape)
+- 11.9 custom probe: per-Acl-factory-shape probe, all 3 modes
+- 11.9 iterative: shadow + cutover-rehearsal, 2h each, background
+
+Estimated 11.9 wall time: 30-60 min refactor + 30 min probe + 5 min
+fast gates + 4-5h iteratives (background). Comparable to 11.7.
+
+### 8. Rollback safety pattern
+
+11.7 left the `roles` field present-but-unused through Chunk 10 →
+11.8 bake-in window for rollback safety. 11.9 has no equivalent
+data-side rollback concern — the refactor is purely code-shape, so
+rollback = revert the lingvodoc commits. Keep this in mind: 11.9
+acceptance can be more aggressive than 11.7 because rollback is
+cheaper.
+
 ## What this chunk does NOT do
 
 - Does NOT refactor `groupfinder` body (Chunk 12 unwires + deletes per user-preferred minimal scope)
