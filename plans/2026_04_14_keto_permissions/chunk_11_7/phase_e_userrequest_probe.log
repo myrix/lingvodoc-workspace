@@ -1,0 +1,30 @@
+2026-04-26 00:21:48,524 [lingvodoc.schema.gql_cognate] WARNING liboslon.so
+2026-04-26 00:21:48,592 [phase_e_probe] INFO === Probe start: grant_id=1 user_id=6 ===
+2026-04-26 00:21:48,592 [phase_e_probe] INFO [default] mode set: KETO_ENABLED=False SHADOW_MODE=False
+2026-04-26 00:21:48,625 [phase_e_probe] INFO [default] grant_id=1 user_id=6 role_tuples=172
+2026-04-26 00:21:48,711 [phase_e_probe] INFO [default] before: sql_groups=727 keto_namespaces=12
+2026-04-26 00:21:52,373 [phase_e_probe] INFO [default] after:  sql_groups=851 keto_namespaces=12
+2026-04-26 00:21:52,373 [phase_e_probe] INFO [default] sql_added=124
+2026-04-26 00:21:52,373 [phase_e_probe] INFO [default] keto_missing_after_dispatch=124
+2026-04-26 00:21:52,374 [phase_e_probe] INFO [default] PASS
+2026-04-26 00:21:52,374 [phase_e_probe] INFO [shadow] mode set: KETO_ENABLED=False SHADOW_MODE=True
+2026-04-26 00:21:52,377 [phase_e_probe] INFO [shadow] grant_id=1 user_id=6 role_tuples=172
+2026-04-26 00:21:52,387 [phase_e_probe] INFO [shadow] before: sql_groups=727 keto_namespaces=12
+2026-04-26 00:21:56,480 [phase_e_probe] INFO [shadow] after:  sql_groups=851 keto_namespaces=12
+2026-04-26 00:21:56,480 [phase_e_probe] INFO [shadow] sql_added=124
+2026-04-26 00:21:56,481 [phase_e_probe] INFO [shadow] keto_missing_after_dispatch=0
+2026-04-26 00:21:56,481 [phase_e_probe] INFO [shadow] cleaning up 172 Keto tuples written during dispatch
+2026-04-26 00:21:56,671 [phase_e_probe] INFO [shadow] PASS
+2026-04-26 00:21:56,672 [phase_e_probe] INFO [keto] mode set: KETO_ENABLED=True SHADOW_MODE=False
+2026-04-26 00:21:56,673 [phase_e_probe] INFO [keto] grant_id=1 user_id=6 role_tuples=172
+2026-04-26 00:21:56,683 [phase_e_probe] INFO [keto] before: sql_groups=727 keto_namespaces=12
+2026-04-26 00:21:56,915 [phase_e_probe] INFO [keto] after:  sql_groups=727 keto_namespaces=12
+2026-04-26 00:21:56,915 [phase_e_probe] INFO [keto] sql_added=0
+2026-04-26 00:21:56,915 [phase_e_probe] INFO [keto] keto_missing_after_dispatch=0
+2026-04-26 00:21:56,916 [phase_e_probe] INFO [keto] cleaning up 172 Keto tuples written during dispatch
+2026-04-26 00:21:57,108 [phase_e_probe] INFO [keto] PASS
+2026-04-26 00:21:57,108 [phase_e_probe] INFO === Summary ===
+2026-04-26 00:21:57,108 [phase_e_probe] INFO   default: PASS
+2026-04-26 00:21:57,108 [phase_e_probe] INFO   shadow: PASS
+2026-04-26 00:21:57,108 [phase_e_probe] INFO   keto: PASS
+2026-04-26 00:21:57,108 [phase_e_probe] INFO Total: 3 PASS, 0 FAIL

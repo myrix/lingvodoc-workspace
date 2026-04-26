@@ -58,13 +58,50 @@ verification of the accept handler under load = iterative tests.
   only invoked when those scripts run conversions.
 - End-to-end iteration pass count vs stable baseline.
 
-These all require the iterative test suite. Two next-step iteratives:
-- **Shadow iterative** (~2h) under SHADOW_MODE=true — exercises all
-  refactored handlers; should report zero `[keto-shadow]` /
-  `[keto-list-shadow]` mismatches; pass count within selenium flake of
-  stable baseline (273).
-- **Cutover rehearsal iterative** (~2h) under KETO_ENABLED=true — Chunk
-  10 cutover preview. Pass count within selenium flake of shadow run.
+## Test-coverage audit for the userrequest accept handlers (Phase D)
+
+Audit 2026-04-26 traced through both the selenium test suite and the
+frontend source for any test that drives the **userrequest
+request → admin-accepts → user-gains-permissions** flow:
+
+- **FE source** (`lingvodoc-react/src/components/Grants/`): `Requests.js`
+  + `graphql.js` use the GraphQL mutations `create_grant_permission`,
+  `add_dictionary_to_grant`, `accept_userrequest`. So the FE has the
+  workflow wired.
+- **Selenium tests** (`lingvodoc-tests/frontend/tests/test_grants*.py`):
+  `test_grants.py` and `test_grants_user_submenu.py` only **navigate to
+  grants pages and verify static labels**. **Neither drives the
+  accept-userrequest flow.**
+
+**Implication**: the iterative test suite — even at full 397-test scope
+— would NOT exercise the Phase D refactored handlers (`grant_permission`
+and `add_dict_to_grant` accept branches). A bug in
+`grant_user_permission_from_role_tuple` or in the dual-write `_add_rt`
+helper would not surface in iteratives.
+
+**Decision (2026-04-26)**: write a **custom Python probe** that
+directly fabricates a UserRequest, invokes the GraphQL
+`accept_userrequest` mutation, and verifies the resulting SQL + Keto
+state. The probe is cheap (~30 min), targeted at the exact
+post-Alembic-A code path the iteratives miss, and self-cleans
+(rolls back its synthetic state). Probe artifact: see
+`phase_e_userrequest_probe.{py,log,md}` adjacent to this file.
+
+Iterative tests stay in scope as **regression coverage** for the other
+388-ish tests that DO exercise Phase A + B refactored sites
+(`basic_search`, `edit_role`, the converter `check_*_perm` functions,
+move flows, etc.) plus general regression detection across unrelated
+flows.
+
+## Next-step iteratives
+
+- **Shadow iterative** (~2h) under SHADOW_MODE=true — exercises Phase
+  A + B refactored handlers under realistic load; should report zero
+  `[keto-shadow]` / `[keto-list-shadow]` mismatches; pass count within
+  selenium flake of stable baseline (273).
+- **Cutover rehearsal iterative** (~2h) under KETO_ENABLED=true —
+  Chunk 10 cutover preview. Pass count within selenium flake of shadow
+  run.
 
 Both require paired template reset per
 `reference/parallel_stack_isolation.md`.
