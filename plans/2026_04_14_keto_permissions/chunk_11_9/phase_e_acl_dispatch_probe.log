@@ -1,0 +1,32 @@
+2026-04-26 02:49:16,757 [lingvodoc.schema.gql_cognate] WARNING liboslon.so
+2026-04-26 02:49:16,828 [phase_e_acl_probe] INFO === Probe start ===
+2026-04-26 02:49:16,828 [phase_e_acl_probe] INFO 
+========== User 5 ==========
+2026-04-26 02:49:17,482 [phase_e_acl_probe] INFO User=5 principals (total 34879): sample=['view:lexical_entries_and_entities:108:6', 'create:lexical_entries_and_entities:7594:2', 'create:lexical_entries_and_entities:770:48139']
+2026-04-26 02:49:17,483 [phase_e_acl_probe] INFO --- Shape 1: ACLMixin (dictionary, cid=998, oid=8) ---
+2026-04-26 02:49:18,615 [phase_e_acl_probe] INFO ACLMixin: direct_acls=5 keto_acls=3
+2026-04-26 02:49:18,615 [phase_e_acl_probe] INFO [u5-ACLMixin] PASS: 3 actions evaluated, direct==keto on all
+2026-04-26 02:49:19,643 [phase_e_acl_probe] INFO [u5-ACLMixin-shadow-shape] PASS: shadow returns direct's ACL
+2026-04-26 02:49:19,643 [phase_e_acl_probe] INFO --- Shape 2: SimpleAclMixin (organization, id=1) ---
+2026-04-26 02:49:20,721 [phase_e_acl_probe] INFO SimpleAclMixin: direct_acls=4 keto_acls=0
+2026-04-26 02:49:20,722 [phase_e_acl_probe] INFO [u5-SimpleAclMixin] PASS: 3 actions evaluated, direct==keto on all
+2026-04-26 02:49:20,722 [phase_e_acl_probe] INFO --- Shape 3: NoIdAclMixin (grant) ---
+2026-04-26 02:49:21,684 [phase_e_acl_probe] INFO NoIdAclMixin: direct_acls=2 keto_acls=0
+2026-04-26 02:49:21,685 [phase_e_acl_probe] INFO [u5-NoIdAclMixin] PASS: 2 actions evaluated, direct==keto on all
+2026-04-26 02:49:21,686 [phase_e_acl_probe] INFO 
+========== User 1 ==========
+2026-04-26 02:49:22,261 [phase_e_acl_probe] INFO User=1 principals (total 30878): sample=['view:perspective_role:3148:56507', 'create:perspective:3942:183', 'delete:translations:4818:680']
+2026-04-26 02:49:22,262 [phase_e_acl_probe] INFO --- Shape 1: ACLMixin (dictionary, cid=998, oid=8) ---
+2026-04-26 02:49:23,103 [phase_e_acl_probe] INFO ACLMixin: direct_acls=5 keto_acls=3
+2026-04-26 02:49:23,103 [phase_e_acl_probe] INFO [u1-ACLMixin] PASS: 3 actions evaluated, direct==keto on all
+2026-04-26 02:49:23,946 [phase_e_acl_probe] INFO [u1-ACLMixin-shadow-shape] PASS: shadow returns direct's ACL
+2026-04-26 02:49:23,947 [phase_e_acl_probe] INFO --- Shape 2: SimpleAclMixin (organization, id=1) ---
+2026-04-26 02:49:24,936 [phase_e_acl_probe] INFO SimpleAclMixin: direct_acls=4 keto_acls=4
+2026-04-26 02:49:24,936 [phase_e_acl_probe] INFO [u1-SimpleAclMixin] PASS: 3 actions evaluated, direct==keto on all
+2026-04-26 02:49:24,936 [phase_e_acl_probe] INFO --- Shape 3: NoIdAclMixin (grant) ---
+2026-04-26 02:49:25,783 [phase_e_acl_probe] INFO NoIdAclMixin: direct_acls=2 keto_acls=2
+2026-04-26 02:49:25,783 [phase_e_acl_probe] INFO [u1-NoIdAclMixin] PASS: 2 actions evaluated, direct==keto on all
+2026-04-26 02:49:25,784 [phase_e_acl_probe] INFO 
+=== Summary ===
+2026-04-26 02:49:25,784 [phase_e_acl_probe] INFO Decision-level comparison: direct ACL vs keto ACL evaluated against actual principals
+2026-04-26 02:49:25,784 [phase_e_acl_probe] INFO ALL PASS — direct and keto branches yield same permit/deny decisions
