@@ -1,0 +1,2 @@
+2026-04-26 02:19:03,364 INFO  [keto-verify-D][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/user_list_parity.py:138: [keto-verify-D] progress: 39 users checked, 0 divergences
+2026-04-26 02:19:03,398 INFO  [keto-verify-D][MainThread] /tmp/lingvodoc-exp/lingvodoc/scripts/keto_verify/user_list_parity.py:142: [keto-verify-D] DONE: 50 users in 2.1s, 0 divergences
