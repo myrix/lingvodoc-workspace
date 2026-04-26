@@ -34,7 +34,7 @@ out to be one bug class in one file.
 
 ### Reframing 1 — initial: post-commit safety net
 
-Built `bin/post-import-cleanup-check`, which parses git diffs to find
+Built `~/.claude/bin/post-import-cleanup-check`, which parses git diffs to find
 removed imports per file and greps the post-commit file for body refs.
 Tested against the buggy commit `8d7c1247` — flagged all 3 sites in
 <2 sec. **Scope**: import-removal-induced bugs only; runs after commit.
@@ -135,7 +135,7 @@ on every edit, regardless of whether the edit touched imports.
 |---|---|---|---|---|
 | 1. Discipline | Edit time | Mental check / manual grep | Backstop for human-reviewable cases | Any edit |
 | 2. Static analysis (PRIMARY) | Pre-commit | `pyflakes <file>` per edited Python file | Undefined names + unused imports + redefined imports — deterministic, <1 sec | Any edit |
-| 3. Retroactive audit | Pre-iterative or pre-merge | `bin/post-import-cleanup-check <ref>` | Multi-commit batch sweep with source-of-removal context | Import-removal commits |
+| 3. Retroactive audit | Pre-iterative or pre-merge | `~/.claude/bin/post-import-cleanup-check <ref>` | Multi-commit batch sweep with source-of-removal context | Import-removal commits |
 | 4. Behavioral smoke | After resolver/handler/dispatch edits | `curl` each affected resolver | Bug classes static analysis can't reason about (dispatch routing, runtime config, deleted SQL tables) | Code-touching-runtime-config edits |
 
 **Primary tool**: pyflakes (layer 2), run on every edited Python file
@@ -144,7 +144,7 @@ heaviest lifting at the lowest cost — covers MULTIPLE bug classes (not
 just import-removal-induced), and the cost (<1 sec per file) makes it
 trivial to run on every edit.
 
-**Custom tool retained**: `bin/post-import-cleanup-check` (layer 3)
+**Custom tool retained**: `~/.claude/bin/post-import-cleanup-check` (layer 3)
 is now narrowly scoped to retroactive audits and multi-commit batch
 sweeps. It gives source-of-removal context that pyflakes doesn't (e.g.
 "this `dbBaseGroup` was undefined because commit 8d7c1247 removed the
@@ -206,4 +206,4 @@ Revisit this decision if:
 - Worked example with full failure analysis: `chunk_12/inventory.md` +
   the amendment-01 commit `d8917a4a` ("AI: Keto Chunk 12 amendment 01 —
   fix 3 missed dbBaseGroup references in query.py").
-- The custom safety-net tool: `workspace/bin/post-import-cleanup-check`.
+- The custom safety-net tool: `~/.claude/bin/post-import-cleanup-check`.
