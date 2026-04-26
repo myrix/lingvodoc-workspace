@@ -1,0 +1,464 @@
+Screenshot is taken: ./Screenshots/2026_04_26_19_55_39.023909_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/657/3/perspective/657/4/view
+Failed to find visible xpath: "//div[text() = 'Cognate acoustic analysis is launched. Please check out tasks for details.']"
+Screenshot is taken: ./Screenshots/2026_04_26_19_55_55.224291_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/657/3/perspective/657/4/view
+Failed to find visible xpath: "//div[text() = 'Cognate acoustic analysis']/..//button[contains(@class, 'lingvo-task__delete')]"
+Screenshot is taken: ./Screenshots/2026_04_26_19_58_15.334498_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/2059/5674/perspective/2059/5675/view
+Failed to find visible xpath: "//h3[text() = 'Analysis results']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_18_20.101749_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/3688/1/perspective/3688/2/view
+Failed to find visible xpath: "//h3[text() = 'Analysis results']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_18_43.648772_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/656/2/perspective/656/3/view
+Failed to find visible xpath: "//div[@class = 'actions']//button[contains(@class, 'disabled')]/span[contains(text(), 'Computing')]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_29_17.925384_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/1393/19108/perspective/1393/19109/view
+Failed to find visible xpath: "//h3[contains(text(), 'Analysis results')]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_33_47.714596_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/524/4/perspective/524/5/view
+Failed to find visible xpath: "//h3[contains(text(), 'Analysis results')]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_37_59.619854_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/524/4/perspective/524/5/view
+Failed to find visible xpath: "//h3[contains(text(), 'Analysis results')]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_38_25.517404_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/2639/4200/perspective/2639/4204/edit
+Failed to find visible xpath: "//div[@class = 'header' and text() = 'Grouping tag']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_38_54.766227_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/1393/19108/perspective/1393/19109/view
+Failed to find visible xpath: "//div[contains(@class, 'visible active lingvo-modal2')]//button/span[contains(text(), 'Computing')]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_39_20.815934_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/1106/7053/perspective/1106/7054/view
+Failed to find visible xpath: "//div[@class = 'actions']//button[contains(@class, 'disabled')]/span[contains(text(), 'Computing')]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_40_46.919337_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/657/3/perspective/657/4/view
+Failed to find visible xpath: "//h3[contains(text(), 'Analysis results')]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_41_02.207812_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/657/3/perspective/657/4/view
+Failed to find visible xpath: "//label[contains(text(), 'один (первый) вариант 1ʼ (Dictionary of Yukonda dialect of Mansi - Lexical Entries)')]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_41_17.477787_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/657/3/perspective/657/4/view
+Failed to find visible xpath: "//div[@class='lingvo-cognate-result-segment'][2]//button[text() = 'Connect' and not(contains(@class, 'disabled'))]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_45_01.132347_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/654/3/perspective/654/4/view
+Failed to find visible xpath: "//h3[contains(text(), 'Analysis results')]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_45_32.730764_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/4084/5404/perspective/4084/5407/view
+Failed to find visible xpath: "//button[@class = 'rst__collapseButton']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_46_04.717931_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/3021/71/perspective/3021/75/edit
+Failed to find visible xpath: "//button[@class = 'rst__collapseButton']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_46_59.662306_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/corpora
+Failed to find visible xpath: "//a[@class = 'active item' and text() = 'My corpora']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_48_09.640849_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_corpus
+Failed to find visible xpath: "//span[text() = 'Uralic']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_48_24.762845_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_corpus
+Failed to find visible xpath: "//button[text() = 'Add']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_48_39.875391_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_corpus
+Failed to find visible xpath: "//button[text() = 'Add perspective']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_48_55.433518_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_corpus
+Failed to find visible xpath: "//a[text() = 'here']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_49_10.488558_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_corpus
+Failed to find visible xpath: "(//div[contains(@class, 'lingvo-dropdown-inline_perspective')])[position() = (last() - 1)]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_49_21.073860_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/corpora
+Failed to find visible xpath: "//div[contains(@class, 'active tab lingvo-tab__pane')]/div/div/div[@role = 'list' and count(./div[@role = 'listitem']) > 0]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_49_51.586401_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_corpus
+Failed to find visible xpath: "//span[text() = 'Uralic']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_50_30.518465_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//span[text() = 'Uralic']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_50_45.692744_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[text() = 'Add perspective']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_51_00.778755_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//a[text() = 'here']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_51_16.367037_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "(//div[contains(@class, 'lingvo-dropdown-inline_perspective')])[position() = (last() - 1)]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_51_52.869752_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[@class = 'divider text' and text() = 'Test_dictionary_name9418_renamed']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_52_43.613759_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//a[@class = 'active item' and text() = 'My dictionaries']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_53_19.047669_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[text() = 'Dictionary of Moksha language  collected by H. Paasonen']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_54_21.607895_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: '//div[text() = "Dictionary of Central Krasnoslobodskoy dialect of the Moksha language (vil. New Sindorovo recorded from V. I. Grishun\'a)"]/../../../..//span[text() = \'Lexical Entries\']/../following-sibling::div/a[1]'
+Screenshot is taken: ./Screenshots/2026_04_26_20_54_21.698518_test_undo_remove_perspective_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Message: 
+Stacktrace:
+#0 0x62d5b400a3ea <unknown>
+#1 0x62d5b3a09455 <unknown>
+#2 0x62d5b3a5c146 <unknown>
+#3 0x62d5b3a5c381 <unknown>
+#4 0x62d5b3aa7884 <unknown>
+#5 0x62d5b3aa4a1c <unknown>
+#6 0x62d5b3a4f78f <unknown>
+#7 0x62d5b3a50551 <unknown>
+#8 0x62d5b3fcdefb <unknown>
+#9 0x62d5b3fd0e9d <unknown>
+#10 0x62d5b3fba588 <unknown>
+#11 0x62d5b3fd1a30 <unknown>
+#12 0x62d5b3fa1000 <unknown>
+#13 0x62d5b3ff74c8 <unknown>
+#14 0x62d5b3ff7698 <unknown>
+#15 0x62d5b4008e2e <unknown>
+#16 0x7c91ba7d7aa4 <unknown>
+#17 0x7c91ba864a64 __clone
+
+Screenshot is taken: ./Screenshots/2026_04_26_20_54_53.699758_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries_all?language=1632%2C6
+Failed to find visible xpath: "(//ul[@class = 'language_tree']/li[contains(@class, 'node_lang')])[1]"
+Screenshot is taken: ./Screenshots/2026_04_26_20_58_28.738745_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_corpus
+Failed to find visible xpath: "//span[text() = 'Altaic languages']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_20_58_45.308531_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_corpus
+Failed to find visible xpath: "//td[3]//a[contains(@href, 'избранные_слова_из_Писания_Господа_ЮН_2.eaf')]/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_07_06.634663_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_corpus
+Failed to find visible xpath: "//div[text() = 'Corpus conversion']/..//div[contains(text(), ') Finished')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_07_17.338161_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/corpora
+Failed to find visible xpath: "//div[contains(@class, 'active tab lingvo-tab__pane')]/div/div/div[@role = 'list' and count(./div[@role = 'listitem']) > 0]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_08_16.166612_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/import_csv
+Failed to find visible xpath: "(//button[text()='Select'])[1]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_08_31.339849_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/import_csv
+Failed to find visible xpath: "//div[text() = 'Starling dictionary conversion']/..//button[contains(@class, 'lingvo-task__delete')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_09_03.867300_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/import_csv
+Failed to find visible xpath: "//span[text() = 'Uralic']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_09_19.040791_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/import_csv
+Failed to find visible xpath: "//div[text() = 'Starling dictionary conversion']/..//button[contains(@class, 'lingvo-task__delete')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_09_57.273455_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries_all
+Failed to find visible xpath: "//li/button[text() = 'Финский [1]']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_12_50.460752_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/
+Failed to find visible xpath: "//label[text() = 'Языковые базы данных']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_14_14.228846_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[contains(@class, 'active tab')]//div[text() = 'Dictionaryof Sary-Yughur language (Draft)']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_14_29.334259_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//table//td[text() = 'The V. V. Vinogradov Russian Language Institute of the Russian Academy of Sciences']/../td[2]/button[text() = 'Request link']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_14_44.455415_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[@class='actions']//button[text() = 'Close']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_14_59.744999_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/requests
+Failed to find visible xpath: "//div[contains(@class, 'active tab')]//tbody//td[text() = 'System Administrator']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_15_16.075745_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[contains(@class, 'active tab')]//div[text() = 'Dictionaryof Sary-Yughur language (Draft)']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_15_51.387744_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//span[text() = 'Altaic languages']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_16_06.985371_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//a[text() = 'here']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_16_23.540951_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[text() = 'Парсер башкирского языка Apertium (моноязыковой)']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_16_38.664733_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "(//i[@class='edit icon'])[1]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_16_53.728746_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//div[contains(@class,'visible active')]//label[text() = 'Gr']/..//input"
+Screenshot is taken: ./Screenshots/2026_04_26_21_17_08.837751_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//div[@class='actions']//button[text() = 'Close']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_17_24.041786_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[text() = 'Парсер башкирского языка Apertium (моноязыковой)']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_18_00.606698_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[@class = 'divider text' and text() = 'Test_bak_parser6851']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_18_35.628352_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//span[text() = 'Altaic languages']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_18_50.729460_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//a[text() = 'here']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_19_06.273746_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[text() = 'Парсер башкирского языка Apertium (с переводом на татарский)']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_19_21.851391_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "(//i[@class='edit icon'])[1]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_19_36.933466_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//div[contains(@class,'visible active')]//label[text() = 'Gr']/..//input"
+Screenshot is taken: ./Screenshots/2026_04_26_21_19_52.050553_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//div[@class='actions']//button[text() = 'Close']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_20_07.227338_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[text() = 'Парсер башкирского языка Apertium (с переводом на татарский)']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_20_43.784072_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[@class = 'divider text' and text() = 'Test_bak_parser3042']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_21_18.671836_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//span[text() = 'Altaic languages']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_21_33.770624_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//a[text() = 'here']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_21_43.539717_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[text() = 'Парсер казахского языка Apertium']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_21_58.672320_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[starts-with(text(), 'Remove from markup ')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_22_13.774521_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//div[@class='actions']//button[text() = 'Close']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_22_50.260103_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[@class = 'divider text' and text() = 'Test_kaz_parser2802']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_23_25.386697_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//span[text() = 'Altaic languages']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_23_40.925748_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//a[text() = 'here']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_23_57.533317_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[text() = 'Парсер марийского лугового языка Т.Архангельского']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_24_12.733087_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "(//div[@id = 'markup-content']//p//span[@class = 'unverified' and text() = 'Эр'])[1]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_24_28.315671_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//div[@class='actions']//button[text() = 'Close']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_25_04.876245_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[@class = 'divider text' and text() = 'Test_mariyskiy_parser4370']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_26_14.142882_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/3428/6/perspective/3428/9/edit
+Failed to find visible xpath: "//table[contains(@class, 'lingvo-perspective-table')]/tbody/tr[1]/td[3]//button/i[contains(@class, 'lingvo-icon_power')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_26_40.947666_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//div[text() = 'Perspective']/../div[@role = 'combobox']/input[@class = 'search']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_27_15.750748_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//span[text() = 'Altaic languages']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_27_31.280373_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//a[text() = 'here']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_27_47.943804_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[text() = 'Парсер якутского языка Apertium (моноязыковой)']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_28_03.166356_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "(//div[@id = 'markup-content']//p//span[@class = 'unverified' and text() = 'Саха'])[1]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_28_18.261334_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "(//i[@class='edit icon'])[1]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_28_33.849700_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//div[contains(@class,'visible active')]//label[text() = 'Gr']/..//input"
+Screenshot is taken: ./Screenshots/2026_04_26_21_28_49.439851_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//div[@class='actions']//button[text() = 'Close']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_29_04.613621_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[text() = 'Парсер якутского языка Apertium (моноязыковой)']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_29_40.719444_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[@class = 'divider text' and text() = 'Test_sah_parser8778']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_30_16.235352_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//span[text() = 'Altaic languages']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_30_31.835758_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//a[text() = 'here']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_30_57.582749_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//button[text() = 'Парсер татарского языка Apertium']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_31_13.210465_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//div[@class='actions']//button[text() = 'Close']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_31_49.646622_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[@class = 'divider text' and text() = 'Test_tat_parser9193']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_32_54.422750_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/482/4/perspective/482/5/view
+Failed to find visible xpath: "//h3[contains(text(), 'Analysis results')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_33_54.806750_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/1230/570/perspective/1230/571/view
+Failed to find visible xpath: "//div[@class = 'lingvo-task__link']/a[contains(text(), 'Phonological statistical distance (2 perspectives).xlsx')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_36_43.345813_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//span[text() = 'Altaic languages']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_37_04.334172_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//a[contains(@href, '/publish')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_37_19.423782_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//a[contains(@href, 'kaz.odt')]/../following-sibling::div"
+Screenshot is taken: ./Screenshots/2026_04_26_21_37_34.551769_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "//a[contains(@href, 'kaz.odt')]/../following-sibling::div"
+Screenshot is taken: ./Screenshots/2026_04_26_21_38_13.165539_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[@class = 'divider text' and text() = 'Test_kaz_parser8073']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_41_34.559603_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/version
+Failed to find visible xpath: "//span[text() = 'Backend:']/following-sibling::span"
+Screenshot is taken: ./Screenshots/2026_04_26_21_42_14.395782_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/languages
+Failed to find visible xpath: "//div[text() = 'Proto-Uralic']/../../..//button[text() = 'Create']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_42_29.789741_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_dictionary
+Failed to find visible xpath: "(//button[@class='rst__expandButton'])[1]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_42_51.298914_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/languages
+Failed to find visible xpath: "//div[text() = 'Autotest language name0969']/../../..//button[text() = 'Add to TOC']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_43_41.864761_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries_all
+Failed to find visible xpath: "//li/button[contains(text(), 'Autotest language name0969')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_44_04.360652_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/languages
+Failed to find visible xpath: "//div[text() = 'Autotest language name0969']/../../..//button[text() = 'Remove from TOC']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_44_46.081526_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionaries
+Failed to find visible xpath: "//div[@class = 'divider text' and text() = 'autotest toc dictionary0969']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_45_55.699667_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/distance_map/selected_languages
+Failed to find visible xpath: "//div[@class = 'search-language-tree']//div[text() = 'Mansi']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_47_22.578396_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/map
+Failed to find visible xpath: "//div[contains(@class, 'leaflet-marker-icon marker-cluster')]//div//span[text() = '4']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_47_57.162702_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/map_search
+Failed to find visible xpath: "//span[text() = 'Permian']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_48_12.451829_wait_clickable_chrome.png
+Failed on URL http://localhost:3400/map_search
+Failed to find clickable xpath: "//div[contains(@class,'visible active') and contains(@class,'small')]//button[contains(text(),'Информация о д. Вылынгурт.pdf')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_48_26.504861_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/map_search
+Failed to find visible xpath: "//div[text() = 'Khanty']/../div[1]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_48_56.225632_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/map_search
+Failed to find visible xpath: "//span[text() = 'Saami']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_51_53.718664_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/map_search
+Failed to find visible xpath: "//div[contains(@class, 'positive message')]/div[contains(text(),'Found')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_52_25.602174_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/languages
+Failed to find visible xpath: "//input[@placeholder = 'Search']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_54_12.119035_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/edit_translations
+Failed to find visible xpath: '//h4[contains(text(), \'Narym dialect. Dictionary of the Selkup monument  "Материалы для ознакомления с наречием остяков Нарымского края" by St. Macarius (Nevsky) (1884).\')]'
+Screenshot is taken: ./Screenshots/2026_04_26_21_55_05.004369_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//label[text()='Selected by default: off']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_55_20.272656_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//span[text() = 'Сӥзьыл']/../..//button[text()='Accept']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_55_35.492654_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//label[text()='Selected by default: off']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_56_18.552626_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//label[text()='Sort by acceptance']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_56_33.768167_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//label[text()='Sort by verbs']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_56_48.989658_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//label[text()='Sort by cases']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_57_40.899626_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//p[contains(text(),'Instances')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_58_08.741174_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//p[contains(text(),'Instances')]"
+Screenshot is taken: ./Screenshots/2026_04_26_21_58_45.480647_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//label[text()='Sort by verbs']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_59_00.724471_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//div[@class = 'ui header' and text() = 'эскелямс']/../div[3]//button[text()='Accept']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_59_15.950626_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//label[text()='Sort by cases']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_59_31.192624_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//label[text()='Sort by acceptance']"
+Screenshot is taken: ./Screenshots/2026_04_26_21_59_46.468163_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//div[@class = 'ui header' and text() = 'эскелямс']/../div[4]//button[text()='Reject']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_00_24.534500_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//label[text()='Sort by verbs']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_00_41.198068_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//label[text()='Sort by verbs']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_00_57.803658_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//p[starts-with(., 'Instances (1-')]"
+Screenshot is taken: ./Screenshots/2026_04_26_22_01_14.413657_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/valency
+Failed to find visible xpath: "//div[not(contains(@class, 'checked'))]/label[contains(., 'Selected by default:')]"
+Screenshot is taken: ./Screenshots/2026_04_26_22_02_11.384658_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/create_corpus
+Failed to find visible xpath: "//span[text() = 'Uralic']/../..//button[text() = 'Select']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_02_57.450628_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/organizations
+Failed to find visible xpath: "//div[text() = 'Sign In']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_04_04.156244_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/482/4/perspective/482/5/view
+Failed to find visible xpath: "//tbody/tr[3]/td[2]/ul/li/span[text() = 'maxa [maxa]']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_04_15.030350_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/482/4/perspective/482/5/view
+Failed to find visible xpath: "//tbody/tr[8]/td[3]/ul/li/span[text() = 'мы двое']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_05_28.733441_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/743/127938/perspective/743/127939/edit
+Failed to find visible xpath: "//a[starts-with(text(),'Paradigms')]"
+Screenshot is taken: ./Screenshots/2026_04_26_22_06_13.879676_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/4830/23/perspective/4830/27/edit
+Failed to find visible xpath: "//button[text() = 'Add lexical entry']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_07_10.096672_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/6022/1/perspective/6022/2/edit
+Failed to find visible xpath: "//button[contains(text(), 'Add lexical entry')]"
+Screenshot is taken: ./Screenshots/2026_04_26_22_07_46.396666_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/3648/5/perspective/3648/8/view
+Failed to find visible xpath: "//div[contains(@class, 'lingvo-breadcrumbs')]//div[text() = 'Corpus of Udmurt texts (2021)']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_08_20.691406_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/482/4/perspective/482/5/view
+Failed to find visible xpath: "//div[contains(@class,'visible active')]//div/table//th[text() = 'Role']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_08_30.870309_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/482/4/perspective/482/5/view
+Failed to find visible xpath: "//div[contains(@class,'visible active')]//div/table//th[2][text() = 'Норманская Юлия Викторовна']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_08_46.112200_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/482/4/perspective/482/5/view
+Failed to find visible xpath: "//div[contains(@class,'visible active')]//input[contains(@class,'search')]"
+Screenshot is taken: ./Screenshots/2026_04_26_22_09_01.347642_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/482/4/perspective/482/5/view
+Failed to find visible xpath: "//div[contains(@class,'visible active')]//input[contains(@class,'search')]"
+Screenshot is taken: ./Screenshots/2026_04_26_22_09_31.401010_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/2774/31/perspective/2774/35/view
+Failed to find visible xpath: "//div[contains(@class,'visible active')]//div/table//th[text() = 'Role']"
+Screenshot is taken: ./Screenshots/2026_04_26_22_10_38.578509_waitForXpath_chrome.png
+Failed on URL http://localhost:3400/dictionary/2866/5/perspective/2866/9/view
+Failed to find visible xpath: "//button[@class = 'rst__collapseButton']"

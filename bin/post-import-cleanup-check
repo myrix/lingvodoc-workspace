@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""post-import-cleanup-check — body-grep audit for import-removal commits.
+
+Catches the failure mode where a bulk-regex import-cleanup pass strips
+`from X import Y` from a file but leaves `Y` referenced in function
+bodies. The body references compile fine (Python doesn't validate names
+at parse time), but NameError at call time. Pserve smokes that don't
+exercise the affected codepath miss this entirely.
+
+Worked example: Keto Chunk 12 commit `8d7c1247` removed `BaseGroup as
+dbBaseGroup` from `lingvodoc/schema/query.py`'s import block; 3
+resolvers (`resolve_get_user_groups`, `resolve_dictionaries`,
+`resolve_all_basegroups`) still called `DBSession.query(dbBaseGroup)`
+in their bodies. Pserve booted clean (NameError lives in resolver
+bodies, not module load); the bug surfaced as 178 errors during a
+~110-min selenium iterative. This script would have flagged all 3
+sites in <2 sec.
+
+Usage:
+    post-import-cleanup-check [<commit-ref>]
+
+Default <commit-ref> is HEAD. Pass a different ref to audit a specific
+historical commit (e.g. `post-import-cleanup-check 8d7c1247`).
+
+Algorithm:
+    1. For each .py file modified by the commit, compute import bindings
+       in BEFORE state (commit~1) and AFTER state (commit) using ast.
+    2. Bindings = {(module_path, bound_name)} from `from X import Y`
+       and `from X import Y as Z` (where bound_name is Z).
+    3. Removed bindings = before - after.
+    4. For each (module, bound_name) in removed bindings: grep AFTER
+       file content for `\b<bound_name>\b` in non-comment, non-import
+       lines. Any hit is a candidate body-level NameError.
+
+Exits 0 on clean (no candidates). Exits 1 if any candidates found.
+"""
+
+import ast
+import re
+import subprocess
+import sys
+
+
+def get_committed_files(commit_ref):
+    """Return list of .py files modified by the commit."""
+    out = subprocess.run(
+        ['git', 'show', '--name-only', '--format=', commit_ref],
+        capture_output=True, text=True, check=True)
+    return [f for f in out.stdout.strip().split('\n') if f.endswith('.py')]
+
+
+def get_file_at_revision(commit_ref, path):
+    """Return the file content at the given revision, or empty string if
+    the file didn't exist (e.g. new file at this commit)."""
+    out = subprocess.run(
+        ['git', 'show', f'{commit_ref}:{path}'],
+        capture_output=True, text=True)
+    if out.returncode != 0:
+        return ''
+    return out.stdout
+
+
+def import_bindings(content):
+    """Parse Python source and return a set of (module, bound_name) tuples
+    for every `from X import Y` (or `from X import Y as Z`) at any nesting
+    level (module-level OR function-level body imports).
+
+    `bound_name` is the name that gets bound in the local namespace —
+    that's `Z` for aliased imports, `Y` for unaliased.
+
+    `__all__` markers (`from X import *`) are encoded as ('X', '*').
+
+    Returns empty set on parse error (treats the file as opaque).
+    """
+    try:
+        tree = ast.parse(content)
+    except SyntaxError:
+        return set()
+    bindings = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            module = node.module or ''
+            for alias in node.names:
+                bound = alias.asname or alias.name
+                bindings.add((module, bound))
+        elif isinstance(node, ast.Import):
+            # `import X` or `import X as Y` — bound name is Y or X.
+            for alias in node.names:
+                bound = alias.asname or alias.name.split('.')[0]
+                bindings.add((alias.name, bound))
+    return bindings
+
+
+def grep_body_refs(content, name):
+    """Find AST nodes in `content` that reference `name` as an identifier
+    in a non-import, non-string-literal context.
+
+    Uses ast.Name + ast.Attribute walks instead of string-grep so:
+      - String literals containing the name (e.g. "Group {} not found") don't fire.
+      - Docstrings don't fire.
+      - Comments don't fire.
+      - Import statements don't fire (handled by the `before - after`
+        binding-set diff in `audit_commit`, not here).
+
+    Returns list of (lineno, line) tuples (1-indexed line numbers).
+    Lines are pulled from `content.splitlines()` for display.
+    """
+    try:
+        tree = ast.parse(content)
+    except SyntaxError:
+        return []
+
+    # Collect linenos where `name` appears as an identifier.
+    linenos = set()
+    for node in ast.walk(tree):
+        # ast.Name covers `Group`, `dbBaseGroup`, etc. as bare references.
+        if isinstance(node, ast.Name) and node.id == name:
+            linenos.add(node.lineno)
+        # ast.Attribute covers `.Group` member access (rare but possible
+        # if something does e.g. `module.Group`). Only counts when the
+        # value is the name itself (e.g. `Group.action`).
+        elif isinstance(node, ast.Attribute):
+            val = node.value
+            if isinstance(val, ast.Name) and val.id == name:
+                linenos.add(node.lineno)
+
+    # Exclude linenos of `from ... import` and `import` statements (where
+    # the bindings are intentionally re-declared) — these would otherwise
+    # show up if `name` were re-imported elsewhere in the file.
+    import_linenos = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.ImportFrom, ast.Import)):
+            # Any line in the import range counts (for multi-line `import (...)`).
+            start = node.lineno
+            end = node.end_lineno or start
+            for ln in range(start, end + 1):
+                import_linenos.add(ln)
+    linenos -= import_linenos
+
+    if not linenos:
+        return []
+
+    lines = content.splitlines()
+    return [(ln, lines[ln - 1].rstrip()) for ln in sorted(linenos)
+            if 1 <= ln <= len(lines)]
+
+
+def audit_commit(commit_ref):
+    files = get_committed_files(commit_ref)
+    if not files:
+        print(f'No .py files changed in {commit_ref}.')
+        return 0
+
+    findings = []  # list of (file, removed_name, body_hits)
+    for path in files:
+        before = get_file_at_revision(f'{commit_ref}~1', path)
+        after = get_file_at_revision(commit_ref, path)
+        if not after:
+            # File deleted in the commit — nothing to body-grep.
+            continue
+        before_bindings = import_bindings(before)
+        after_bindings = import_bindings(after)
+        # Bindings present in BEFORE that are no longer in AFTER, regardless
+        # of source module (we care about the locally-bound name vanishing).
+        before_names = {bound for _, bound in before_bindings}
+        after_names = {bound for _, bound in after_bindings}
+        removed_names = before_names - after_names
+        for name in removed_names:
+            if name == '*':
+                continue  # star-imports — body-grep would be a flood
+            body_hits = grep_body_refs(after, name)
+            if body_hits:
+                findings.append((path, name, body_hits))
+
+    if not findings:
+        print(f'OK  {commit_ref}: no body refs to removed imports across {len(files)} .py file(s).')
+        return 0
+
+    print(f'CANDIDATES in {commit_ref} — {len(findings)} (file, removed_name) pair(s) flagged:\n')
+    for path, name, hits in findings:
+        print(f'  {path}  (removed import: `{name}`)')
+        for lineno, line in hits[:5]:
+            print(f'    {lineno}: {line[:140]}')
+        if len(hits) > 5:
+            print(f'    ... +{len(hits) - 5} more hit(s)')
+        print()
+
+    print('Each candidate is a possible NameError at runtime. Confirm by either:')
+    print('  - refactoring to use the replacement (constant, synthetic struct, etc.), OR')
+    print('  - re-adding the import if the body usage is still valid.')
+    return 1
+
+
+def main():
+    commit_ref = sys.argv[1] if len(sys.argv) > 1 else 'HEAD'
+    return audit_commit(commit_ref)
+
+
+if __name__ == '__main__':
+    sys.exit(main())
