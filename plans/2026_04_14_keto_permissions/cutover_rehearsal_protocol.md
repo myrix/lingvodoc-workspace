@@ -54,7 +54,12 @@ Before launching:
    Note: KETO_ENABLED takes precedence over SHADOW_MODE per acl.py:88-89,
    so leaving shadow_mode=true would also work; but explicitly setting
    shadow_mode=false matches the production config more cleanly.
-7. Restart exp pserve. Verify port 6743 up.
+7. Restart exp pserve, redirecting to a dedicated log file:
+   ```bash
+   cd /tmp/lingvodoc-exp
+   nohup /home/myrix/.local/lingvodoc-exp-venv/bin/pserve development.ini > /tmp/exp_pserve_cutover_rehearsal.log 2>&1 &
+   ```
+   Verify port 6743 up.
 8. Smoke 4-5 representative REST endpoints + 1 GraphQL query: same HTTP
    outcomes as shadow run. (Anonymous gets 403 on protected routes;
    admin gets 200 if cookie-auth.)
@@ -84,7 +89,7 @@ Persistent monitor on exp pserve log for any signal that would indicate
 the Keto-only path is producing wrong answers:
 
 ```bash
-tail -n 0 -F /tmp/exp_pserve_cutover_iter.log 2>/dev/null \
+tail -n 0 -F /tmp/exp_pserve_cutover_rehearsal.log 2>/dev/null \
   | grep -E --line-buffered \
     '\[keto-write\] (write_tuples|delete_tuple) failed|grant_user_permission_from_role_tuple.*no BaseGroup|ImportError|UndefinedTable|NameError'
 ```
