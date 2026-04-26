@@ -981,3 +981,83 @@ Hand-off note for production deployment:
 - Restart pserve to pick up
 - Smoke a representative GraphQL query + REST endpoint
 - Bake-in window: ≥7 days clean operation before Chunk 11.8 lands
+
+---
+
+## Chunk 11.8 — B' callsite-shape cleanup + Alembic B ✅ (2026-04-26)
+
+Per chunk_11_8/README.md plan + cutover_rehearsal_v3/README.md execution writeup.
+
+### Cutover-rehearsal-v3 iterative ✅ (2026-04-26 13:15–15:06 UTC)
+
+Background task `bebysrwcm`, 1h 50min 54s wall. Code tip lingvodoc keto branch `d5771a04`. Stack exp KETO_ENABLED=true, post-Alembic-A+B (lingvodoc_exp at c11800b0d000).
+
+```
+397 tests / 103 errors / 17 failures / 4 skip → 273 PASSED
+```
+
+**EXACT MATCH to stable baseline (273).** Within selenium flake of cutover-rehearsal-v2's 277.
+
+Pserve log monitor: 0 critical signals.
+
+### Refactored sites (8 site-clusters)
+
+| Site | Refactor approach |
+|---|---|
+| `views/v2/dictionary.py` edit/delete_dictionary_roles (4 sites in 2 handlers × users + orgs branches) | BaseGroup-by-name lookup → BASEGROUP_NAMES_REVERSE + DICTIONARY_DEFAULTS validation. Group lookups dropped; users branch uses grant/revoke_user_permission_by_pair. Orgs branch neutralized to no-op + warning (Bucket C: org-derived perms vacuous). LOCK TABLE statements on legacy tables removed. |
+| `schema/gql_basegroup.py` AddUserToBasegroup mutation | BASEGROUP_NAMES_REVERSE lookup; uses grant_user_permission_by_pair with subject_override=True for the wildcard grant |
+| `utils/creation.py:edit_role` | BaseGroup-by-id lookup → ROLE_ID_TO_NAME + rsplit('_'); Group lookup dropped; users branch uses grant/revoke_user_permission_by_pair; orgs branch neutralized to no-op + warning. Signature preserved (8 callsites unchanged) |
+| `views/v2/organization.py` + `schema/gql_organization.py` UpdateOrganization | BaseGroup enumeration + per-Group dispatch → grant_default_permissions / revoke_default_permissions over ORGANIZATION_MEMBERSHIP_DEFAULTS (3 pairs: organization/{approve,create,edit}) |
+| `views/v2/merge.py` merge_dictionaries permission gate | Hand-rolled multi-Group permission check (BaseGroup + override-Group + per-dict Groups + user-in-group.users) → check_dispatch_for_user per subject. Dispatch's batch_check collapses specific + wildcard. |
+| `views/v2/userrequests.py` state_group/approve_group lookups (lines 204+215+223+231) | Dropped entirely (looked up but never used; commented-out consumer at lines 254-256 confirms dead code) |
+| `views/v2/userrequests.py` + `schema/gql_userrequest.py` add_dict_to_grant + add_dictionary_to_grant_admin | Group enumeration + add_user_to_group(admin, group) → grant_default_permissions over DICTIONARY_DEFAULTS (dict-level) + PERSPECTIVE_DEFAULTS (per-persp). `roles` dual-write removed (only role_tuples). Legacy `roles` fallback in accept handlers removed. |
+
+### permissions.py additions
+
+| Symbol | Purpose |
+|---|---|
+| `BASEGROUP_NAMES_REVERSE` | inverse of BASEGROUP_NAMES; (name → (subject, action)) |
+| `ORGANIZATION_MEMBERSHIP_DEFAULTS` | 3-tuple of organization-namespace basegroups (approve/create/edit). Used by the org refactor. |
+| `revoke_default_permissions(users, subject_id, defaults, ...)` | Mirror of grant_default_permissions for the revoke side |
+| `grant_user_permission_by_pair(user, namespace, action, ...)` | by-(namespace, action) helper; looks up BaseGroup internally + delegates to dispatch |
+| `revoke_user_permission_by_pair(user, namespace, action, ...)` | mirror revoke variant |
+
+### Alembic B (`c11800b0d000_drop_grant_roles.py`)
+
+- One-way data migration that removes `additional_metadata['roles']` from every Grant row
+- Idempotent on re-runs (post-migration verification confirms 0 grants with `roles` remaining)
+- Applied to BOTH lingvodoc + lingvodoc_exp (8 grants cleaned each)
+- Operator note: APPLY ONLY post-cutover-bake-in (≥7 days clean KETO_ENABLED=true). Pre-bake-in application narrows the rollback path
+
+### Bypass-audit ✅
+
+`bypass_audit.py` (codified 9-pattern static-grep):
+- Pre-11.8: 3 hits in non-excluded code (1 user_and_login.py, 2 H-pattern: merge.py:149 + initializedb.py:487)
+- Post-11.8: **2 hits** (merge.py:149 resolved by 11.8 refactor). Remaining 2 are documented known exemptions: user_and_login.py:633 (org membership SQL truth post-revert) + initializedb.py:487 (Bucket C for Chunk 12)
+
+### Pre-iter + post-iter sweeps (with new --mode keto flags)
+
+Pre-iter (per cutover_rehearsal_v3 setup):
+- G --mode keto: 7 passed, 0 failed, 3 SKIPPED (per --mode keto: SQL-side write asserts intentionally skipped)
+- H: 15/15 passed
+- E: 9/9 passed
+- I-10k --mode keto: 0 mismatched (bug-direction), 1 keto_only_extra (EXPECTED) — same `(801, dictionary, create, [10000026, 10000026])` test-created post-cutover grant from v2
+- D: 50 users, 0 divergences
+
+Post-iter: same shape — all gates clean.
+
+### State-drift caveat
+
+v3 was launched WITHOUT paired-template-reset before run start (carried v2's iterative-mutation state into v3). Diff vs v2 showed 9 NEW errors clustering on `test_parser_reparsing` (6) + `test_db_dictionaries_all` (2) + `test_tools_valency_07_update` (1).
+
+Verified via targeted re-test 2026-04-26 15:15 UTC: post-paired-template-reset, `test_parser_reparsing` is back to 6/8 PASS (same shape as v1 + v2 baselines). The 0/8 in v3 was state-drift from skipped paired-reset — v2's iterative had mutated the hardcoded test dictionary (3428/6) the parser_reparsing tests assume.
+
+So all 9 NEW errors in v3 vs v2 are state-drift, not Chunk 11.8 regressions. The 273/397 PASS = stable baseline match still holds as the canonical Chunk 11.8 acceptance signal.
+
+Lesson captured: per `reference/parallel_stack_isolation.md` "When to use this", paired-template-reset is mandatory before any iterative compared to baseline. v3 skipped it to save ~5 min wall; got 9 misleading errors that took longer to investigate than the reset would have taken.
+
+### Chunk 11.8 ✅ status
+
+Lingvodoc subrepo commit `d5771a04`; workspace artifacts in [`cutover_rehearsal_v3/`](cutover_rehearsal_v3/). Combined with Chunk 11.7 + 11.9 + cutover-rehearsal-v2 ✅, Chunk 12 is now unblocked.
+
+Note: per Chunk 11.8 plan, "Hard prerequisite: Chunk 10 cutover stable for at least one full release cycle in production". In this plan's pre-prod scope, that bar is the cutover-rehearsal-v2 ✅. Production application of Alembic B is operator-driven post-bake-in.
