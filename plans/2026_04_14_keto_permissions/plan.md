@@ -70,27 +70,20 @@ Snapshot 2026-04-23 evening (during exp iterative for Chunk 9.5 signal collectio
 | 11.5 — Write-side + enumeration-read dispatch symmetry | ✅ — post-Chunk-11.5.1 iterative `bzr8iowqa` (2026-04-24 01:43–03:33 UTC, 6595s) completed clean: **273 passed (exact stable baseline match)**, 0 `[keto-shadow]`/`[keto-list-shadow]`/`[keto-write]` mismatches. Post-iterative sweep H 15/15, E 9/9, G 12/12, I 10000/10000, **D 0 divergences** | Core refactor: extends dispatch pattern to writes + enumeration reads, encapsulates creation-pattern sites via `grant_default_permissions(...)` with DEFAULTS constants + `move_users_between_subjects` helper, backwards-compat aliases kept. First acceptance run (b4mwfnro6) surfaced subprocess-spawn config-inheritance gap → Chunk 11.5.1 follow-up fix (see below). Final acceptance: 5 lingvodoc commits for 11.5 (`435cba2d`, `7984fbd3`, `342640d8`, `01327125`, `d26290dd`) + 2 for 11.5.1 (`a37180f6`, `25891347`). |
 | 11.7 — Cutover-correctness refactor (NEW 2026-04-25) | ✅ — post-Phase-D shadow iterative `bk7216j76` (2026-04-26 00:26–02:16 UTC, 1h 50min) completed clean: **273 passed (exact stable baseline match)**, 0 `[keto-shadow]`/`[keto-list-shadow]`/`[keto-write]` mismatches, 0 `[Chunk 11.7]` fallback warnings. Pre-iter sweeps G/H/E/I/D/C all 0 failures; custom userrequest probe (3 modes × 172 dispatches × Grant.id=1) 3/3 PASS. Cutover rehearsal deferred to post-11.9 single-pass gate (rationale: shadow ✅ proves direct == keto across all 397 tests + 10k probes, so KETO_ENABLED-only run at 11.7 tip would duplicate signal; one cutover-rehearsal post-11.9 covers BOTH refactors) | Execution: 5 lingvodoc commits (`58782991`, `f00b9748`, `ea276987`, `05473ca9`) + 1 alembic migration (`c11745701ab1`); workspace artifacts in [`chunk_11_7/`](chunk_11_7/) (phase_e_fast_gates.md, phase_e_userrequest_probe.{py,log,md}, shadow_iter/{README.md,results.xml,run.log,sweep_*.log}). |
 | 11.8 — Callsite-shape cleanup (NEW 2026-04-25) | drafted ([`chunk_11_8/`](chunk_11_8/)); execution gated on Chunk 10 cutover stable | B' sites: BaseGroup-by-name lookups in dictionary.py (4) + gql_basegroup.py (1), BaseGroup-by-id in edit_role, per-basegroup iteration in organization.py, minor merge.py BaseGroup lookups (3), state_group/approve_group queries in userrequests.py (4), Item-14 handler post-cutover dual-write removal + Alembic B dropping `roles`. NOT cutover-correctness blockers (these dispatch via aliases today); landed pre-Chunk-12 to make alembic drop a surgical commit. |
-| 11.9 — REST traversal-ACL Keto-ization (NEW 2026-04-25) | drafted (rationale.md "Chunk 11.9 — REST traversal-ACL Keto-ization"); execution pending | **Discovered via 2026-04-25 audit experiment**: `acl_by_groups` / `acl_by_groups_single_id` / `acl_by_subject_override` (in models.py) are LIVE-USED by ~50 REST routes with `permission='X'` decorators via Pyramid's traversal-ACL system. Cannot go to bucket C as planned. Refactor: `acl_by_*_direct/keto/shadow/dispatch` quartet pattern; `_keto` branch returns `(Allow, Authenticated, action)` tuples derived from `keto_client.list_permissions_of_user`; ACLMixin / SimpleAclMixin / NoIdAclMixin `__acl__` methods updated to call dispatch; `groupfinder` left untouched (its output becomes mostly unused under KETO_ENABLED=true; unwired + deleted in Chunk 12). Pre-Chunk-10 prerequisite. |
+| 11.9 — REST traversal-ACL Keto-ization (NEW 2026-04-25) | ✅ — post-Phase-E shadow iterative `bql1perf1` (2026-04-26 02:53–04:43 UTC, 1h 50min) completed clean: **273 passed (exact stable baseline match)**, **0 `[keto-acl-shadow]` mismatches** (the novel signal from 11.9's `_compare_acl_decisions` helper) + 0 across all other shadow-mode signal families. Pre-iter G/H/E/I/D all 0 failures; per-Acl-shape probe (3 shapes × 2 users + decision-level) ALL PASS; `_evaluate_acl` unit test 12/12 PASS; Phase D live-trace verified DIRECT/SHADOW/KETO routing across 3 modes; post-iter sweep G/H/E/I/D all 0 failures. Combined with Chunk 11.7 ✅, ready for cutover rehearsal | Execution: 2 lingvodoc commits (`cfe577e3` Phase A — quartet in permissions.py + shims; `cb1f2e0f` Phase B — mixin + custom __acl__ updates); workspace artifacts in [`chunk_11_9/`](chunk_11_9/) (phase_d_live_trace.md, phase_e_acl_dispatch_probe.{py,log}, test_evaluate_acl.{py,log}, shadow_iter/{README.md,results.xml,run.log,pre_*.log,post_*.log}). |
 | 12 — Backup setup + alembic drop + initializedb + bucket-C deletion | drafted (alembic parked in drafts/, initializedb Keto-seed landed `130a059d`); execution gated; becomes purely-deletion after 11.7 + 11.8 | backup cron design pending; alembic drop + initializedb test gated on 9.5 + 10 + 11 + 11.5 + 11.7 + 11.8. **Bucket C deletions added 2026-04-25**: sync.py comment-out + NIE (out of Keto-transition scope, treat as separate feature if revived); legacy `acl.check()` / `groupfinder()` / model `__acl__` getters (legacy resource-traversal ACL — unused per audit, candidate for deletion). Post-11.8 the alembic drop is paired with `_direct`/`_shadow` backend deletion inside `permissions.py` + bucket-C deletions; no callsite churn anywhere else. |
 
 **Critical sequencing**: 9.3 reader migration MUST complete before 12's alembic drop. The "deferred to cleanup release (future)" framing in earlier acceptance.md notes is wrong for the read-side migration — it's a Chunk 12 prerequisite, not a post-cutover follow-up.
 
-**Sequencing as of 2026-04-26** (Chunk 11.7 ✅ landed; cutover-rehearsal moved post-11.9):
+**Sequencing as of 2026-04-26** (Chunks 11.7 + 11.9 BOTH ✅ landed; cutover-rehearsal next):
 
 ```
-  ✅ 11 + 11.5 + 11.5.1 + 11.7 (as of 2026-04-26)
-       ↓
-  Chunk 11.9  — REST traversal-ACL Keto-ization (next, in progress)
-                          (acl_by_*_direct/keto/shadow/dispatch quartet;
-                           ACLMixin / SimpleAclMixin / NoIdAclMixin updated;
-                           groupfinder untouched, becomes mostly-unused)
+  ✅ 11 + 11.5 + 11.5.1 + 11.7 + 11.9 (as of 2026-04-26 04:43 UTC)
        ↓
   Cutover rehearsal iterative under KETO_ENABLED=true — covers BOTH
   Chunk 11.7's dispatch refactor AND Chunk 11.9's REST traversal-ACL
-  refactor in one ~110-min iterative run. Single-pass gate replaces
-  the pair of cutover rehearsals originally planned (one per chunk),
-  since shadow iteratives proved direct == keto for each refactor's
-  paths separately.
+  refactor in one ~110-min iterative run. Per
+  [cutover_rehearsal_protocol.md](cutover_rehearsal_protocol.md).
        ↓
   Chunk 10    — flag flip (KETO_ENABLED=true) — production cutover
        ↓                  bake-in period (suggest ≥7 days clean)
@@ -103,9 +96,9 @@ Snapshot 2026-04-23 evening (during exp iterative for Chunk 9.5 signal collectio
                           + initializedb legacy seed removal
 ```
 
-**Currently unblocked for**: Chunk 11.9 (execution starting 2026-04-26). Chunk 10 gated on 11.9 ✅ + cutover rehearsal ✅. Chunk 11.8 gated on Chunk 10 stable. Chunk 12 gated on 11.8 ✅.
+**Currently unblocked for**: cutover rehearsal iterative under KETO_ENABLED=true (single-pass Chunk-10-readiness gate covering both 11.7 + 11.9). Chunk 10 gated on cutover rehearsal ✅. Chunk 11.8 gated on Chunk 10 stable. Chunk 12 gated on 11.8 ✅.
 
-Chunks ✅: 1-9.5, 9.7, **11**, **11.5**, **11.5.1**, **11.7** (as of 2026-04-26 02:16 UTC — Chunk 11.7 shadow iterative `bk7216j76` completed clean with 273/397 passed (exact stable baseline match), zero `[keto-shadow]` / `[keto-list-shadow]` / `[keto-write]` / `[Chunk 11.7]` fallback signals; pre-iter sweeps + custom userrequest probe also clean. See [`chunk_11_7/shadow_iter/README.md`](chunk_11_7/shadow_iter/README.md) for the full Chunk 11.7 acceptance writeup).
+Chunks ✅: 1-9.5, 9.7, **11**, **11.5**, **11.5.1**, **11.7**, **11.9** (as of 2026-04-26 04:43 UTC — Chunk 11.9 shadow iterative `bql1perf1` completed clean with 273/397 passed (exact stable baseline match), zero `[keto-acl-shadow]` / `[keto-shadow]` / `[keto-list-shadow]` / `[keto-write]` / `[Chunk 11.7]` fallback signals; pre-iter + post-iter sweeps + per-Acl-shape probe + _evaluate_acl unit test all clean. See [`chunk_11_9/shadow_iter/README.md`](chunk_11_9/shadow_iter/README.md) for the full Chunk 11.9 acceptance writeup).
 
 Completed runs:
 - Stable iterative (2026-04-23 03:03 UTC): 397 tests / 100 errors / 20 failures / 4 skip → **273 passed**, beats 248-baseline by 25.

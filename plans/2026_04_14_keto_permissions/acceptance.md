@@ -822,3 +822,64 @@ Same G+H+E+I+D suite re-run against the iterative-mutation-state DBs (per ration
 5 lingvodoc commits (`58782991` Phase A + `f00b9748` Phase B + `ea276987` Phase C + `05473ca9` Phase D) + 1 alembic migration (`c11745701ab1`); workspace artifacts in [`chunk_11_7/`](chunk_11_7/) (phase_e_fast_gates.md, phase_e_userrequest_probe.{py,log,md}, shadow_iter/{README.md,results.xml,run.log,sweep_*.log}).
 
 Cutover rehearsal under KETO_ENABLED=true is **deferred to post-Chunk-11.9** as a single-pass gate covering BOTH 11.7 + 11.9 refactors in one iterative — shadow ✅ for 11.7 already proves direct == keto across all 397 tests + 10k probes + 516 probe-dispatch calls; running KETO_ENABLED-only at 11.7 tip would duplicate signal without exercising 11.9's REST traversal-ACL refactor.
+
+---
+
+## Chunk 11.9 — REST traversal-ACL Keto-ization ✅
+
+Final acceptance run: shadow iterative `bql1perf1` (2026-04-26 02:53 → 04:43 UTC, 1h 50min 33s wall) on the exp stack post-Phase-D code (workspace `keto` branch tip `cb1f2e0f`, exp worktree HEAD `cb1f2e0f`). Alembic A `c11745701ab1` applied to fresh `lingvodoc_exp` (paired template reset → 8 grants migrated → 0 orphans).
+
+```
+397 tests / 99 errors / 21 failures / 4 skip → 273 PASSED
+```
+
+**Exact match to stable baseline (273)** — same as Chunk 11.7 shadow iterative result. Zero shadow-mode signals across 110 minutes of mutation load:
+
+| Signal | Count | Source |
+|---|---|---|
+| `[keto-acl-shadow] mismatch` | **0** | NEW — Chunk 11.9's `_compare_acl_decisions` helper |
+| `[keto-shadow] mismatch` | **0** | Chunk 11 per-call check shadow |
+| `[keto-list-shadow] mismatch` | **0** | Chunk 11.5 enumeration-list shadow |
+| `[keto-write] write_tuples failed` | **0** | Chunk 9 keto-write log-don't-raise |
+| `[keto-write] delete_tuple failed` | **0** | Chunk 9 keto-delete log-don't-raise |
+| `[Chunk 11.7]` fallback warnings | **0** | Chunk 11.7 handler fallback (defensive) |
+| `grant_user_permission_from_role_tuple` no-BaseGroup | **0** | Chunk 11.7 tuple resolver (defensive) |
+
+The novel `[keto-acl-shadow]` signal would fire if any direct-vs-keto ACL decision diverged for any user × resource × action across the 110-minute load. **Zero divergences observed.** This is the canonical Chunk 11.9 verification.
+
+### Pre-iterative gates ✅
+
+| Gate | Result |
+|---|---|
+| `_evaluate_acl` unit test (12 assertions) | 12/12 PASS |
+| Phase D live-trace (3 modes × DIRECT/SHADOW/KETO routing) | All 3 routing scenarios verified |
+| Phase E per-Acl-shape probe (3 shapes × 2 users + decision-level) | 8 decision comparisons + 2 shadow-shape sanities ALL PASS |
+| Pre-iter G — write_path_check | 12/12 |
+| Pre-iter H — schema_health (15 ns) | 15/15 |
+| Pre-iter E — semantic_edge_cases | 9/9 |
+| Pre-iter I-10k — check_for_user_parity | 10000 ran, 0 mismatched, 0 raised |
+| Pre-iter D — user_list_parity | 50 users, 0 divergences |
+
+### Post-iterative integrity sweep ✅
+
+Same G+H+E+I+D suite re-run against the iterative-mutation-state DBs:
+
+| Procedure | Result |
+|---|---|
+| G | 12/12 passed |
+| H | 15/15 passed |
+| E | 9/9 passed |
+| I-10k | 10000 ran, 0 mismatched, 0 raised |
+| D (canonical) | 50 users, 0 divergences |
+
+110 min of mutation load (same kind as Chunk 11.7) produced no SQL↔Keto drift.
+
+### Chunk 11.9 ✅ status
+
+2 lingvodoc commits (`cfe577e3` Phase A — quartet in permissions.py + shims; `cb1f2e0f` Phase B — mixin + custom `__acl__` updates); zero alembic migrations needed (pure code refactor); workspace artifacts in [`chunk_11_9/`](chunk_11_9/):
+- `phase_d_live_trace.md` — 3-mode dispatch routing verification writeup
+- `phase_e_acl_dispatch_probe.{py,log}` — per-Acl-shape decision-level probe
+- `test_evaluate_acl.{py,log}` — `_evaluate_acl` unit test
+- `shadow_iter/{README.md,results.xml,run.log,pre_*.log,post_*.log}` — iterative artifacts
+
+Cutover rehearsal under KETO_ENABLED=true is the next single-pass gate covering BOTH 11.7 and 11.9 — see [`cutover_rehearsal_protocol.md`](cutover_rehearsal_protocol.md). After cutover rehearsal ✅, Chunk 10 (production flag flip) is unblocked.
