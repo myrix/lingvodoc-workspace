@@ -1342,7 +1342,8 @@ Small atomic change — the prep was the hard part. Once Chunks 6, 7, 8, 9 are a
 
 - Chunk 6 executed against target DB: `migrate_to_keto.py --reset` completed; per-namespace tuple counts verified; migration success recorded in `acceptance.md`.
 - Chunk 9 deployed: all grant paths dual-write to SQL + Keto. Any grants made between migration and cutover are reflected in Keto.
-- Chunk 11's shadow mode has run cleanly for a warm-up period (at least one full test-suite run or an equivalent shake-down), with zero unexplained mismatches.
+- Chunks 11 + 11.5 + 11.5.1 + 11.7 + 11.9 ✅: shadow mode has run cleanly across four full iteratives (273-274/397 passed each, exact stable baseline match within selenium flake; zero `[keto-shadow]` / `[keto-list-shadow]` / `[keto-acl-shadow]` / `[keto-write]` / `[Chunk 11.7]` fallback signals). All A1 sites refactored into dispatch shape (cutover-correctness assured for both GraphQL and REST permission paths).
+- **Cutover rehearsal iterative ✅** under `KETO_ENABLED=true` per [`cutover_rehearsal_protocol.md`](cutover_rehearsal_protocol.md) — single-pass operational gate covering both 11.7's dispatch refactor and 11.9's REST traversal-ACL refactor. Pass count within selenium flake of shadow run; post-iter G/H/E/I/D sweep clean (with G's 3 SQL-side failures expected by design under `KETO_ENABLED=true`, see protocol doc).
 
 ### Changes
 
@@ -1370,11 +1371,19 @@ In the **lingvodoc backend repo**:
 
 ### Acceptance
 
+The original 3-line grep-rename checks below describe the pre-dispatcher Chunk 10 design and no longer apply (the dispatcher landed in `c03dca76` + `d9bc9345`; cutover is now a flag flip, not a code edit). Current operational acceptance for Chunk 10:
+
+- **Pre-flip**: cutover rehearsal iterative ✅ (see Prerequisites above) — production cutover semantic empirically verified on the exp stack under `KETO_ENABLED=true` against fresh paired-template-reset DBs.
+- **At-flip**: `[keto] enabled = true` set in production ini; pserve restarted; `/health/ready` returns OK; smoke a representative GraphQL query (a known-permission read returns data, not 403) + a representative REST endpoint (anon GET on a Published-perspective dictionary route returns 200, anon GET on a WiP-perspective dictionary route returns 403).
+- **Post-flip monitoring**: pserve log monitored for the patterns specified in `cutover_rehearsal_protocol.md` "Monitor" section: zero `[keto-write] failed` / `ImportError` / `UndefinedTable` / `NameError` over the bake-in window. Note: shadow-mode `[keto-*shadow]` patterns won't fire under `KETO_ENABLED=true`; those signal categories belong to pre-cutover phases.
+
+The legacy grep-style checks (preserved for archaeology, no longer the operational bar):
+
 - `grep -n "check_direct" lingvodoc/lingvodoc/schema/query.py` → no match (was 1 line, now 0).
 - `grep -n "acl_check_direct\|check_direct" lingvodoc/lingvodoc/views/v2/merge.py` → no match at the 499/502 call sites.
 - `grep -n "check_keto" lingvodoc/lingvodoc/schema/query.py lingvodoc/lingvodoc/views/v2/merge.py` → 3 hits, matching the 3 sites above.
-- Smoke: pserve comes up; a known GraphQL query that exercises `acl_check_if` returns data (not 403); a known `merge` REST call returns the expected status.
-- Shadow-mode logs (Chunk 11) for the hour after cutover show zero mismatches — any regression would manifest as `check_keto` disagreeing with `check_direct` on the still-shadowed call paths.
+
+These no longer hold because the 3 sites now route via `check_dispatch` (the dispatcher), not via either `check_direct` or `check_keto` directly.
 
 ### Rollback
 

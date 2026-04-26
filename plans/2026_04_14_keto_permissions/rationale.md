@@ -736,7 +736,7 @@ Rejected because:
 
 ## Open questions / deferred decisions
 
-- Whether to run a dual-write "shadow mode" period comparing old vs new results before cutover. Deferred to Chunk 11; **at minimum in pre-production**. **Production shadow strongly recommended** to the future deployment plan — see "Production shadow as ultimate assurance" below.
+- ~~Whether to run a dual-write "shadow mode" period comparing old vs new results before cutover.~~ **Resolved 2026-04-23 → 2026-04-26**: pre-production shadow window discharged across four iteratives — Chunk 11 (`bnwqwkvb2` 274/397, 0 mismatches), Chunk 11.5 (`bzr8iowqa` 273/397, 0 mismatches), Chunk 11.7 (`bk7216j76` 273/397, 0 mismatches), Chunk 11.9 (`bql1perf1` 273/397, 0 mismatches). Production shadow recommendation to the future deployment plan stands — see "Production shadow as ultimate assurance" below.
 - Production-side post-cutover monitoring (log-line / counter / metrics): deferred to deployment plan — production logging is ERROR-only so the dev-mode pseudocode doesn't transfer; final implementation choice depends on operational context that doesn't exist yet. See "Post-cutover monitoring" below.
 
 ## Why pre-rollout parity sweeps (Chunk 7.5)
@@ -2344,9 +2344,11 @@ commits/chunks instead of one mega-commit.
 ### Sequencing summary
 
 ```
-  ✅ 11 + 11.5 + 11.5.1
+  ✅ 11 + 11.5 + 11.5.1 + 11.7 + 11.9 (as of 2026-04-26 04:43 UTC)
        ↓
-  Chunk 11.7  (A1 sites + Alembic A)
+  Cutover rehearsal iterative under KETO_ENABLED=true
+       (single-pass gate covering BOTH 11.7 dispatch refactor and
+        11.9 REST traversal-ACL refactor; per cutover_rehearsal_protocol.md)
        ↓
   Chunk 10    (flag flip; production cutover)
        ↓
@@ -2354,10 +2356,19 @@ commits/chunks instead of one mega-commit.
        ↓
   Chunk 11.8  (B' sites + Alembic B drop roles)
        ↓
-  Chunk 12    (alembic drop + permissions.py cleanup + bucket C deletion)
+  Chunk 12    (alembic drop + permissions.py cleanup + bucket C deletion +
+               groupfinder unwire + acl_by_* shim deletion)
        ↓
   Plan close-out (outcome.md)
 ```
+
+Note: this section was drafted 2026-04-25 when the planned chunk set
+was 11.7 + 11.8 only. Chunk 11.9 (REST traversal-ACL Keto-ization)
+emerged from the Item 2 audit later that day and was inserted between
+11.7 and Chunk 10 — see "Item 2 audit findings" + "Chunk 11.9" sections
+below for the full history. The diagram above incorporates the 11.9
+insertion + the cutover rehearsal step as the canonical readiness
+gate.
 
 ### Files added by this categorization decision
 
