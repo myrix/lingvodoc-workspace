@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# workspace/bin/iterative-launch — paired-template-reset + iterative test launch
+#
+# Bundles the parallel_stack_isolation.md "Per-stack reset workflow (paired
+# data+Keto reset for shadow/cutover runs)" with nosetests launch into one
+# command. Skipping paired-reset for an acceptance-grade iterative produced 9
+# misleading "new errors" in cutover-rehearsal-v3 (2026-04-26); the wrapper
+# removes the "skip just this once" affordance.
+#
+# Usage:
+#   iterative-launch <stack> [extra-nosetests-args...]
+#
+# <stack>  Currently supported: exp
+#          To add a new stack, extend the case statement below with the
+#          stack's worktree / venv / DB names / Redis db / Keto ports /
+#          Keto config / backend port / frontend URL.
+#
+# extra-nosetests-args  Optional. Passed verbatim to nosetests AFTER the
+#                       defaults (--nocapture --nologcapture --with-xunit
+#                       --xunit-file=$INITIAL_PWD/results.xml). Use e.g.
+#                       tests/test_smoke.py to scope the run; if no
+#                       positional path is passed, defaults to tests/.
+#
+# Output:
+#   stdout: nosetests output (suitable for redirect to run.log)
+#   stderr: progress + verification output from the reset workflow
+#   results.xml: written to invocation CWD (override with --xunit-file)
+#
+# Exit:
+#   0 on nosetests-clean run; non-zero on reset failure (from any of the
+#   4-stage verification gates) or test failure.
+#
+# Background-mode usage (typical for ~2h iteratives):
+#   cd plans/<plan>/<run-dir>/
+#   .../workspace/bin/iterative-launch exp > run.log 2>&1 &
+#   # launch via run_in_background or nohup; results.xml + run.log land in CWD
+
+set -euo pipefail
+
+INITIAL_PWD="$(pwd)"
+STACK="${1:-}"
+shift || true
+
+if [[ -z "$STACK" ]]; then
+    echo "Usage: iterative-launch <stack> [extra-nosetests-args...]" >&2
+    echo "Supported stacks: exp" >&2
+    exit 2
+fi
+
+case "$STACK" in
+    exp)
+        WORKTREE="/tmp/lingvodoc-exp"
+        VENV="$HOME/.local/lingvodoc-exp-venv"
+        DB="lingvodoc_exp"
+        KETO_DB="keto_exp"
+        REDIS_DB=2
+        KETO_READ_PORT=4476
+        KETO_WRITE_PORT=4477
+        KETO_CONFIG="/etc/keto/keto_exp.yml"
+        BACKEND_PORT=6743
+        FRONTEND_URL="http://localhost:3400"
+        ;;
+    *)
+        echo "iterative-launch: unknown stack '$STACK'" >&2
+        echo "Supported stacks: exp" >&2
+        echo "To add a new stack, extend the case statement in $0 with the" >&2
+        echo "stack's worktree / venv / DB names / Redis db / Keto ports /" >&2
+        echo "Keto config / backend port / frontend URL." >&2
+        exit 2
+        ;;
+esac
+
+TESTS_DIR="$HOME/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend"
+TESTS_VENV="$HOME/.local/lingvodoc-tests-venv"
+
+log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
+
+log "iterative-launch <stack=$STACK>"
+log "  worktree=$WORKTREE  db=$DB  keto_db=$KETO_DB  redis_db=$REDIS_DB"
+log "  backend=:$BACKEND_PORT  keto=:$KETO_READ_PORT/:$KETO_WRITE_PORT  frontend=$FRONTEND_URL"
+log "  results.xml will land at: $INITIAL_PWD/results.xml"
+
+# ----- Step 1: stop pserve + keto for this stack ------
+log "Step 1: stop pserve + keto..."
+kill $(pgrep -f "lingvodoc-${STACK}-venv/bin/pserve") 2>/dev/null || true
+sudo kill $(pgrep -f "keto serve.*keto_${STACK}.yml") 2>/dev/null || true
+
+for i in $(seq 1 15); do
+    pgrep -f "lingvodoc-${STACK}-venv/bin/pserve" > /dev/null \
+        || pgrep -f "keto serve.*keto_${STACK}.yml" > /dev/null \
+        || break
+    sleep 1
+done
+
+if pgrep -f "lingvodoc-${STACK}-venv/bin/pserve" > /dev/null; then
+    log "ERROR: pserve still running after 15s; investigate before continuing"
+    exit 1
+fi
+if pgrep -f "keto serve.*keto_${STACK}.yml" > /dev/null; then
+    log "  keto graceful shutdown stalled; escalating to kill -9..."
+    sudo kill -9 $(pgrep -f "keto serve.*keto_${STACK}.yml")
+    sleep 1
+fi
+
+# Defensive: kick idle Postgres sessions on the to-be-dropped DBs
+sudo -u postgres psql -c "
+    SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+    WHERE datname IN ('${DB}', '${KETO_DB}')
+    AND pid <> pg_backend_pid();" > /dev/null
+
+# ----- Step 2: drop databases, verify gone ------
+log "Step 2: drop ${DB} + ${KETO_DB}..."
+sudo -u postgres psql -c "DROP DATABASE IF EXISTS ${DB};" > /dev/null
+sudo -u postgres psql -c "DROP DATABASE IF EXISTS ${KETO_DB};" > /dev/null
+
+REMAINING=$(sudo -u postgres psql -tAc \
+    "SELECT count(*) FROM pg_database WHERE datname IN ('${DB}', '${KETO_DB}');")
+if [[ "$REMAINING" != "0" ]]; then
+    log "ERROR: DROP didn't take; databases still present (count=$REMAINING)"
+    exit 1
+fi
+
+# ----- Step 3: create from templates, verify non-empty ------
+log "Step 3: create from templates..."
+sudo -u postgres psql -c "CREATE DATABASE ${DB} TEMPLATE lingvodoc_template;" > /dev/null
+sudo -u postgres psql -c "CREATE DATABASE ${KETO_DB} TEMPLATE keto_template;" > /dev/null
+
+SQL_ROWS=$(sudo -u postgres psql -tAc \
+    "SELECT count(*) FROM user_to_group_association;" "${DB}")
+KETO_ROWS=$(sudo -u postgres psql -tAc \
+    "SELECT count(*) FROM keto_relation_tuples;" "${KETO_DB}")
+if [[ "$SQL_ROWS" -eq 0 || "$KETO_ROWS" -eq 0 ]]; then
+    log "ERROR: CREATE TEMPLATE landed empty: sql=$SQL_ROWS keto=$KETO_ROWS"
+    exit 1
+fi
+log "  ${DB}: $SQL_ROWS user_to_group_association rows; ${KETO_DB}: $KETO_ROWS tuples"
+
+# ----- Step 4: flush Redis, verify empty ------
+log "Step 4: FLUSHDB redis db=$REDIS_DB..."
+redis-cli -n "$REDIS_DB" FLUSHDB > /dev/null
+DBSIZE=$(redis-cli -n "$REDIS_DB" DBSIZE | awk '{print $1}')
+if [[ "$DBSIZE" != "0" ]]; then
+    log "ERROR: redis db=$REDIS_DB not empty after FLUSHDB (size=$DBSIZE)"
+    exit 1
+fi
+
+# ----- Step 5: alembic upgrade ------
+log "Step 5: alembic upgrade head (against ${DB})..."
+(cd "$WORKTREE" && "$VENV/bin/alembic" upgrade head) >&2 || {
+    log "ERROR: alembic upgrade failed"
+    exit 1
+}
+
+# ----- Step 6: restart keto, wait for ready ------
+log "Step 6: restart keto..."
+sudo nohup /usr/local/bin/keto serve -c "$KETO_CONFIG" \
+    > "/var/log/keto_${STACK}.log" 2>&1 &
+sleep 1
+
+KETO_READY=0
+for i in $(seq 1 30); do
+    if curl -fsS "http://127.0.0.1:${KETO_READ_PORT}/health/ready" 2>/dev/null \
+       | grep -q '"status":"ok"'; then
+        KETO_READY=1
+        break
+    fi
+    sleep 1
+done
+
+if [[ "$KETO_READY" != "1" ]]; then
+    log "ERROR: keto did not reach ready within 30s on :$KETO_READ_PORT"
+    exit 1
+fi
+
+# ----- Step 7: restart pserve, wait for ready ------
+log "Step 7: restart pserve..."
+(cd "$WORKTREE" && nohup "$VENV/bin/pserve" development.ini \
+    > /dev/null 2>&1 < /dev/null &)
+
+PSERVE_HTTP=000
+for i in $(seq 1 60); do
+    PSERVE_HTTP=$(curl -s -o /dev/null -w '%{http_code}' \
+        "http://localhost:${BACKEND_PORT}/" 2>/dev/null || echo 000)
+    if [[ "$PSERVE_HTTP" == "200" || "$PSERVE_HTTP" == "302" || "$PSERVE_HTTP" == "301" ]]; then
+        break
+    fi
+    sleep 1
+done
+
+if [[ "$PSERVE_HTTP" != "200" && "$PSERVE_HTTP" != "302" && "$PSERVE_HTTP" != "301" ]]; then
+    log "ERROR: pserve did not reach ready within 60s (last status=$PSERVE_HTTP)"
+    exit 1
+fi
+log "  pserve ready (HTTP $PSERVE_HTTP on :${BACKEND_PORT})"
+
+# ----- Step 8: launch nosetests ------
+log "Step 8: launch nosetests (target: ${*:-tests/})..."
+log "  cd $TESTS_DIR"
+
+cd "$TESTS_DIR"
+HEADLESS=1 PORTAL_SERVER_URL="$FRONTEND_URL" SELENIUM_BROWSER=chrome \
+    exec "$TESTS_VENV/bin/nosetests" \
+        --nocapture --nologcapture \
+        --with-xunit "--xunit-file=${INITIAL_PWD}/results.xml" \
+        "${@:-tests/}"

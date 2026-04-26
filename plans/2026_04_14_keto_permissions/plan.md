@@ -1736,10 +1736,9 @@ Skip B (no-grant matrix, ~2h) and F (property fuzz, 10 min but its signal overla
 
 #### Behavioral gates
 
+- **Pre-iterative state** (mandatory sub-bar for the two iteratives below): paired-template-reset (DB + Keto + Redis) done immediately before each iterative launch, via `workspace/bin/iterative-launch <stack>` (per `reference/parallel_stack_isolation.md`). Without it the iterative result is state-drift suspect and does NOT satisfy the iterative bars.
 - **Shadow iterative re-run** (~2h): with `SHADOW_MODE=true`, iterative completes with zero `[keto-shadow] mismatch` entries. This confirms the refactor preserved the dual-write semantics that Chunk 11 attempt #3 should validate. If Chunk 11 attempt #3 is clean, re-running under the refactored code is mostly a regression check.
 - **Cutover rehearsal iterative** (~2h, strongly recommended per earlier discussion): with `KETO_ENABLED=true` (writes + reads + enumerations all route to Keto-only), iterative completes with pass count within selenium flake of the shadow run's baseline. This is a Chunk-10 preview: proves the dispatch machinery works end-to-end in the Keto-only configuration BEFORE Chunk 10 commits to it.
-
-Both iteratives must start from paired template-reset state per the strengthened rule (see rationale.md "Template reset before comparison-valid runs").
 
 **Gating**: Chunk 11.5 ✅ only on clean result from all of: structural + smoke + fast gates + thorough gates + shadow iterative + cutover rehearsal. If any stage fails, diagnose → fix → rerun from that stage onward.
 
@@ -1893,11 +1892,9 @@ canonical bar (not just a recommendation):
 | Fast gates (G+H+E+I-10k, ~2 min) | All 0 divergence |
 | Procedure D (~25s) | 0 divergences (canonical from Chunk 11.5.1) |
 | Procedure C (~17 min, 100k samples) | 0 divergences |
+| **Pre-iterative state** | Paired-template-reset (DB + Keto + Redis) done immediately before each iterative launch, via `workspace/bin/iterative-launch <stack>` (per `reference/parallel_stack_isolation.md`). Without it the iterative result is state-drift suspect and does NOT satisfy the iterative bars below. |
 | Shadow iterative (~2h) under SHADOW_MODE=true | 0 `[keto-shadow]` and 0 `[keto-list-shadow]`; pass count within selenium flake of stable baseline (273) |
 | **Cutover rehearsal iterative (~2h)** under KETO_ENABLED=true | Pass count within selenium flake of shadow run; this is the actual Chunk 10 preview |
-
-Both iteratives start from paired template-reset state per
-`reference/parallel_stack_isolation.md`.
 
 ### Sequencing
 
@@ -1976,6 +1973,7 @@ fail at alembic drop:
 | Smoke (~5 min) | Each refactored REST/GraphQL endpoint exercised once; no `[keto-9.5]` from refactored sites |
 | Fast gates (G+H+E+I-10k) | All 0 divergence |
 | Procedure D + C | 0 divergences |
+| **Pre-iterative state** | Paired-template-reset (DB + Keto + Redis) done immediately before iterative launch, via `workspace/bin/iterative-launch <stack>` (per `reference/parallel_stack_isolation.md`). Without it the iterative result is state-drift suspect and does NOT satisfy the iterative bar below. |
 | Iterative under KETO_ENABLED=true (~2h) | Pass count within selenium flake of 11.7 cutover-rehearsal baseline |
 | **Final grep sweep** | `Grep("BaseGroup\|user_to_group_association\|dbBaseGroup\|dbGroup", path="lingvodoc/")` returns ONLY: permissions.py (`_direct` backends), models.py (class defs), acl.py (legacy `check()`/groupfinder bucket C), views/v2/sync.py (bucket C), scripts/initializedb.py (legacy seed), excluded scripts. Anything else = missed callsite. |
 
@@ -2087,6 +2085,7 @@ work.
 | Structural | Imports + signature changes compile; mixins updated; smoke load |
 | Audit-experiment regression | Repeat the 2026-04-25 trace experiment under each mode (default / SHADOW_MODE / KETO_ENABLED). All 4-5 representative REST endpoints (anon GET dictionary_roles, anon PUT dictionary, GraphQL POST, etc.) produce same HTTP status codes as today's main stack |
 | Smoke (~10 min, manual via FE) | Login → exercise dictionary CRUD + lexical entry mutations + grant flows under each of the 3 modes; visually verify same UX |
+| **Pre-iterative state** | Paired-template-reset (DB + Keto + Redis) done immediately before each iterative launch, via `workspace/bin/iterative-launch <stack>` (per `reference/parallel_stack_isolation.md`). Without it the iterative result is state-drift suspect and does NOT satisfy the iterative bars below. |
 | Shadow iterative (~2h) under SHADOW_MODE=true | Zero `[keto-acl-shadow] mismatch` log entries (signal that direct + keto ACL decisions agree). Pass count within selenium flake of stable baseline. |
 | **Cutover rehearsal iterative (~2h)** under KETO_ENABLED=true | Pass count within selenium flake of shadow run; this is the real Chunk 10 preview for the REST permission path. |
 
@@ -2166,6 +2165,8 @@ Documented in `reference/restore_from_backup.md` (new doc). Step sequence:
 - Alembic drop migration passes: `alembic upgrade head` on a current DB runs cleanly and removes the 4 tables; `alembic downgrade -1` is a no-op (drops are one-way; document this in the migration docstring).
 - Fresh-DB rebuild test: `createdb test_fresh && alembic -c alembic.ini upgrade head` against empty DB runs all migrations including the drop without error; initializedb.py (Keto-seeding path per option d) runs cleanly against the resulting empty schema.
 - After Chunk 12 lands, `grep -rn "BaseGroup\|user_to_group_association" lingvodoc/lingvodoc/ --include='*.py' --exclude-dir=migrate --exclude-dir=restore_entities_fields --exclude=migrate_to_keto.py` returns only alembic migration history + the `_OLD_PRE_KETO` references if kept for posterity — no live production code uses legacy symbols.
+- **Pre-iterative state** (mandatory sub-bar for the final verification iterative below): paired-template-reset (DB + Keto + Redis) done immediately before iterative launch, via `workspace/bin/iterative-launch <stack>` (per `reference/parallel_stack_isolation.md`). Without it the iterative result is state-drift suspect and does NOT satisfy the iterative bar.
+- **Final verification iterative** (~2h, KETO_ENABLED=true, post all Chunk 12 deletions + alembic drop): pass count within selenium flake of Chunk 11.8 cutover-rehearsal-v3 baseline (273). This is the proof that bucket-C deletions + `_direct`/`_shadow` removal + table drops left no live regression.
 
 ### What this chunk does NOT do
 

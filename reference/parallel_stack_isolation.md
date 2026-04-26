@@ -381,9 +381,33 @@ see [keto_sql_count_parity.md](keto_sql_count_parity.md)).
 
 **When to use this**: before any run whose result will be compared
 to a baseline — iterative pass counts, shadow-window mismatch logs,
-cutover regression checks. **When NOT needed**: exploratory sanity
-runs, runtime-instrumentation discovery, anything that doesn't
-baseline-compare.
+cutover regression checks. The test "is this a baseline-compared
+run?" is operational, not aspirational: **if the run will produce
+any number you'll later compare to a prior measurement (pass count,
+mismatch log line count, parity row count, error cluster count),
+paired-reset first**. The fact that "I just paired-reset N hours
+ago for the previous run on this stack" is NOT an exemption —
+intervening iteratives mutate state (test-created dictionaries,
+upload state, role grants) and that drift is exactly what produces
+misleading "new errors" against baseline.
+
+**When genuinely NOT needed**: one-off probes whose result is
+binary and immediate (e.g., "does this code path fire at all?",
+"does this single endpoint return 200?"). If you're tempted to skip
+because "this is just a quick check" but the result is a number
+you'll compare — that's NOT this exemption, paired-reset first.
+
+**Wrapper script**: `workspace/bin/iterative-launch <stack> [args]`
+bundles the paired-reset + alembic upgrade + keto restart + pserve
+restart + nosetests launch into one command. Prefer it over running
+nosetests directly for any acceptance-grade run; the bundle removes
+the "skip just this once" affordance.
+
+**Cost-benefit reminder** (worked example: cutover-rehearsal-v3,
+2026-04-26): skipping paired-reset to save 5min wall-time produced
+9 misleading "new errors" attributed initially to the chunk under
+acceptance. Investigating + retesting via paired-reset took >30min.
+Net: -25min and a delayed acceptance. Always paired-reset.
 
 ### Troubleshooting — silent incomplete reset
 
