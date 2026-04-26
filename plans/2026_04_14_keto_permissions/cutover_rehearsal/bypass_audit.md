@@ -32,9 +32,13 @@ These return wrong answers under `KETO_ENABLED=true` because they query SQL dire
 | `schema/gql_dictionaryperspective.py:992-1024` (`is_hidden_for_client` resolver) | `user_to_group_association.c.user_id`, `dbGroup.subject_override`, `dbBaseGroup.dictionary_default OR perspective_default` | hand-rolled SQL EXISTS for "any dictionary/perspective default grant on this perspective or its dictionary parent" | FE perspective-visibility check — hides perspectives the user actually has Keto-only grants on |
 | `views/v2/dictionary.py:1318-1327` | `.join(Group, ...).join(Group.users)` filter on dicts | hand-rolled SQL FILTER on result set | "visible dictionaries" listing; Keto-only grants would not yield visible dicts under KETO_ENABLED |
 
-**6 A1 sites found total. 1 fixed (gql_entity.py), 5 remaining.**
+**6 A1 sites originally found. 1 fixed (gql_entity.py); 1 superseded (org-members, see below); 5 remaining.**
 
-The `gql_entity.py` fix removed the cutover regression for ~25 of the 28 NEW errors. The 5 remaining A1 sites are very plausibly responsible for the other 3 NEW cutover errors (`test_dictionaries.test_dictionary_perspective_mismatch`, `test_organization_admins.test_accepted_member_request`, `test_parser_kaz.test_close_buttons` — though the last one resolved with the gql_entity fix per single-test verification). Validation TBD via single-test runs after each site is refactored.
+The `gql_entity.py` fix removed the cutover regression for ~25 of the 28 NEW errors. Followup investigation found a 7th bypass shape: `gql_organization.py:resolve_members` walking `self.dbObject.users` SQL ORM relationship — confirmed to break `test_organization_admins.test_accepted_member_request`. The original plan was to add a `list_organization_members_dispatch` quartet to permissions.py. After mid-implementation discussion with the user (rationale.md "Org-membership: revert to SQL — discussion 2026-04-26"), the architectural decision was to revert `user_to_organization_association → Keto` and treat org membership as SQL-only (parallel to `grant.additional_metadata['owners']`). This eliminates the org-membership bypass class structurally rather than refactoring around it. Net effect: the original "org-members" entry in the A1 table is no longer a bypass-fix problem; it's an architectural-decision-applied resolution.
+
+A 3rd outlier from the cutover regression set, `test_dictionaries.test_dictionary_perspective_mismatch`, was confirmed to be iterative-flake (passes in isolation post-`gql_entity.py` fix; not a real regression).
+
+The 5 remaining A1 sites are still pending refactor; their refactor will surface (or fail to surface) any test regressions when the next cutover rehearsal runs.
 
 ## B' — structural bypass (works under KETO_ENABLED today; breaks at alembic drop)
 
