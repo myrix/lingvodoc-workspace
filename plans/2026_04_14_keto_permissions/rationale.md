@@ -201,6 +201,8 @@ Alternative: use opaque subject_id strings ("User:5" as a literal string, no Use
 
 In OPL these compose cleanly in a single class: `organization` has relations `approve/create/edit` (target role) and `members` (principal role). Different relation names serve different purposes. No need to split into two namespaces.
 
+> **Amendment 2026-04-26 — `organization#members` reverted to SQL-only.** See "Org-membership: revert to SQL — discussion 2026-04-26" later in this file. Net effect: relation #2 above no longer holds; `user_to_organization_association` is treated as a SQL-resident "is member of" flag (parallel to `grant.additional_metadata['owners']`), not a Keto-side principal container. `organization` namespace in the OPL retains only the target-role relations (`approve/create/edit`); `members` removed. Section preserved here for the original-design context that informed the migration script and the initial OPL shape.
+
 ### Single-int object IDs need no special namespace declaration
 
 `organization` objects use bare int IDs (`organization:1`). `dictionary` objects use compound IDs (`dictionary:393_4`). But OPL doesn't constrain the shape of object IDs — they're arbitrary strings per Keto's design. The same `class dictionary` declaration accepts `dictionary:anything` as a valid object name. No split-by-id-shape needed.
@@ -2681,3 +2683,119 @@ def _evaluate_acl(acls, principals, action):
 4. ~~**Reliance on `request.effective_principals` in shadow comparison**~~ — **resolved 2026-04-26 during Phase D + Phase E custom probe**. No recursion observed: `__acl__` runs after authentication, principals are cached. Phase D live-trace experiment + Phase E per-Acl-shape probe both ran shadow mode without recursion or hang.
 5. ~~**`PerspectivePublishAcl`, `ApproveAllAcl`**~~ — **resolved 2026-04-26 during Phase A audit**. PerspectivePublishAcl inherits ACLMixin without overriding __acl__ → automatically gets the Phase B mixin update. ApproveAllAcl is a static-ACL factory (returns `[(Allow, Everyone, ALL_PERMISSIONS)]`) → no refactor needed. The 2 custom-`__acl__` overrides that DO need explicit Phase B updates are PerspectiveEntityAcl + LexicalViewAcl (resource-resolution before delegating to acl_by_groups_dispatch). All updated. Documented in chunk_11_9/README.md.
 
+
+## Org-membership: revert to SQL — discussion 2026-04-26
+
+### The triggering question
+
+After the cutover rehearsal regression surfaced a second bypass class (`gql_organization.py:resolve_members` walking `self.dbObject.users` SQL ORM relationship → stale under KETO_ENABLED because `add_user_to_organization_keto` no longer writes SQL), I implemented the standard fix: a `list_organization_members_{direct,keto,shadow,dispatch}` quartet in permissions.py, refactored gql_organization.py to use it (commit `d98bd1f8`).
+
+User question 2026-04-26 mid-implementation:
+
+> was there any specific reason `user_to_organization_association` was decided to be transferred to Keto? cause e.g. it's somewhat inconsistent with the case of grants, where grant-user association is kept in the db, in the `grant.owners` json attribute to be specific.
+
+The question prompted a re-examination of the original Chunk 3 OPL design decision and a small structural discussion that warrants its own decision record.
+
+### The original design rationale (Chunk 3)
+
+Per rationale.md "Why organization has a dual role" (lines 196-202 of this file, drafted at Chunk 3 design time):
+
+`organization` was treated as dual-purposed:
+
+1. **Permission target** — `BaseGroup.subject = 'organization'` with actions `approve/create/edit`. Existing data, ~3 basegroups, populated.
+2. **Principal container** — users join orgs via `user_to_organization_association`, AND org membership *can imply permissions* via subject-set rules (e.g., a future OPL rule `dictionary:X#editor = organization:Y#members ∪ ...`).
+
+The OPL composes both roles cleanly in a single `organization` namespace with target relations + a `members` principal relation. That structural elegance was the argument for migrating `user_to_organization_association → organization:X#members@User:Y` Keto tuples — to align the Keto data with the OPL's principal-container semantics.
+
+### The architectural inconsistency surfaced 2026-04-26
+
+The user's question pointed at `grant.additional_metadata['owners']` as a counter-example: a similar "list of users with structural relationship to a resource" pattern, but stored as JSON in SQL — never moved to Keto. Two near-identical patterns, two different decisions.
+
+Possible reconciliations of the inconsistency (considered + dismissed):
+
+1. **"`owners` is metadata not membership"**: thin distinction — semantically both are "list of users in a structural role on a resource". Implementation difference (JSON vs normalized table) was historical, not principled.
+2. **"`organization#members` is referenced by OPL subject-set rules; `grant#owners` isn't"**: TRUE in design intent. But in PRACTICE the OPL never grew such rules — `organization#members` is declared but never used as a subject-set, just as a flag.
+3. **"Org-membership feeds into derived permissions via `organization_to_group_association → Group → grants`"**: the original rationale, but `organization_to_group_association = 0 rows in production` (per Chunk 3 Open Q2 + 2026-04-25 re-verification). The derived-permissions feature is dead code; org membership is functionally just a boolean.
+
+So the structural argument is real-but-thin. The implementation cost of keeping org-membership in Keto includes:
+
+- A whole bypass class for `org.users` ORM walks (we just discovered + partially fixed it; more sites likely lurk in any future code that touches org membership)
+- The `add/remove_user_to_organization_{direct,keto,shadow,dispatch}` quartet in permissions.py
+- A new `list_organization_members_{direct,keto,shadow,dispatch}` quartet I just wrote (commit `d98bd1f8`)
+- Special-case handling in `migrate_to_keto.py` (the "+1 from org membership" verification handling)
+- Subprocess Keto-config propagation must include org-membership write paths
+- Any future test suite that creates orgs needs to handle dual-write semantics
+
+### Alternatives considered
+
+**Option A: Keep `user_to_organization_association → organization#members` in Keto (status quo before this discussion)**
+- Pro: structural alignment with OPL design intent; future-proofs the principal-container subject-set use case
+- Pro: code-at-rest matches the design doc
+- Con: implementation cost above (bypass class + quartet + migration special-case)
+- Con: future-feature is currently aspirational; no plan to wire subject-set rules
+- Con: inconsistent with `grant.owners` precedent — different rules for the same conceptual shape
+
+**Option B: Revert org-membership to SQL-only (chosen)**
+- Pro: simpler — no dispatch quartet, no Keto write/read for membership, no bypass class
+- Pro: consistent with `grant.owners` pattern (both are "user-in-structural-role-on-resource" → SQL JSON or normalized SQL table)
+- Pro: removes a class of cutover regressions structurally (any code that walks `org.users` just keeps working)
+- Pro: deletes a Keto namespace relation (`organization#members`) → smaller OPL surface
+- Con: forfeits future "subject-set permission derivation via organization membership" without a re-think
+- Con: requires reverting recent commit + migrating-script adjustment + cleanup of Keto's existing `organization:X#members` tuples
+
+**Option C: Defer the decision; keep `members` in Keto for now, address inconsistency in Chunk 12 cleanup**
+- Pro: minimal disruption right now
+- Con: ongoing complexity of fixing org-bypass sites for sites we haven't yet refactored
+- Con: each new feature touching org membership has to navigate the dispatch shape
+- Con: defers a decision that has a clear answer (the inconsistency is not actually defensible on practical grounds)
+
+### Decision: Option B
+
+Chosen because:
+
+1. **The structural argument has thin practical backing.** The original design had `members` as a Keto relation to enable future subject-set rules (`dictionary:X#editor = organization:Y#members`). That feature has zero current implementation, no roadmap entry, and never appeared in OPL beyond the relation declaration itself. If revived later, the user/org/group/role architecture would deserve a fresh architectural pass anyway (likely informed by what the use case actually needs at that point).
+2. **The grant.owners precedent is established.** Membership-style "list of users with a structural relation to this resource" already lives in SQL JSON for grants. The same pattern for orgs is a natural extension, not a deviation.
+3. **It eliminates a bypass class rather than mitigating it.** The `org.users` bypass we just discovered would have analogues anywhere code touches org membership; refactoring all such sites + the dispatch quartet + subprocess propagation is real ongoing maintenance. Keeping membership SQL-side makes this category of bug structurally impossible.
+4. **Reversibility is symmetric.** If the principal-container use case becomes real later, adding back a Keto representation is a focused change at that time. The current move-and-revert isn't wasted — it captured the design exploration in writing.
+5. **Practical data is vacuous.** `user_to_organization_association = 1 row in production`. The migration is dropping (or will drop) a single tuple from Keto. Not consequential operationally.
+
+### Consequences / what should be done
+
+Changes to land:
+
+**Code-side:**
+1. Revert `commit d98bd1f8` (the `list_organization_members_{direct,keto,shadow,dispatch}` quartet in permissions.py + the gql_organization.py refactor of resolve_members + membership gates).
+2. Revert the `add_user_to_organization_{direct,keto,shadow,dispatch}` quartet collapse: keep ONLY `add_user_to_organization_direct` (writes SQL `org.users.append`); rename to just `add_user_to_organization` (no dispatch needed). Same for `remove_user_from_organization`.
+3. The `add/remove_user_to_organization` aliases in permissions.py (lines 553-560) collapse to direct SQL writes.
+4. `views/v2/organization.py` reverts the in-progress refactor (uncommitted): keep `organization.users` SQL ORM walks as-is.
+5. `gql_organization.py:resolve_members` reverts to `for dbuser in self.dbObject.users` (already-committed refactor in d98bd1f8 reverted).
+
+**OPL-side:**
+6. `lingvodoc/keto/namespaces.ts` — remove the `members` relation from the `organization` class.
+
+**Migration-side:**
+7. `lingvodoc/scripts/migrate_to_keto.py` — remove the `user_to_organization_association` migration block. Update verification expectations: `organization` namespace count = N (basegroup-derived only), no longer "N + 1 from org membership."
+8. Keto data cleanup: drop existing `organization:X#members@User:Y` tuples from `keto` and `keto_exp` databases. One tuple in current data per the rationale notes.
+
+**Plan/rationale doc-side:**
+9. This discussion section preserved as the decision record.
+10. The Chunk 3 §"Why organization has a dual role" already amended above to point here.
+11. Chunk 6 acceptance line "user_to_organization_association rows | 1" entry — annotate that org-membership is no longer migrated to Keto.
+12. Any other rationale.md / plan.md / acceptance.md mention of "+1 from org membership" or `add_user_to_organization_keto` — update / strikethrough.
+
+**Bypass audit follow-up:**
+13. The `bypass_audit.md` "A1" table — remove the org-membership entry from the cutover-blockers list (it's structurally not a bypass under the new world).
+14. The remaining 5 A1 sites in bypass_audit.md are unaffected by this decision; refactor them per the original audit plan.
+
+Sequencing: revert org-membership-to-SQL in its own commit; then continue the bypass refactor for the remaining 5 A1 sites; then re-run cutover rehearsal.
+
+### What this preserves vs forfeits
+
+Preserves:
+- All BaseGroup-based org permissions (`organization/create/edit/approve` actions) continue to live in Keto exactly as they do today.
+- All write-through dispatch behavior for permissions on orgs.
+- All shadow-mode signal collection during the dual-write era.
+
+Forfeits:
+- The future "subject-set permission derivation via org membership" use case requires a fresh architectural pass when it becomes a real requirement. (No code currently expects this; no users are blocked by this.)
+- A small symmetry between OPL declared relations and migrated data (the `members` relation in the OPL would have been declared-but-empty post-revert; cleaner to remove the declaration too).
