@@ -1,0 +1,15 @@
+2026-04-26 02:34:20,609 [lingvodoc.schema.gql_cognate] WARNING liboslon.so
+2026-04-26 02:34:20,677 [test_evaluate_acl] INFO [PASS] principal-match action-match: expected=True actual=True
+2026-04-26 02:34:20,677 [test_evaluate_acl] INFO [PASS] principal-match action-mismatch: expected=False actual=False
+2026-04-26 02:34:20,677 [test_evaluate_acl] INFO [PASS] principal-no-match: expected=False actual=False
+2026-04-26 02:34:20,677 [test_evaluate_acl] INFO [PASS] ALL_PERMISSIONS-allows-any-action: expected=True actual=True
+2026-04-26 02:34:20,677 [test_evaluate_acl] INFO [PASS] ALL_PERMISSIONS-principal-no-match: expected=False actual=False
+2026-04-26 02:34:20,677 [test_evaluate_acl] INFO [PASS] empty-acls: expected=False actual=False
+2026-04-26 02:34:20,678 [test_evaluate_acl] INFO [PASS] empty-principals-Everyone-acl: expected=False actual=False
+2026-04-26 02:34:20,678 [test_evaluate_acl] INFO [PASS] Everyone-match: expected=True actual=True
+2026-04-26 02:34:20,678 [test_evaluate_acl] INFO [PASS] first-match-wins-Allow: expected=True actual=True
+2026-04-26 02:34:20,678 [test_evaluate_acl] INFO [PASS] first-match-wins-Deny: expected=False actual=False
+2026-04-26 02:34:20,678 [test_evaluate_acl] INFO [PASS] multi-ace-mixed: expected=True actual=True
+2026-04-26 02:34:20,678 [test_evaluate_acl] INFO [PASS] skip-action-mismatch-then-match: expected=True actual=True
+2026-04-26 02:34:20,678 [test_evaluate_acl] INFO === Summary ===
+2026-04-26 02:34:20,678 [test_evaluate_acl] INFO Total: 12 PASS, 0 FAIL (out of 12)
