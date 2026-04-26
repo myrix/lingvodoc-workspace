@@ -710,3 +710,115 @@ Artifacts captured at [`chunk_9_5/post-phase-4a/`](chunk_9_5/post-phase-4a/) (`r
 **Chunk 9.3 ✅** as of post-Phase-4a re-run. Per-call answer parity (semantic drift between Keto and direct paths) still flows through Chunk 11 shadow window — that's a separate acceptance gate, not a Chunk 9.3 sub-bar.
 
 **Chunk 9.5 ✅** discharged simultaneously: instrumentation operating as designed; both pre- and post-Phase-4a runs surface zero actionable findings; auto-tag heuristic catches the autoflush-noise common case; per-run interpretation procedure documented for future iterations.
+
+---
+
+## Chunk 11.5 — Write-side + enumeration-read dispatch symmetry ✅
+
+Final acceptance run: post-11.5.1 iterative `bzr8iowqa` (2026-04-24 01:43 → 03:33 UTC, 6595s wall) on the exp stack post-Chunk-11.5.1 fix.
+
+```
+397 tests / 99 errors / 21 failures / 4 skip → 273 PASSED
+```
+
+**Exact match to stable baseline (273).** Zero `[keto-shadow]` / `[keto-list-shadow]` / `[keto-write]` mismatches across the full iterative.
+
+Post-iterative integrity sweep (per rationale.md "Post-iterative integrity sweep — new routine practice"):
+- G — write_path_check: 12/12 passed
+- H — schema_health: 15/15 passed (all 15 namespaces)
+- E — semantic_edge_cases: 9/9 passed
+- I — check_for_user_parity 10000: 10000 ran, 0 mismatched, 0 raised
+- D — user_list_parity: 50 users, 0 divergences
+
+Combined with the structural acceptance (5 lingvodoc commits `435cba2d` + `7984fbd3` + `342640d8` + `01327125` + `d26290dd` — full dispatch quartet across writes + enumeration-reads + creation-pattern site encapsulation), Chunk 11.5 is fully ✅. Full narrative + interim attempt artifacts in [`chunk_11_5/`](chunk_11_5/) (README.md + iter-D.log + iter-E.log + iter-G.log + iter-H.log + iter-I-10k.log).
+
+Note: first acceptance run `b4mwfnro6` (with 5 commits + no 11.5.1 fix) had **clean shadow log** but Procedure D surfaced **4-dict drift** on user_id=5 from subprocess-spawned tests bypassing dispatch (mock-celery via `multiprocess.set_start_method("spawn")`). Drove Chunk 11.5.1 follow-up — see next section.
+
+---
+
+## Chunk 11.5.1 — Subprocess ACL config propagation ✅
+
+Adjacent fix surfaced by Chunk 11.5 acceptance Procedure D. NOT a callsite-refactor miss — the 5 Chunk 11.5 commits ARE complete for in-process scope. Architectural gap in subprocess bootstrap (multiprocess.set_start_method("spawn") + module-level config in `lingvodoc.acl` + `lingvodoc.keto_client`).
+
+Fix design: piggyback on the existing `cache_kwargs` → `initialize_cache()` subprocess-bootstrap channel via `__acl__` + `__keto_client__` sub-keys. 2 lingvodoc commits:
+- `a37180f6` — propagate ACL config (`__acl__`)
+- `25891347` — extend with keto_client URLs (`__keto_client__`)
+
+Verification protocol (per chunk_11_5/README.md):
+
+1. **Pre-fix root-cause confirmation** — single-test `test_import_starling_dict_02.py` against unfixed code: +1 SQL-only dict (no Keto mirror). Confirms subprocess bypasses Keto.
+2. **Post-fix root-cause closure** — same single-test against fixed code: +1 SQL dict AND +1 Keto mirror (8 DICTIONARY_DEFAULTS tuples for user:5 on the new dict).
+3. **Additional single-test check** — `test_localization.test_create_corpus_loc` (corpus_converter path); same pattern; clean.
+4. **Full-iterative re-run** — fresh paired template reset, full 2h iterative, post-iterative G+H+E+I+D. **Procedure D reports 0 divergences.**
+
+That's the canonical Chunk 11.5 + 11.5.1 ✅ bar (referenced in the Chunk 11.5 section above as the post-11.5.1 iterative `bzr8iowqa`). Chunk 11.5.1 ✅ as of 2026-04-24 03:35 UTC alongside Chunk 11.5 ✅.
+
+---
+
+## Chunk 11.7 — Cutover-correctness refactor ✅
+
+Final acceptance run: shadow iterative `bk7216j76` (2026-04-26 00:26 → 02:16 UTC, 1h 50min wall) on the exp stack post-Phase-D code (workspace `keto` branch tip `05473ca9`, exp worktree HEAD `05473ca9`). Alembic A `c11745701ab1` applied to fresh `lingvodoc_exp` (paired template reset → 8 grants migrated → 0 orphans).
+
+```
+397 tests / 99 errors / 21 failures / 4 skip → 273 PASSED
+```
+
+**Exact match to stable baseline (273).** Zero shadow-mode signals across 110 minutes of mutation load:
+
+| Signal | Count |
+|---|---|
+| `[keto-shadow] mismatch` | **0** |
+| `[keto-list-shadow] mismatch` | **0** |
+| `[keto-write] write_tuples failed` | **0** |
+| `[keto-write] delete_tuple failed` | **0** |
+| `[Chunk 11.7]` fallback warnings (handler had `roles` but no `role_tuples`) | **0** |
+| `grant_user_permission_from_role_tuple` no-BaseGroup warnings | **0** |
+
+The fallback-warning count of 0 confirms Alembic A migrated all 8 grants cleanly — no userrequest accept ever fell back to the legacy `roles` + `Group.id` lookup path. The new `role_tuples`-reading handler ran cleanly throughout.
+
+### Pre-iterative gates ✅
+
+| Gate | Result |
+|---|---|
+| G — write_path_check | 12/12 |
+| H — schema_health (15 ns) | 15/15 |
+| E — semantic_edge_cases | 9/9 |
+| I-10k — check_for_user_parity | 10000 ran, 0 mismatched, 0 raised |
+| D — user_list_parity (canonical bar) | 50 users, 0 divergences |
+| C — object_list_parity (5k requested → 3927 actual after namespace caps) | 0 divergences overall |
+
+### Custom userrequest-handler probe ✅
+
+Selenium tests have **zero coverage** of the `accept_userrequest` flow — neither `test_grants.py` nor `test_grants_user_submenu.py` drives the `request → admin-accepts` workflow (audit 2026-04-26). Custom probe `chunk_11_7/phase_e_userrequest_probe.py` exercises the handler accept-loop directly:
+
+- Picks Grant.id=1 (172 role_tuples post-Alembic-A) + User.id=6 (neamelina, non-owner)
+- Mimics: `for rt in grant.additional_metadata['role_tuples']: grant_user_permission_from_role_tuple(user, rt)`
+- Tested under all 3 dispatch modes:
+
+| Mode | role_tuples | sql_added | keto_missing | Result |
+|---|---|---|---|---|
+| default | 172 | 124 | 124 (expected — no Keto in default) | PASS |
+| shadow | 172 | 124 | 0 | PASS |
+| keto | 172 | 0 | 0 | PASS |
+
+516 dispatch calls (172 × 3 modes), zero failures.
+
+### Post-iterative integrity sweep ✅
+
+Same G+H+E+I+D suite re-run against the iterative-mutation-state DBs (per rationale.md "Post-iterative integrity sweep — routine practice"):
+
+| Procedure | Result |
+|---|---|
+| G — write_path_check | 12/12 passed |
+| H — schema_health | 15/15 passed |
+| E — semantic_edge_cases | 9/9 passed |
+| I-10k — check_for_user_parity | 10000 ran, 0 mismatched, 0 raised |
+| D — user_list_parity | 50 users, 0 divergences |
+
+110 min of mutation load (grant flows, dictionary CRUD, lex entry mutations) produced no SQL↔Keto drift.
+
+### Chunk 11.7 ✅ status
+
+5 lingvodoc commits (`58782991` Phase A + `f00b9748` Phase B + `ea276987` Phase C + `05473ca9` Phase D) + 1 alembic migration (`c11745701ab1`); workspace artifacts in [`chunk_11_7/`](chunk_11_7/) (phase_e_fast_gates.md, phase_e_userrequest_probe.{py,log,md}, shadow_iter/{README.md,results.xml,run.log,sweep_*.log}).
+
+Cutover rehearsal under KETO_ENABLED=true is **deferred to post-Chunk-11.9** as a single-pass gate covering BOTH 11.7 + 11.9 refactors in one iterative — shadow ✅ for 11.7 already proves direct == keto across all 397 tests + 10k probes + 516 probe-dispatch calls; running KETO_ENABLED-only at 11.7 tip would duplicate signal without exercising 11.9's REST traversal-ACL refactor.
