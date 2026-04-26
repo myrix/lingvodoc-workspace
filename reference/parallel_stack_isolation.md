@@ -156,7 +156,7 @@ When write contention or test-induced state pollution makes shared `lingvodoc` i
 Each isolated stack:
 
 1. Clones the template into its own DB: `CREATE DATABASE lingvodoc_<stack> TEMPLATE lingvodoc_template`
-2. Runs its own `alembic upgrade head` — using its own backend tip (worktree-specific). Different stacks may be on different backend commits → they land at different alembic heads, all consistent with their own source.
+2. Runs its own `alembic upgrade head` — using its own backend tip (worktree-specific). Different stacks may be on different backend commits → they land at different alembic heads, all consistent with their own source. **Per-stack `alembic.ini` MUST point at `lingvodoc_<stack>` (not the cloned-from-git default `lingvodoc`)** — see "Per-stack reset workflow" below for the one-time edit.
 3. Points its `development.ini` `sqlalchemy.url` at `lingvodoc_<stack>`.
 4. Runs pserve as normal. Writes go to `lingvodoc_<stack>`, never to shared `lingvodoc`.
 
@@ -344,6 +344,22 @@ fi
 # ----- Post-reset setup (standard continuation) ------
 
 # Alembic upgrade on lingvodoc_<stack> to bring schema up to stack's backend tip
+#
+# IMPORTANT: per-stack alembic.ini MUST point at the stack's own DB.
+# `git clone` of the lingvodoc subrepo into /tmp/lingvodoc-<stack>/
+# brings alembic.ini with `sqlalchemy.url =
+# postgresql+psycopg2://postgres@/lingvodoc` (the main-stack URL).
+# Without per-stack edit, `alembic upgrade head` invocations from the
+# stack's worktree would target MAIN's lingvodoc DB, not the stack's
+# own — silently corrupting main's schema state.
+#
+# One-time fix per-stack-setup:
+#     sed -i 's|sqlalchemy.url = postgresql+psycopg2://postgres@/lingvodoc$|sqlalchemy.url = postgresql+psycopg2://postgres@/lingvodoc_<stack>|g' /tmp/lingvodoc-<stack>/alembic.ini
+#
+# This is a stack-local uncommitted edit, parallel to the per-stack
+# development.ini edits (different ports, DB URLs, etc.) — git status
+# will show alembic.ini modified in the stack's worktree, intentional.
+#
 cd /tmp/lingvodoc-<stack> && ~/.local/lingvodoc-<stack>-venv/bin/alembic upgrade head
 # (Keto schema is captured in the template; no equivalent alembic step needed)
 
