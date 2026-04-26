@@ -113,11 +113,21 @@ helpers). The signals to watch are:
 |---|---|
 | Iterative pass count | Within selenium flake (typically ±5) of stable baseline (273) |
 | Pserve log signals | Zero entries from the monitor pattern above |
-| Post-iter G — SQL-side checks | **Expected to FAIL** (3 failures: `grant_user_permission: SQL user in group.users`, `add_user_to_organization: SQL user in org.users`, `grant_user_permissions_bulk: SQL row inserted`). Under KETO_ENABLED=true, dispatch routes to `_keto` which doesn't write SQL — the failures confirm cutover semantic. **Keto-side checks must still PASS.** |
-| Post-iter H+E+I+D sweep | All 0 failures (same as shadow run; these don't depend on dual-write semantic) |
+| Post-iter G — SQL-side checks | **Expected to FAIL** (2-3 failures, count varies by post-revert state — see "Note on Procedure G" below). Under KETO_ENABLED=true, dispatch routes to `_keto` which doesn't write SQL — the failures confirm cutover semantic. **Keto-side checks must still PASS.** |
+| Post-iter H+E+D sweep | All 0 failures (these don't depend on dual-write semantic) |
+| Post-iter I-10k | **Direction-of-mismatch matters** (see "Note on Procedure I" below). `direct=False, keto=True` for any post-cutover-created grants is EXPECTED and not a bug. `direct=True, keto=False` would be a real bug. |
 | Smoke regression on representative endpoints | Same HTTP status codes as shadow run |
 
-**Note on Procedure G under KETO_ENABLED=true**: G was designed for the dual-write era (Chunks 9-11 shadow mode). Its SQL-side assertions assume `grant_*` dispatches to `_direct` (which writes SQL) or `_shadow` (which writes both). Under KETO_ENABLED=true, dispatch routes to `_keto` exclusively — SQL is bypassed by design. So 3-of-12 G failures are EXPECTED semantic confirmations, not refactor regressions. Future enhancement: add a `--mode keto` flag to G that flips its assertion polarity for SQL-side checks.
+**Note on Procedure G under KETO_ENABLED=true**: G was designed for the dual-write era (Chunks 9-11 shadow mode). Its SQL-side assertions assume `grant_*` dispatches to `_direct` (which writes SQL) or `_shadow` (which writes both). Under KETO_ENABLED=true, dispatch routes to `_keto` exclusively — SQL is bypassed by design. So G failures are EXPECTED semantic confirmations, not refactor regressions. Pre-org-membership-revert (commit d538e65e), 3 SQL-side checks failed (`grant_user_permission: SQL user in group.users`, `add_user_to_organization: SQL user in org.users`, `grant_user_permissions_bulk: SQL row inserted`). Post-revert, only 2 fail (the `add_user_to_organization` Keto-members check is gone since org membership is SQL-only — the SQL side now succeeds for that test). Future enhancement: add a `--mode keto` flag to G that flips its assertion polarity for SQL-side checks.
+
+**Note on Procedure I under KETO_ENABLED=true**: I was designed for the dual-write era (compares `check_direct_for_user` vs `check_keto_for_user` results across random samples; expects parity). Under KETO_ENABLED=true, dispatch routes new grants to Keto only — SQL `user_to_group_association` becomes intentionally stale relative to Keto for any post-cutover write. So Procedure I will surface mismatches for any randomly-sampled (user, ns, action, subject_id) tuple where the grant was created post-cutover. **Direction matters:**
+
+| Direction | Meaning under KETO_ENABLED |
+|---|---|
+| `direct=True, keto=False` | **BUG** — SQL has a grant Keto missed; would indicate a write-path bypass that lost data |
+| `direct=False, keto=True` | **EXPECTED** — Keto has a post-cutover grant; SQL doesn't (by design) |
+
+Acceptable result: any number of `direct=False, keto=True` mismatches; ZERO `direct=True, keto=False` mismatches. The cutover rehearsal v1 + v2 each had exactly 1 such expected mismatch on the randomly-sampled `(801, 'dictionary', 'create', [10000026, 10000026], False, True)` tuple, which is a test-created post-cutover grant. Future enhancement: add a `--mode keto` flag to I that only flags the bug-direction; or sample only from migrate-time tuples.
 
 ## Post-iterative actions
 

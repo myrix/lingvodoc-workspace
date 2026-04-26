@@ -101,13 +101,27 @@ Post-iter (after 110 min of mutation load under KETO_ENABLED):
 
 | Gate | Result |
 |---|---|
-| G | 8 passed, 2 failed (same expected pattern) |
+| G | 8 passed, 2 failed (same expected pattern; 2 SQL-side fails per protocol, post-revert count) |
 | H | 15/15 passed |
 | E | 9/9 passed |
-| I-10k | **1 mismatched** / 0 raised / 10000 ran — `(801, 'dictionary', 'create', [10000026, 10000026], False, True)` — single test-created dictionary, transient state (same shape as cutover_rehearsal v1 — stochastic flake on test-created objects, not systemic) |
+| I-10k | **1 mismatched** / 0 raised / 10000 ran — `(801, 'dictionary', 'create', [10000026, 10000026], False, True)` |
 | D | 50 users, 0 divergences |
 
-Single I-10k mismatch on a test-created object id 10000026 — exactly the same shape as v1 post-iter. D's 50-user systemic check holds at 0 divergences. Not a real correctness issue; transient mutation-state artifact.
+### On the Procedure I mismatch — corrected analysis
+
+The I-10k mismatch is `(user_id=801, namespace='dictionary', action='create', subject_id=[10000026, 10000026], direct_result=False, keto_result=True)`. Earlier writeup characterized this as "stochastic flake / transient mutation-state artifact" — that framing was wrong. Real explanation:
+
+- Under `KETO_ENABLED=true`, `grant_dispatch` routes new grants to `grant_keto` ONLY — `user_to_group_association` (SQL) is intentionally not updated. This is the cutover semantic.
+- The iterative test suite created some new dictionaries (id 10000026 is in the test-sequence range) and granted permissions to test-created users (801). Those grants went to Keto only.
+- Procedure I samples 10000 random `(user, ns, action, subject_id)` tuples and compares `check_direct_for_user` vs `check_keto_for_user`. Of those 10000, 9999 happened to sample pre-existing data that was migrated by `migrate_to_keto.py` at the start (where SQL and Keto agree by construction). 1 sample hit a post-cutover-created grant where the answers structurally diverge: direct=False (SQL doesn't know), keto=True (Keto has it).
+- **This is the EXPECTED direction of mismatch under KETO_ENABLED.** It confirms the cutover semantic is operating correctly: Keto is authoritative, SQL is stale by design.
+- A `direct=True, keto=False` mismatch would be a real bug (SQL had a grant Keto missed = lost data via write-path bypass). We had zero of those.
+
+The cutover_rehearsal_protocol.md "Note on Procedure I under KETO_ENABLED=true" (added 2026-04-26 alongside this conclusion correction) documents this expected-direction asymmetry parallel to the existing "Note on Procedure G".
+
+D's 50-user check is at 0 divergences; this doesn't strictly prove systemic absence (D samples 50 random users, may not have included test-created user 801), but for the migrated-user pool it confirms parity. The combination of D's systemic clean + I's only-expected-direction mismatch is the right pattern for cutover-correctness.
+
+**Net: the post-iter sweep result is fully consistent with healthy cutover behavior.** Not a correctness issue; rejected the original "stochastic flake" framing in favor of the structural explanation above.
 
 ## Pserve log monitor
 

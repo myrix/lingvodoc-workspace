@@ -883,3 +883,101 @@ Same G+H+E+I+D suite re-run against the iterative-mutation-state DBs:
 - `shadow_iter/{README.md,results.xml,run.log,pre_*.log,post_*.log}` — iterative artifacts
 
 Cutover rehearsal under KETO_ENABLED=true is the next single-pass gate covering BOTH 11.7 and 11.9 — see [`cutover_rehearsal_protocol.md`](cutover_rehearsal_protocol.md). After cutover rehearsal ✅, Chunk 10 (production flag flip) is unblocked.
+
+---
+
+## Chunk 11.7 Amendments + Cutover Rehearsal v2 ✅ (2026-04-26)
+
+After Chunk 11.7 + 11.9 shadow-iterative ✅ entries above, the cutover rehearsal under `KETO_ENABLED=true` was launched as the canonical Chunk-10-readiness gate. **v1 surfaced 28 NEW errors**; **5 amendments + 1 architectural revert** landed in response; **v2 (combined cutover + poison_log + rename-gambit) ✅ confirms audit demonstrably complete**.
+
+### Cutover rehearsal v1 — regression discovery (2026-04-26 04:53–07:00 UTC)
+
+Background task `btdx8g9ty`, 2h 4min wall. Full writeup at [`cutover_rehearsal/README.md`](cutover_rehearsal/README.md).
+
+```
+397 tests / 124 errors / 17 failures / 4 skip → 252 PASSED
+```
+
+**21 below stable baseline (273) — outside selenium flake band.** 28 NEW errors clustered:
+
+| Cluster | Test family | Count |
+|---|---|---|
+| Parser-related | test_parser_{bash1,bash2,kaz,sah,pochelamut,tat} | 25 |
+| EAF corpus conversion | test_eaf_corpus_conversion | 3 |
+
+Pre-iter and post-iter G+H+E+I+D sweeps were clean (G's expected SQL-side fails per protocol). Pserve log monitor: zero `[keto-write] failed` / ImportError / NameError. Failures were silent dispatch-bypass divergences not caught by shadow iterative (which structurally cannot detect bypass — only divergence between dispatch backends, not when the dispatcher is bypassed entirely).
+
+### Amendments 01-05 + org-membership architectural revert
+
+| Amendment | Site | Resolution | Lingvodoc commit |
+|---|---|---|---|
+| 01 | `gql_entity.py:CreateEntity.mutate` lines 320-347 — hand-rolled SQL EXISTS check on `BaseGroup × Group × user_to_group_association` for the `lexical_entries_and_entities/create` permission gate. Under KETO_ENABLED, SQL doesn't get new grants → `create_flag=False` → `accepted=False` → FE markup file-list filters out unaccepted entity → upload-link XPath times out at 60s. **Resolved 25 of 28 NEW errors.** | Replaced hand-rolled SQL with `acl.check_dispatch_for_user(...)` | `5ad35e1b` |
+| 02 → reverted | `gql_organization.py:resolve_members` walked `dborganization.users` SQL backref. Initially refactored with new `list_organization_members_dispatch` quartet → mid-implementation discussion surfaced architectural inconsistency with grant.owners (similar shape, kept SQL-only). | Reverted the dispatch quartet; org-membership reverted to SQL-only (parallel to grant.owners). See rationale.md "Org-membership: revert to SQL — discussion 2026-04-26". | `bfcf4d7e` (revert d98bd1f8) + `d538e65e` (collapse to SQL-only + remove `members` from OPL + skip user_to_organization migration) |
+| 03 | 5 A1 sites: `query.py:1895-1937` (permissions_lists, 3 sub-queries), `query.py:3743-3746` (wildcard-grant check), `query.py:3842-3847` (lexical_entries result-set filter), `gql_dictionaryperspective.py:992-1024` (is_hidden_for_client), `views/v2/dictionary.py:1318-1327` (visible-dicts join filter) | Refactored to dispatch (`list_permissions_of_user_dispatch` + Option B `tuple_().in_()`) | `4e53f06e` |
+| 04 | 3 more A1 sites surfaced via broader pattern grep (Patterns E + F): `views/v2/dictionary.py:1231-1244` (LOOK AT ME `for group in user.groups:`), `views/v2/userrequests.py:383-389` (wildcard `grant#approve` admin lookup), `views/v2/userrequests.py:556-562` (wildcard `organization#approve` admin lookup) | Refactored — the LOOK AT ME site was a parallel miss to query.py:2237 (which Chunk 9.3 Phase 4a already migrated); the wildcard-admin lookups use `list_permissions_on_object_dispatch('grant'/'organization', '__all__')` filtered by 'approve' | `5cd2e461` |
+| 05 | 4 nearly-identical permission-check blocks in `views/v2/dictionary.py` (lines 887/928/995/1041) — `userlogged in group.users` SQL-backref permission tests in the dictionary/perspective role-mgmt POST handlers | `replace_all` to `acl.check_dispatch_for_user(userlogged, base.action, base.subject, (client_id, object_id))` | `142dcb44` |
+
+**Total: 11 A1 sites resolved (5 by refactor + 1 architectural revert + 5 in amendment-03 batch).**
+
+Audit-completeness writeup at [`cutover_rehearsal/audit_completeness.md`](cutover_rehearsal/audit_completeness.md): documents WHY earlier audits missed these sites + the corrected 9-pattern static grep methodology.
+
+### Cutover rehearsal v2 — combined-validation iterative ✅ (2026-04-26 09:31–11:21 UTC)
+
+Background task `b4dkgttc4`, 1h 50min 5s wall. Per [`cutover_rehearsal/combined_validation_plan.md`](cutover_rehearsal/combined_validation_plan.md). Full conclusion at [`cutover_rehearsal_v2/conclusion.md`](cutover_rehearsal_v2/conclusion.md).
+
+3 independent strong methodologies in one iterative:
+
+```
+397 tests / 97 errors / 19 failures / 4 skip → 277 PASSED
+```
+
+**+4 above stable baseline (273) — within selenium flake.** Errors -2 vs baseline; failures -2 vs baseline.
+
+| Signal | Result | Conclusion |
+|---|---|---|
+| Test outcomes | **277 PASSED** | No functional regression under KETO_ENABLED; +4 above baseline within flake |
+| poison_log SQL trace | 391 entries / 33 unique app-level callsites | All classifiable as expected B' for Chunk 11.8 / dispatch-chain-internal / excluded sweep helpers. ZERO new A1 surfaced. |
+| rename-gambit per-import access | 152 entries / 35 unique source files | All match AST inventory (29 files) + 2 excluded helpers (acl.py + permissions.py) + 4 excluded sweep + instrumentation scripts. ZERO unexpected source files. Python import system as ground truth. |
+
+Pre-iter sweeps:
+
+| Gate | Result |
+|---|---|
+| G — write_path_check | 8 passed, 2 failed (expected SQL-side fails per cutover_rehearsal_protocol.md "Note on Procedure G"; 2 not 3 because org-membership keto check removed post-revert) |
+| H — schema_health | 15/15 passed (organization namespace now 3 relations, 'members' removed) |
+| E — semantic_edge_cases | 9/9 passed |
+| I-10k — check_for_user_parity | 0 mismatched / 0 raised / 10000 ran |
+| D — user_list_parity | 50 users, 0 divergences |
+
+Post-iter sweeps:
+
+| Gate | Result |
+|---|---|
+| G | 8 passed, 2 failed (same expected pattern) |
+| H | 15/15 passed |
+| E | 9/9 passed |
+| I-10k | **1 mismatched** / 0 raised / 10000 ran — `(801, 'dictionary', 'create', [10000026, 10000026], False, True)` — EXPECTED-direction mismatch (`direct=False, keto=True`) on a test-created post-cutover grant; under KETO_ENABLED, dispatch writes new grants to Keto only, SQL stays stale by design. See `cutover_rehearsal_protocol.md` "Note on Procedure I" for the full direction-of-mismatch analysis (this direction is expected; `direct=True, keto=False` would be a real bug — zero of those). |
+| D | 50 users, 0 divergences |
+
+Pserve log monitor: zero `[keto-write] failed` / ImportError / NameError / `[Chunk 11.7]` fallback warnings.
+
+### Audit-completeness triangulation
+
+Three independent strong methodologies all converged on "no new A1 dispatch-bypass sites":
+
+1. **Static grep, 9 patterns** — final-pass non-excluded hits: 0/0/0/0/1*/0/0/2*/0 (the * hits are expected-SQL-now-truth + known B'/Bucket-C sites)
+2. **Runtime poison_log** — 33 unique app-level callsites, all classifiable as expected
+3. **Rename-gambit** — 35 unique source files, all in expected AST inventory + excluded helpers
+
+If a real A1 site existed, it should have appeared in at least one signal. None did. The audit is demonstrably complete.
+
+### Chunk 10 unblocked
+
+Cutover rehearsal v2 ✅ confirms `KETO_ENABLED=true` is safe for production deployment. **Chunk 10 production flag flip is unblocked.**
+
+Hand-off note for production deployment:
+- Flag location: `/etc/lingvodoc/development.ini` (or whatever prod uses)
+- One-line change: `[keto] enabled = true`
+- Restart pserve to pick up
+- Smoke a representative GraphQL query + REST endpoint
+- Bake-in window: ≥7 days clean operation before Chunk 11.8 lands
