@@ -1061,3 +1061,54 @@ Lesson captured: per `reference/parallel_stack_isolation.md` "When to use this",
 Lingvodoc subrepo commit `d5771a04`; workspace artifacts in [`cutover_rehearsal_v3/`](cutover_rehearsal_v3/). Combined with Chunk 11.7 + 11.9 + cutover-rehearsal-v2 ✅, Chunk 12 is now unblocked.
 
 Note: per Chunk 11.8 plan, "Hard prerequisite: Chunk 10 cutover stable for at least one full release cycle in production". In this plan's pre-prod scope, that bar is the cutover-rehearsal-v2 ✅. Production application of Alembic B is operator-driven post-bake-in.
+
+---
+
+## Chunk 12 — Backup setup + alembic drop + initializedb cleanup + bucket-C deletions (in progress 2026-04-26)
+
+Code-side ✅ (commits 1-7/N landed 2026-04-26 19:00-19:50 UTC). Final
+verification iterative `bovrzizuh` in flight at writeup time (launched
+19:54 UTC; ~110 min expected wall).
+
+### Commits
+
+| # | Commit | What |
+|---|---|---|
+| 1 | lingvodoc `078d2ae7` | bucket-C: acl.py legacy `check()` chain + groupfinder unwire (`__init__.py` callback=None) + models.py acl_by_* shim deletion + sync.py 7 view handlers NIE'd (basic_sync, basic_sync_server, basic_sync_desktop, diff_group_server, diff_desk, download_all + basic_tables_content helper). 4 files modified, +58/-1265 lines. |
+| 2 | lingvodoc `693d6df5` | permissions.py rewrite: deleted all `_direct`/`_shadow` quartets + bulk family + Group-helpers + acl-shadow comparison helpers. `_dispatch` family collapsed to thin aliases over `_keto`. `move_users_between_subjects`, `grant_default_permissions`, `revoke_default_permissions`, `grant_user_permission_wildcard`, `grant_user_permission_by_pair`, `revoke_user_permission_by_pair`, `grant_user_permission_from_role_tuple` rewritten with synthetic `_BasegroupShape` duck-type instead of BaseGroup ORM. write_path_check.py reduced to Keto-only smoke (the bulk test + BaseGroup/Group lookups removed). 2 files modified, +232/-1224 lines. permissions.py: 1481 → 521 lines. |
+| 3 | lingvodoc `2cfc66ca` | utils/creation.py:add_user_to_group deleted; views/v2/merge.py:_move_users_via_keto_enumeration deleted (was already dead per inventory). 17 files import-cleaned (`from lingvodoc.utils.creation import add_user_to_group` lines removed across schema/, views/v2/, utils/). 20 files modified, +17/-82 lines. |
+| 4 | lingvodoc `1e09f40a` | initializedb.py: deleted `base_groups = []` + 33 `BaseGroup(...)` constructor calls + admin Group-creation loop + 4 `BaseGroup.filter_by(name=...)` lookups for test_account + 3 `BaseGroup.filter_by(*_default=True)` + Group-creation loops for test_dict / test_persp / test_persp_link. Replaced with: 33 `create_gist_from_string(role_name)` collapsed to a single loop over `BASEGROUP_NAMES.values()`; admin Keto seed iterates `BASEGROUP_NAMES.keys()`; test_account 4 wildcard grants hardcoded; test_dict / test_persp / test_persp_link replaced with `grant_default_permissions(...)` over `DICTIONARY_DEFAULTS` / `PERSPECTIVE_DEFAULTS`. 1 file modified, +62/-306 lines. |
+| 5 | lingvodoc `8d7c1247` | models.py: BaseGroup, Group, user_to_group_association, organization_to_group_association deleted. gql_basegroup.py rewritten: `BaseGroup` GraphQL type kept for FE compat with new `_BaseGroupRow` synthetic backing; `AddUserToBasegroup` mutation builds response via the synthetic struct. 14 schema/gql_*.py + 7 views/v2/*.py + 4 utils/*.py + 5 scripts/*.py import-cleaned. 34 files modified, +47/-219 lines. |
+| 6 | lingvodoc `cf797687` | alembic drop migration: drafts/k4t0_drop_legacy_perm.py → versions/. `down_revision` updated `b0148e63e586` → `c11800b0d000` (current head). Docstring clarified prerequisites + post-Chunk-12 rollback path (backup-restore, since `[keto] enabled = false` rollback is no longer functional). |
+| 7 | workspace `5201e36` | reference/restore_from_backup.md finalized: removed "draft" status; clarified hard-divorce (no SQL fallback); replaced "this self-smoke is part of acceptance" with cross-environment guidance. |
+
+### Code-cleanup verification (pre-iterative)
+
+- exp pserve restarts clean (HTTP 200 on /, no NameError/ImportError/UndefinedTable/Traceback in boot log). Tested both pre-alembic-drop and post-alembic-drop states.
+- Alembic upgrade head against fresh paired-template-reset lingvodoc_exp DB applies the 4 `DROP TABLE` statements clean; post-drop `\dt basegroup`, `\dt "group"`, `\dt user_to_group_association`, `\dt organization_to_group_association` all return "Did not find any relation".
+- /all_locales endpoint returns 200 with valid JSON post-drop (sanity-check that read paths still work).
+
+### Workflow lesson — exp worktree drift
+
+Caught at commit 6: I had been editing the main worktree (`workspace/lingvodoc/`) for commits 1-5, but the exp pserve loaded source from `/tmp/lingvodoc-exp/` (a separate worktree at a stale detached HEAD with its own uncommitted Chunk-11.x working set). Smokes through commits 1-5 validated nothing of my changes — they validated the unchanged exp source. Discovered when alembic head check came back at `c11800b0d000` (pre-Chunk-12 head per exp's view) instead of the new `k4t0dr0plegacy` head per main's view. Cost: had to do an emergency tar-sync of main → exp (rsync not available in container; preserved per-stack `alembic.ini` + `development.ini` separately) and re-run all the smokes for real.
+
+Captured as feedback memory `feedback_edit_and_test_same_stack.md`: edit AND test on the same stack's source tree; if the situation forces edit-tree ≠ test-tree, the sync step is mandatory before each test cycle.
+
+### Acceptance bar (in flight as of writeup)
+
+| Bar | Result |
+|---|---|
+| Code compiles + import-clean | ✅ verified post-sync (`python -c "import lingvodoc.schema.*"` chain clean) |
+| Pserve smoke (HTTP 200 / + valid JSON on /all_locales) | ✅ pre-drop and post-drop both clean |
+| Alembic upgrade head applies clean | ✅ on lingvodoc_exp; tables confirmed absent post-upgrade |
+| Pre-iterative state | ✅ paired-template-reset done via `bin/iterative-launch exp` (the wrapper from earlier in the session) |
+| Final verification iterative under KETO_ENABLED | ⏳ in flight (`bovrzizuh`, started 2026-04-26 19:54 UTC; expected ~110 min wall). Bar: pass count within selenium flake of Chunk 11.8 cutover-rehearsal-v3 baseline (273). |
+| Final grep sweep | pending iterative completion |
+
+### Artifacts
+
+| File | Description |
+|---|---|
+| [`chunk_12/inventory.md`](chunk_12/inventory.md) | Pre-flight inventory of all surface; ordered execution plan |
+| [`chunk_12/final_iterative/`](chunk_12/final_iterative/) | Final verification iterative output (run.log, reset.log, results.xml) — populated post-completion |
+
