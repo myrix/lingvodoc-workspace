@@ -112,26 +112,68 @@ Add a one-paragraph "main = investigation, aux = monitored" convention to `refer
 
 **Acceptance bar:** `iterative-launch stable tests/test_smoke.py` runs end-to-end clean (paired-reset + alembic + keto+pserve restart + smoke test passes) without disturbing main stack.
 
-## Chunk 7 — End-to-end integration test
+## Chunk 7 — Synthetic regression smoke (fast wiring validation)
 
-**Goal:** run a real monitored iterative on an aux stack with the full hook + /loop pipeline live; verify the entire workflow behaves correctly.
+**Goal:** validate the full pipeline (iterative-launch → iterative-monitor → state.json/alerts.log → hooks → /loop) end-to-end with a *deliberately injected* regression in <15 min wall time, before paying ~110 min for chunk 8. The synthetic provides a hair-trigger sanity check: if the wiring is broken, we want to know in minutes, not hours.
+
+Why a separate chunk and not just chunk 8: catching wiring bugs (state.json never written, hook silent, loop fires but reports nothing, etc.) on a real iterative wastes hours per cycle. The synthetic makes the failure mode immediate and unambiguous — there *will* be a regression, so any "no regression detected" outcome is a wiring bug, not a test flake.
 
 Steps:
-1. Launch monitored iterative on `stable` (or `exp`) in background.
-2. Start session with hooks configured.
-3. Invoke `/loop 4m` per chunk-4 recipe.
-4. While iterative runs, do unrelated session work; verify hooks surface regressions naturally as they arrive.
-5. When a regression arrives, follow state-machine rules: do isolated rerun on main stack.
-6. When iterative completes (`test_suite_complete: true`), verify loop cancels.
+1. Pick the first PASS test in baseline order: `test_authors.test_authors_open` (~85ms, baseline status PASS, located at `lingvodoc-tests/frontend/tests/test_authors.py`).
+2. Inject `raise Exception("synthetic regression for monitor validation")` as the *first statement* of `test_authors_open()`. Keep the diff trivially revertible (one line added, no surrounding cleanup).
+3. `mkdir -p plans/2026_04_27_test_suite_monitor/chunk_7 && cd $_`
+4. Launch scoped iterative on `exp` (only `test_authors.py` — both tests in the file run in <1s, so total wall time is dominated by the ~5–10 min paired-reset + alembic + keto+pserve restart):
+   ```bash
+   ~/claude-code/lingvodoc/workspace/bin/iterative-launch exp tests/test_authors.py > run.log 2>&1 &
+   ```
+5. Launch monitor against the same baseline used for chunk 8:
+   ```bash
+   ~/claude-code/lingvodoc/workspace/bin/iterative-monitor \
+       --baseline=$HOME/claude-code/lingvodoc/workspace/plans/2026_04_14_keto_permissions/chunk_12/final_iterative_v2/results.xml \
+       --input=run.log \
+       --state-file=/tmp/iter-mon-state.json \
+       --alerts-file=alerts.log \
+       --stack=exp > monitor.log 2>&1 &
+   ```
+6. Invoke `/loop 4m check /tmp/iter-mon-state.json for new regressions; if any, follow regression-response state machine in workspace/bin/iterative-monitor docstring; if test_suite_complete is true, call CronList → CronDelete the loop's job ID.`
+7. Wait for the test phase to start (~5–10 min after launch); observe both push and pull paths:
+   - **Push path:** on the next session event after the test fails, the hook should inject a `<hook-output>` block reporting `test_authors.test_authors_open: ok→ERROR`.
+   - **Pull path:** on the next `/loop 4m` fire (≤4 min worst case), the loop wake-up should report the same.
+8. Verify completion handling: when nosetests prints `Ran 2 tests in Xs`, `state.json` flips `test_suite_complete: true`, alerts.log gets a `COMPLETE` line, and the /loop self-cancels (CronList → CronDelete).
+9. Revert the injection (manual edit-back — `lingvodoc-tests/` is gitignored in workspace, so no `git checkout`); kill any lingering background processes; clean up.
+10. Record observations in `acceptance.md`: wall-clock latency from test failure → state.json update, push-path latency, pull-path latency, /loop self-cancel timing, any rough edges discovered.
+
+**Acceptance bar:**
+- Synthetic regression detected by monitor within seconds of test failure (state.json + alerts.log).
+- Hook surfaces it on next session event (UserPromptSubmit / PostToolUse / Stop).
+- `/loop 4m` surfaces it on its next fire (≤4 min worst case).
+- `test_authors_participant_01` (still PASS) does not appear as a spurious regression.
+- Suite completion correctly marked; /loop self-cancels.
+- Revert is clean (no leftover injection in working tree).
+
+If any acceptance fails, treat as a real wiring bug — fix before proceeding to chunk 8.
+
+## Chunk 8 — End-to-end real iterative
+
+**Goal:** run a real ~110 min monitored iterative on `exp` with the full hook + /loop pipeline live; verify the workflow behaves correctly under realistic load and over realistic duration.
+
+Steps:
+1. `mkdir -p plans/2026_04_27_test_suite_monitor/chunk_8 && cd $_`
+2. Launch unscoped iterative on `exp` in background.
+3. Start session with hooks configured (already registered in `workspace/.claude/settings.json` from chunk 3).
+4. Invoke `/loop 4m` per chunk-4 / chunk-7 recipe.
+5. While iterative runs, do unrelated session work; verify hooks surface regressions naturally as they arrive.
+6. When a regression arrives, follow state-machine rules from `feedback_iterative_monitor_response.md`: do isolated rerun on main stack first (no reset, cheap), paired-reset rerun if inconclusive.
+7. When iterative completes (`test_suite_complete: true`), verify /loop cancels.
 
 **Acceptance bar:** full cycle exercised; any rough edges discovered fed back as plan amendments (analogous to Keto Chunk 11.7 amendment loop).
 
 ## Sequencing
 
-Chunks 2–6 can be done in roughly any order, though chunks 2 (state.json) and 3 (hooks) form a clear pair (3 depends on 2). Chunk 7 (integration) is last by definition. Chunks 4 (loop recipe), 5 (state machine), 6 (aux stacks) are independent of each other and of 2–3.
+Chunks 2–6 can be done in roughly any order, though chunks 2 (state.json) and 3 (hooks) form a clear pair (3 depends on 2). Chunks 7 (synthetic smoke) and 8 (real e2e) are last; 8 depends on 7 passing. Chunks 4 (loop recipe), 5 (state machine), 6 (aux stacks) are independent of each other and of 2–3.
 
-Suggested order: 2 → 5 (rules first, before the runtime that surfaces them) → 3 → 4 → 6 → 7.
+Suggested order: 2 → 5 (rules first, before the runtime that surfaces them) → 3 → 4 → 6 → 7 → 8.
 
 ## Plan status
 
-**Currently unblocked for:** chunks 2, 5, 6 (independent). Chunk 3 unblocked once 2 lands. Chunk 4 can be drafted alongside 3.
+**Currently unblocked for:** chunks 2, 5, 6 (independent). Chunk 3 unblocked once 2 lands. Chunk 4 can be drafted alongside 3. Chunk 8 unblocked once 7 passes.

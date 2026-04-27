@@ -50,6 +50,27 @@ First isolated rerun on main: NO paired-template-reset (cheap, ~30s). If reprodu
 
 Full state machine for regression response (idle / unrelated-work / investigating + transitions): see [`bin/iterative-monitor`](../bin/iterative-monitor) docstring §"Response state machine" or project memory `feedback_iterative_monitor_response.md`.
 
+## Validating the wiring with a synthetic regression
+
+Before trusting the pipeline on a full ~110 min run, validate it end-to-end in <15 min by injecting a deliberate regression into a fast-running test:
+
+1. Pick the first PASS test in baseline order — `test_authors.test_authors_open` (~85ms) is the typical choice. Check the baseline's `results.xml` first to confirm it's still PASS.
+2. Add `raise Exception("synthetic regression for monitor validation")` as the first statement of that test function (one-line diff, easily reverted).
+3. Launch a *scoped* iterative — pass the test file as a positional arg so nosetests only runs those tests:
+   ```bash
+   ~/claude-code/lingvodoc/workspace/bin/iterative-launch exp tests/test_authors.py > run.log 2>&1 &
+   ```
+   Wall time: ~5–10 min for paired-reset + alembic + keto+pserve restart, then <1s for the actual tests.
+4. Launch the monitor against the real baseline (same as you would for a full run).
+5. Invoke `/loop 4m …` as usual.
+6. Verify both signal paths fire:
+   - **Push (hook):** next session event after the failed test should produce a `<hook-output>` block reporting the regression.
+   - **Pull (/loop):** next loop wake-up (≤4 min) should report the same.
+7. Verify completion: when nosetests finishes, `state.json` flips `test_suite_complete: true` and the /loop self-cancels.
+8. **Revert the injection** — `lingvodoc-tests/` is gitignored in workspace, so manually edit-back the line; `git checkout` won't help.
+
+If any of those don't fire, the wiring is broken — fix before launching a real iterative.
+
 ## Self-termination
 
 When state.json shows `test_suite_complete: true`, the loop should self-cancel:
