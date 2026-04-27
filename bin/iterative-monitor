@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """iterative-monitor — stream nosetests -v output, diff against baseline,
-alert on regressions in real-time.
-
-Phase 1 (this version): streaming + baseline diff. No isolated rerun yet
-— that's phase 3 once the trial stack is set up.
+alert on regressions in real-time. Optionally write structured state.json
++ alerts.log for hook-based session integration.
 
 Reads nosetests-style verbose output from stdin (or --input <file> with
 tail-follow). Parses lines matching `<test_name> ... ok|FAIL|ERROR|SKIP`,
 diffs each completed test against a baseline `results.xml`, emits a
 per-regression alert on stderr + a rolling summary every N tests.
+
+Detects test-suite completion via the nosetests "Ran N tests in M.MMMs"
+summary line — when seen, sets test_suite_complete=true in state.json
+and appends a COMPLETE event to alerts.log.
 
 Usage:
     nosetests -v --nocapture ... 2>&1 | iterative-monitor --baseline=path/to/baseline-results.xml
@@ -22,16 +24,24 @@ Optional:
     --input=<path>        Tail this file (poll mode) instead of reading stdin
     --summary-every=N     Emit rolling summary every N completed tests (default 25)
     --abort-threshold=N   Exit with non-zero if regressions exceed N (default off)
+    --state-file=<path>   Write current snapshot here as JSON, atomic-rewrite per event
+                          (for hook + /loop consumers; see plans/2026_04_27_test_suite_monitor/)
+    --alerts-file=<path>  Append regression/recovery/complete events here (one per line)
+    --stack=<name>        Stack name to record in state.json (e.g. "stable", "exp")
 
 Output:
     stderr: per-regression alerts + rolling summaries
-    stdout: a final per-test result table at end (or on Ctrl-C)
+    state-file (if --state-file): JSON snapshot, see schema in plans/2026_04_27_test_suite_monitor/plan.md chunk 2
+    alerts-file (if --alerts-file): append-only event log
 """
 
 import argparse
+import json
+import os
 import re
 import signal
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
@@ -45,6 +55,9 @@ import xml.etree.ElementTree as ET
 TEST_LINE_RE = re.compile(
     r'^(?P<name>\S+)\s+\((?P<module>[\w.]+)\)\s+\.\.\.\s+(?P<status>ok|FAIL|ERROR|SKIP|skipped)'
 )
+
+# nosetests prints "Ran N tests in M.MMMs" at the end of a run.
+COMPLETE_RE = re.compile(r'^Ran \d+ tests? in [\d.]+s')
 
 
 def normalize_status(raw_status):
@@ -96,6 +109,37 @@ def is_recovery(baseline_status, current_status):
     return baseline_status in ('FAIL', 'ERROR') and current_status == 'ok'
 
 
+def write_state_atomic(state, path):
+    """Atomic-rewrite state JSON via tempfile + os.rename. Same-fs guarantees
+    POSIX atomicity — a concurrent reader sees either the prior or the new
+    full file, never a partial."""
+    state['last_update'] = int(time.time())
+    d = os.path.dirname(os.path.abspath(path)) or '.'
+    fd, tmp = tempfile.mkstemp(prefix='.iterative-monitor-state.', dir=d)
+    try:
+        with os.fdopen(fd, 'w') as f:
+            json.dump(state, f, indent=2, sort_keys=False)
+            f.write('\n')
+        os.rename(tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def append_alert(path, event_type, *fields):
+    """Append a single line to alerts.log. Format:
+        <iso8601-utc> <EVENT_TYPE> <field1> <field2> ...
+    Flushed immediately so tail-followers see new entries promptly."""
+    ts = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+    line = f'{ts} {event_type:<10s} ' + ' '.join(fields) + '\n'
+    with open(path, 'a') as f:
+        f.write(line)
+        f.flush()
+
+
 def line_iter_from_stdin():
     for line in sys.stdin:
         yield line
@@ -123,11 +167,18 @@ def main():
                         help='Rolling summary cadence (in completed tests; default 25)')
     parser.add_argument('--abort-threshold', type=int, default=0,
                         help='Exit non-zero if regressions exceed this count (default 0 = off)')
+    parser.add_argument('--state-file', default=None,
+                        help='Write current state snapshot here as JSON (atomic-rewrite per event)')
+    parser.add_argument('--alerts-file', default=None,
+                        help='Append regression/recovery/complete events here (one per line)')
+    parser.add_argument('--stack', default='',
+                        help='Stack name to record in state.json (e.g. "stable", "exp")')
     args = parser.parse_args()
 
     baseline = load_baseline(args.baseline)
+    baseline_ok = sum(1 for s in baseline.values() if s == 'ok')
     print(f'[monitor] loaded baseline: {len(baseline)} tests, '
-          f'{sum(1 for s in baseline.values() if s == "ok")} passing in baseline',
+          f'{baseline_ok} passing in baseline',
           file=sys.stderr)
 
     # Per-test outcomes seen in current run (test_full_name → status).
@@ -135,7 +186,32 @@ def main():
     regressions = []  # list of (test_full_name, baseline_status, current_status)
     recoveries = []
 
-    # Graceful shutdown on Ctrl-C — emit final summary.
+    started_at = int(time.time())
+    state = {
+        'monitor_pid': os.getpid(),
+        'stack': args.stack,
+        'baseline_path': os.path.abspath(args.baseline),
+        'baseline_total': len(baseline),
+        'baseline_ok': baseline_ok,
+        'started_at': started_at,
+        'last_update': started_at,
+        'completed': 0,
+        'total': len(baseline),
+        'ok': 0,
+        'fail': 0,
+        'error': 0,
+        'skip': 0,
+        'regressions': [],   # list of {test, baseline, current, at}
+        'recoveries': [],
+        'test_suite_complete': False,
+    }
+
+    def write_state():
+        if args.state_file:
+            write_state_atomic(state, args.state_file)
+
+    write_state()  # initial snapshot (counters all zero)
+
     def emit_summary():
         completed = len(seen)
         oks = sum(1 for s in seen.values() if s == 'ok')
@@ -144,7 +220,7 @@ def main():
         skips = sum(1 for s in seen.values() if s == 'SKIP')
         print(f'\n[monitor] FINAL: {completed} tests run, {oks} ok, {fails} fail, '
               f'{errors} error, {skips} skip', file=sys.stderr)
-        print(f'[monitor] vs baseline ({sum(1 for s in baseline.values() if s == "ok")} ok): '
+        print(f'[monitor] vs baseline ({baseline_ok} ok): '
               f'{len(regressions)} regression(s), {len(recoveries)} recovery(s)',
               file=sys.stderr)
         if regressions:
@@ -155,6 +231,13 @@ def main():
             print('\n[monitor] RECOVERIES (baseline FAIL/ERROR → current ok):', file=sys.stderr)
             for name, b, c in recoveries:
                 print(f'  RECOVER  {name}  (baseline={b} → current=ok)', file=sys.stderr)
+        # Mark complete + write final state. Idempotent if already marked.
+        state['test_suite_complete'] = True
+        write_state()
+        if args.alerts_file:
+            append_alert(args.alerts_file, 'COMPLETE',
+                         f'{oks} ok', f'{fails} fail', f'{errors} error', f'{skips} skip',
+                         f'— {len(regressions)} regression(s), {len(recoveries)} recovery(s)')
 
     def signal_handler(signum, frame):
         emit_summary()
@@ -169,7 +252,19 @@ def main():
         line_iter = line_iter_from_stdin()
 
     for line in line_iter:
-        m = TEST_LINE_RE.match(line.rstrip())
+        stripped = line.rstrip()
+
+        # Test-suite completion line ("Ran N tests in M.MMMs"). Mark + continue
+        # — any trailing test result lines after this are still processed.
+        if COMPLETE_RE.match(stripped):
+            state['test_suite_complete'] = True
+            print(f'[monitor] test-suite completion: {stripped}', file=sys.stderr)
+            write_state()
+            if args.alerts_file:
+                append_alert(args.alerts_file, 'COMPLETE', stripped)
+            continue
+
+        m = TEST_LINE_RE.match(stripped)
         if not m:
             continue
         name = m.group('name')
@@ -182,15 +277,34 @@ def main():
             continue
         seen[full] = status
 
+        # Update aggregate counters in state.
+        state['completed'] = len(seen)
+        if status == 'ok':
+            state['ok'] += 1
+        elif status == 'FAIL':
+            state['fail'] += 1
+        elif status == 'ERROR':
+            state['error'] += 1
+        elif status == 'SKIP':
+            state['skip'] += 1
+
         baseline_status = baseline.get(full)
         if baseline_status is None:
             # Test not in baseline — could be new test, or test name slightly different.
+            write_state()
             continue
 
+        now = int(time.time())
         if is_regression(baseline_status, status):
             regressions.append((full, baseline_status, status))
+            state['regressions'].append({
+                'test': full, 'baseline': baseline_status, 'current': status, 'at': now,
+            })
             print(f'[monitor] ⚠ REGRESSION  {full}  (baseline=ok → current={status})',
                   file=sys.stderr)
+            if args.alerts_file:
+                append_alert(args.alerts_file, 'REGRESSION',
+                             full, f'baseline={baseline_status}', f'current={status}')
             if args.abort_threshold > 0 and len(regressions) > args.abort_threshold:
                 print(f'[monitor] ABORT — regression count ({len(regressions)}) '
                       f'exceeds threshold ({args.abort_threshold})', file=sys.stderr)
@@ -198,8 +312,16 @@ def main():
                 sys.exit(1)
         elif is_recovery(baseline_status, status):
             recoveries.append((full, baseline_status, status))
+            state['recoveries'].append({
+                'test': full, 'baseline': baseline_status, 'current': status, 'at': now,
+            })
             print(f'[monitor] ✓ RECOVERY    {full}  (baseline={baseline_status} → current=ok)',
                   file=sys.stderr)
+            if args.alerts_file:
+                append_alert(args.alerts_file, 'RECOVERY',
+                             full, f'baseline={baseline_status}', 'current=ok')
+
+        write_state()
 
         # Rolling summary every N completed tests.
         if len(seen) % args.summary_every == 0:
