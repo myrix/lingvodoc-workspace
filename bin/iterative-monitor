@@ -33,6 +33,38 @@ Output:
     stderr: per-regression alerts + rolling summaries
     state-file (if --state-file): JSON snapshot, see schema in plans/2026_04_27_test_suite_monitor/plan.md chunk 2
     alerts-file (if --alerts-file): append-only event log
+
+Response state machine (for the in-session consumer):
+    On a NEW regression signal (from hook injection or /loop fire), response
+    depends on which of three states the session is in:
+
+      A. idle (waiting for the iterative)
+         → investigate immediately. First isolated rerun on MAIN stack,
+           no paired-reset (cheap). If reproducible: investigate root cause.
+           If not: paired-reset + rerun. If still not: log as flake.
+
+      B. doing unrelated work
+         → finish current work to a NATURAL STOPPING POINT, then check
+           ALL accumulated signals (more may have arrived while busy).
+           Apply state-A rules to the queue.
+
+      C. investigating an earlier regression
+         → finish current investigation FULLY, then check accumulated.
+           Mid-investigation context-switch destroys diagnosis.
+
+    After an investigation completes:
+       - more queued? → state A/B rules to queue
+       - fix is widespread + much iterative remaining? → consider RESTART
+       - else → let the iterative finish, capture queue as known-issues
+
+    Self-cancellation: when state.json shows test_suite_complete=true,
+    call CronList → find loop's job ID → CronDelete(id) to stop polling.
+
+    Full design narrative + alternatives at
+        plans/2026_04_27_test_suite_monitor/rationale.md §4
+    Project memory entry:
+        ~/.claude/projects/-home-myrix-claude-code-lingvodoc-workspace/
+            memory/feedback_iterative_monitor_response.md
 """
 
 import argparse
