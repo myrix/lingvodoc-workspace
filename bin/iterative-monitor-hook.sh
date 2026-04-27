@@ -50,13 +50,30 @@ last_update=$(jq -r '.last_update // 0' "$state_file" 2>/dev/null) || exit 0
 completed=$(jq -r '.completed // 0' "$state_file" 2>/dev/null)
 total=$(jq -r '.total // 0' "$state_file" 2>/dev/null)
 stack=$(jq -r '.stack // ""' "$state_file" 2>/dev/null)
+monitor_pid=$(jq -r '.monitor_pid // 0' "$state_file" 2>/dev/null)
 
-# Staleness check (5 min)
+# Staleness check — two-tier:
+#   1. Monitor process DEAD + state >5min stale → "monitor crashed" (high confidence,
+#      something is genuinely wrong; matches the original 5-min threshold).
+#   2. Monitor process ALIVE + state >25min stale → "no test progress for N min"
+#      (lower confidence — could be a legitimately slow test). Threshold of 1500s (25 min)
+#      gives margin over the longest known baseline test in lingvodoc-tests
+#      (test_cognate_analysis.test_elements_overlapping_2 at ~20 min). False positives
+#      under the original 5-min threshold were noisy during chunk 8 (caught: hook fired
+#      "monitor crashed" repeatedly while a 20-min cognate test was running normally).
 now=$(date +%s)
 age=$(( now - last_update ))
+monitor_alive=false
+if [ "$monitor_pid" -gt 0 ] && kill -0 "$monitor_pid" 2>/dev/null; then
+    monitor_alive=true
+fi
 stale_warning=""
-if [ "$current_complete" = "false" ] && [ "$age" -gt 300 ]; then
-    stale_warning="⚠ state.json is STALE (age=${age}s, threshold=300s) — monitor process may have crashed; check whether iterative is still running."
+if [ "$current_complete" = "false" ]; then
+    if [ "$monitor_alive" = "false" ] && [ "$age" -gt 300 ]; then
+        stale_warning="⚠ monitor process (pid=$monitor_pid) is NOT alive AND state.json hasn't updated in ${age}s — monitor crashed. Check whether iterative-launch is still running and consider relaunching the monitor."
+    elif [ "$monitor_alive" = "true" ] && [ "$age" -gt 1500 ]; then
+        stale_warning="⚠ no test progress for ${age}s (>25min); monitor (pid=$monitor_pid) is still alive. Either a very long test, or the test runner (pserve / nosetests / chromedriver) hung. Check the latest test name in run.log + pgrep iterative-launch."
+    fi
 fi
 
 # Per-session lastseen, project-scoped

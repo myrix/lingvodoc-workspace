@@ -101,13 +101,21 @@ Two artifacts, not one:
 
 A single artifact would couple "current state" with "event history" — every aggregate update would have to rewrite the whole history. Splitting them makes each fit its access pattern.
 
-### 3.5 Staleness detection threshold
+### 3.5 Staleness detection threshold (two-tier, after chunk-8 amendment)
 
-If the monitor process crashes, the session would silently miss regressions for hours. Defense: state.json carries `last_update` epoch; hooks check `now - last_update > THRESHOLD` and surface a "monitor stale" warning if breached.
+If the monitor process crashes, the session would silently miss regressions for hours. Defense: state.json carries `last_update` epoch + `monitor_pid`; hooks check both.
 
-**Threshold: 5 min.** Selenium tests can run several minutes individually (especially analysis tests); 2 min would false-positive on legitimate slow tests. 5 min is a comfortable safety margin without being so slow that crashes go unnoticed for hours.
+**Original (pre-chunk-8):** single threshold of 5 min — `now - last_update > 300s` → warn. Rationale: Selenium tests can run several minutes individually; 2 min would false-positive on legitimate slow tests; 5 min was a "comfortable margin without being so slow that crashes go unnoticed for hours".
 
-Could be tightened later via per-test heartbeat tracking — nosetests `-v` emits the test name *before* it runs, so partial-line activity is observable mid-test. Not worth the complexity now.
+**Chunk 8 empirical falsification:** the lingvodoc-tests baseline contains tests in the 10–20 min range (longest: `test_cognate_analysis.test_elements_overlapping_2` at ~1205s = ~20 min). With a 5-min threshold, the hook fired "monitor crashed" warnings repeatedly while a 20-min cognate test was running normally — pure noise, no actionable signal.
+
+**Two-tier replacement (committed as part of chunk-8 amendments):**
+1. **Monitor process DEAD AND state >5min stale** → warn loudly: "monitor crashed, check launch + relaunch monitor". High confidence, original intent preserved.
+2. **Monitor process ALIVE AND state >25min stale** → warn softly: "no progress for N min, possibly long test or hung pipeline; check latest test in run.log + pgrep iterative-launch". Lower confidence — the most likely cause is just a slow test; threshold of 1500s (25 min) gives ~5 min margin over the longest known baseline test.
+
+The process-alive check is the key change — `kill -0 $monitor_pid` is sub-millisecond; using it eliminates the false-positive entirely without losing the "monitor crashed" signal. The 25-min soft threshold is the secondary belt for catching writer-side hangs (pserve / chromedriver / nosetests) that the monitor wouldn't notice on its own.
+
+Future tightening (out of scope for now): per-test heartbeat tracking using nosetests `-v` "test starts" lines (emitted before completion), or publishing iterative-launch's PID into state.json so the hook can also kill-0-check the writer.
 
 ### 3.6 Hook architecture
 
