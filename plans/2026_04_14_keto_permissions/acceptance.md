@@ -1161,3 +1161,48 @@ No runtime behavior change (comments are no-ops). Optional out-of-plan follow-up
 | [`chunk_12/out_of_plan_followups.md`](chunk_12/out_of_plan_followups.md) | Items discovered during Chunk 12 that are not Chunk 12's responsibility but should be tracked |
 | `~/.claude/_local_/bin/post-import-cleanup-check` | Git-history body-grep tool (layer 3 retroactive audit) — general tool, lives in `~/.claude/_local_/bin/` |
 | `~/.claude/_local_/bin/check-body-imports` | Body-import justification-comment checker — general tool, lives in `~/.claude/_local_/bin/` |
+
+### Chunk 12 ✅ — Final acceptance (2026-04-27)
+
+Final-verification iterative `b4cnisdgw` (2026-04-26 22:17 → 2026-04-27 00:11 UTC, 1h 54min wall) **MET ACCEPTANCE BAR**.
+
+| Bar | Result |
+|---|---|
+| Code compiles + import-clean | ✅ pyflakes against permissions.py / acl.py / models.py / etc. all pass for undefined-names |
+| Pserve smoke (HTTP 200 + valid JSON on resolvers) | ✅ verified post-amendment-01 against `{ dictionaries }`, `{ all_basegroups }`, `/all_locales` |
+| Alembic upgrade head applies clean | ✅ on lingvodoc_exp; tables `basegroup`, `group`, `user_to_group_association`, `organization_to_group_association` confirmed absent post-upgrade |
+| Pre-iterative state | ✅ paired-template-reset done via `bin/iterative-launch exp` |
+| Final verification iterative under KETO_ENABLED | ✅ **274/388 PASS, +1 vs Chunk 11.8 v3 baseline (273) — within selenium flake (±20)**. v1 had 199/397 (-74); amendment 01 fix recovered +75 tests |
+| Final grep sweep | ✅ `bypass_audit.py` reports **1 documented exemption** (user_and_login.py:632 org-membership SQL truth). The pre-Chunk-12 initializedb.py:487 "Bucket C" exemption is now resolved. Net: -1 vs Chunk 11.8 baseline of 2 exemptions. |
+
+### Chunk 12 ✅ commit summary
+
+| # | Commit | What |
+|---|---|---|
+| 1 | lingvodoc `078d2ae7` | bucket-C: acl chain + groupfinder + sync.py NIE + acl_by_* shims |
+| 2 | lingvodoc `693d6df5` | permissions.py rewrite (1481→521 lines): _direct/_shadow deletion + dispatch→keto aliases + duck-typed _BasegroupShape |
+| 3 | lingvodoc `2cfc66ca` | utils/creation.py:add_user_to_group + merge.py:_move_users_via_keto_enumeration deletion + 17-file import cleanup |
+| 4 | lingvodoc `1e09f40a` | initializedb.py legacy seed removal (780→487 lines) |
+| 5 | lingvodoc `8d7c1247` | models.py BaseGroup/Group/associations deletion + 34-file import cleanup + gql_basegroup.py rewritten with synthetic _BaseGroupRow |
+| 6 | lingvodoc `cf797687` | alembic drop migration: drafts/ → versions/ + down_revision updated to c11800b0d000 |
+| 7 | workspace `5201e36` | reference/restore_from_backup.md finalized |
+| 8 | lingvodoc `d8917a4a` | **Amendment 01**: fix 3 missed dbBaseGroup body-refs in query.py |
+| 9 | lingvodoc `717bd473` | **Amendment 02**: initializedb.py:431 dangling base_groups ref fix |
+| 10 | lingvodoc `f6039f4e` | **Amendment 03**: 122 body-import `# inline import:` justification comments across 33 files |
+
+Plus workspace docs: methodology + audit + out-of-plan-followups + iterative artifacts (commits `19b1e2b`, `bf5f2b3`, `603701a`, `89bf57e`, `8b6bfc5`, `331f448`, `43700fe`, `3a05689`).
+
+### Methodology improvements that outlive the plan
+
+Captured as global memory entries (general principles for any future Python work):
+
+| Memory | Captures |
+|---|---|
+| `~/.claude/memory/feedback_dynamic_lang_static_analysis.md` | Run pyflakes (or eslint/rubocop/luacheck for other dynamic-binding langs) on every edited file before commit. Catches undefined names + unused imports + redefined imports — deterministic, <1 sec |
+| `~/.claude/memory/feedback_python_body_imports.md` | Python sub-principle: every body-level import needs `# inline import: <reason>` justification or hoist to module level |
+| `~/.claude/memory/feedback_cross_scope_references.md` | When writing in general scope and referencing project-specific things, use absolute paths + name the project explicitly. Tools live in `~/.claude/_local_/bin/` |
+
+Plus tools at `~/.claude/_local_/bin/`:
+- `check-body-imports` — Python AST-based body-import-without-justification checker
+- `post-import-cleanup-check` — git-history-driven body-grep audit for past commits
+
