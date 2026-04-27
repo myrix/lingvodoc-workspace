@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""iterative-monitor — stream nosetests -v output, diff against baseline,
+alert on regressions in real-time.
+
+Phase 1 (this version): streaming + baseline diff. No isolated rerun yet
+— that's phase 3 once the trial stack is set up.
+
+Reads nosetests-style verbose output from stdin (or --input <file> with
+tail-follow). Parses lines matching `<test_name> ... ok|FAIL|ERROR|SKIP`,
+diffs each completed test against a baseline `results.xml`, emits a
+per-regression alert on stderr + a rolling summary every N tests.
+
+Usage:
+    nosetests -v --nocapture ... 2>&1 | iterative-monitor --baseline=path/to/baseline-results.xml
+    OR
+    iterative-monitor --baseline=path/to/baseline-results.xml --input=path/to/in-flight-output.log
+
+Required:
+    --baseline=<path>     Path to a baseline results.xml (e.g. Chunk 11.8 v3 baseline)
+
+Optional:
+    --input=<path>        Tail this file (poll mode) instead of reading stdin
+    --summary-every=N     Emit rolling summary every N completed tests (default 25)
+    --abort-threshold=N   Exit with non-zero if regressions exceed N (default off)
+
+Output:
+    stderr: per-regression alerts + rolling summaries
+    stdout: a final per-test result table at end (or on Ctrl-C)
+"""
+
+import argparse
+import re
+import signal
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+
+# Match nosetests -v lines like:
+#   test_name (test.module.TestClass) ... ok
+#   test_name (test.module.TestClass) ... FAIL
+#   test_name (test.module.TestClass) ... ERROR
+#   test_name (test.module.TestClass) ... SKIP: reason
+#   test_name (test.module.TestClass) ... skipped 'reason'
+TEST_LINE_RE = re.compile(
+    r'^(?P<name>\S+)\s+\((?P<module>[\w.]+)\)\s+\.\.\.\s+(?P<status>ok|FAIL|ERROR|SKIP|skipped)'
+)
+
+
+def normalize_status(raw_status):
+    """Normalize nosetests result variations to canonical: ok|FAIL|ERROR|SKIP."""
+    s = raw_status.lower()
+    if s == 'ok':
+        return 'ok'
+    if s in ('fail', 'failed'):
+        return 'FAIL'
+    if s == 'error':
+        return 'ERROR'
+    if s in ('skip', 'skipped'):
+        return 'SKIP'
+    return raw_status.upper()
+
+
+def load_baseline(path):
+    """Load baseline results.xml. Returns dict {fullname: status}.
+
+    fullname is "module.classname.testname" (matching what we'll see in
+    streaming output as `name (module.classname)` → module.classname.name).
+    """
+    tree = ET.parse(path)
+    root = tree.getroot()
+    baseline = {}
+    for tc in root.findall('testcase'):
+        classname = tc.get('classname', '')
+        name = tc.get('name', '')
+        full = f"{classname}.{name}" if classname else name
+        if tc.find('error') is not None:
+            status = 'ERROR'
+        elif tc.find('failure') is not None:
+            status = 'FAIL'
+        elif tc.find('skipped') is not None or tc.find('skip') is not None:
+            status = 'SKIP'
+        else:
+            status = 'ok'
+        baseline[full] = status
+    return baseline
+
+
+def is_regression(baseline_status, current_status):
+    """A regression is: baseline says 'ok', current says 'FAIL' or 'ERROR'."""
+    return baseline_status == 'ok' and current_status in ('FAIL', 'ERROR')
+
+
+def is_recovery(baseline_status, current_status):
+    """An improvement: baseline says 'FAIL' or 'ERROR', current says 'ok'."""
+    return baseline_status in ('FAIL', 'ERROR') and current_status == 'ok'
+
+
+def line_iter_from_stdin():
+    for line in sys.stdin:
+        yield line
+
+
+def line_iter_from_file_tail(path, poll_interval=0.5):
+    """Tail-follow a file. Yields each appended line. Sleeps poll_interval
+    sec between EOF + retry to avoid CPU spin."""
+    with open(path) as f:
+        # Start from end? Or beginning? For partial output already written,
+        # start from beginning so we don't miss earlier results.
+        while True:
+            line = f.readline()
+            if not line:
+                time.sleep(poll_interval)
+                continue
+            yield line
+
+
+def main():
+    parser = argparse.ArgumentParser(description='iterative-monitor — stream + baseline diff')
+    parser.add_argument('--baseline', required=True, help='Path to baseline results.xml')
+    parser.add_argument('--input', help='Tail this file instead of stdin')
+    parser.add_argument('--summary-every', type=int, default=25,
+                        help='Rolling summary cadence (in completed tests; default 25)')
+    parser.add_argument('--abort-threshold', type=int, default=0,
+                        help='Exit non-zero if regressions exceed this count (default 0 = off)')
+    args = parser.parse_args()
+
+    baseline = load_baseline(args.baseline)
+    print(f'[monitor] loaded baseline: {len(baseline)} tests, '
+          f'{sum(1 for s in baseline.values() if s == "ok")} passing in baseline',
+          file=sys.stderr)
+
+    # Per-test outcomes seen in current run (test_full_name → status).
+    seen = {}
+    regressions = []  # list of (test_full_name, baseline_status, current_status)
+    recoveries = []
+
+    # Graceful shutdown on Ctrl-C — emit final summary.
+    def emit_summary():
+        completed = len(seen)
+        oks = sum(1 for s in seen.values() if s == 'ok')
+        fails = sum(1 for s in seen.values() if s == 'FAIL')
+        errors = sum(1 for s in seen.values() if s == 'ERROR')
+        skips = sum(1 for s in seen.values() if s == 'SKIP')
+        print(f'\n[monitor] FINAL: {completed} tests run, {oks} ok, {fails} fail, '
+              f'{errors} error, {skips} skip', file=sys.stderr)
+        print(f'[monitor] vs baseline ({sum(1 for s in baseline.values() if s == "ok")} ok): '
+              f'{len(regressions)} regression(s), {len(recoveries)} recovery(s)',
+              file=sys.stderr)
+        if regressions:
+            print('\n[monitor] REGRESSIONS (baseline ok → current FAIL/ERROR):', file=sys.stderr)
+            for name, b, c in regressions:
+                print(f'  REGRESS  {name}  (baseline=ok → current={c})', file=sys.stderr)
+        if recoveries:
+            print('\n[monitor] RECOVERIES (baseline FAIL/ERROR → current ok):', file=sys.stderr)
+            for name, b, c in recoveries:
+                print(f'  RECOVER  {name}  (baseline={b} → current=ok)', file=sys.stderr)
+
+    def signal_handler(signum, frame):
+        emit_summary()
+        sys.exit(0 if not regressions or args.abort_threshold == 0 or len(regressions) <= args.abort_threshold else 1)
+
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
+
+    if args.input:
+        line_iter = line_iter_from_file_tail(args.input)
+    else:
+        line_iter = line_iter_from_stdin()
+
+    for line in line_iter:
+        m = TEST_LINE_RE.match(line.rstrip())
+        if not m:
+            continue
+        name = m.group('name')
+        module = m.group('module')
+        status = normalize_status(m.group('status'))
+        full = f'{module}.{name}'
+
+        # Idempotent — skip if already seen (some test runs re-emit lines).
+        if full in seen:
+            continue
+        seen[full] = status
+
+        baseline_status = baseline.get(full)
+        if baseline_status is None:
+            # Test not in baseline — could be new test, or test name slightly different.
+            continue
+
+        if is_regression(baseline_status, status):
+            regressions.append((full, baseline_status, status))
+            print(f'[monitor] ⚠ REGRESSION  {full}  (baseline=ok → current={status})',
+                  file=sys.stderr)
+            if args.abort_threshold > 0 and len(regressions) > args.abort_threshold:
+                print(f'[monitor] ABORT — regression count ({len(regressions)}) '
+                      f'exceeds threshold ({args.abort_threshold})', file=sys.stderr)
+                emit_summary()
+                sys.exit(1)
+        elif is_recovery(baseline_status, status):
+            recoveries.append((full, baseline_status, status))
+            print(f'[monitor] ✓ RECOVERY    {full}  (baseline={baseline_status} → current=ok)',
+                  file=sys.stderr)
+
+        # Rolling summary every N completed tests.
+        if len(seen) % args.summary_every == 0:
+            print(f'[monitor] @{len(seen)}/{len(baseline)} — {len(regressions)} regression(s), '
+                  f'{len(recoveries)} recovery(s)', file=sys.stderr)
+
+    emit_summary()
+    return 0 if not regressions or args.abort_threshold == 0 or len(regressions) <= args.abort_threshold else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

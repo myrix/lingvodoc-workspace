@@ -16,10 +16,13 @@
 #          Keto config / backend port / frontend URL.
 #
 # extra-nosetests-args  Optional. Passed verbatim to nosetests AFTER the
-#                       defaults (--nocapture --nologcapture --with-xunit
+#                       defaults (-v --nocapture --nologcapture --with-xunit
 #                       --xunit-file=$INITIAL_PWD/results.xml). Use e.g.
 #                       tests/test_smoke.py to scope the run; if no
 #                       positional path is passed, defaults to tests/.
+#                       (-v emits one "name (module) ... ok|FAIL|ERROR|SKIP"
+#                       line per test as it completes — required for
+#                       streaming consumers like bin/iterative-monitor.)
 #
 # Output:
 #   stdout: nosetests output (suitable for redirect to run.log)
@@ -200,6 +203,6 @@ log "  cd $TESTS_DIR"
 cd "$TESTS_DIR"
 HEADLESS=1 PORTAL_SERVER_URL="$FRONTEND_URL" SELENIUM_BROWSER=chrome \
     exec "$TESTS_VENV/bin/nosetests" \
-        --nocapture --nologcapture \
+        -v --nocapture --nologcapture \
         --with-xunit "--xunit-file=${INITIAL_PWD}/results.xml" \
         "${@:-tests/}"
