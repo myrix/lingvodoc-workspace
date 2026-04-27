@@ -1,0 +1,19 @@
+[monitor] loaded baseline: 388 tests, 274 passing in baseline
+[monitor] @25/388 — 0 regression(s), 0 recovery(s)
+[monitor] @50/388 — 0 regression(s), 0 recovery(s)
+[monitor] @75/388 — 0 regression(s), 0 recovery(s)
+[monitor] @100/388 — 0 regression(s), 0 recovery(s)
+[monitor] @125/388 — 0 regression(s), 0 recovery(s)
+[monitor] @150/388 — 0 regression(s), 0 recovery(s)
+[monitor] @175/388 — 0 regression(s), 0 recovery(s)
+[monitor] @200/388 — 0 regression(s), 0 recovery(s)
+[monitor] @225/388 — 0 regression(s), 0 recovery(s)
+[monitor] @250/388 — 0 regression(s), 0 recovery(s)
+[monitor] @300/388 — 0 regression(s), 0 recovery(s)
+[monitor] @325/388 — 0 regression(s), 0 recovery(s)
+[monitor] @350/388 — 0 regression(s), 0 recovery(s)
+[monitor] @375/388 — 0 regression(s), 0 recovery(s)
+[monitor] test-suite completion: Ran 397 tests in 6595.472s
+
+[monitor] FINAL: 397 tests run, 280 ok, 18 fail, 95 error, 4 skip
+[monitor] vs baseline (274 ok): 0 regression(s), 0 recovery(s)

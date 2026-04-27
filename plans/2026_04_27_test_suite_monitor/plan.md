@@ -155,7 +155,9 @@ Steps:
 
 If any acceptance fails, treat as a real wiring bug — fix before proceeding to chunk 8.
 
-## Chunk 8 — End-to-end real iterative
+## Chunk 8 ✅ — End-to-end real iterative
+
+**Status:** executed 2026-04-27 (~110 min real iterative on `exp`, 397 tests, 0 regressions, 0 recoveries vs chunk_12 baseline). Caught one real false-positive (5-min staleness threshold too tight, fixed in commit `f07c718`); noted three minor rough edges (auto-exit on COMPLETE, `total` field naming, /loop self-cancellation contract). See [`acceptance.md`](acceptance.md) chunk-8 entry for full detail.
 
 **Goal:** run a real ~110 min monitored iterative on `exp` with the full hook + /loop pipeline live; verify the workflow behaves correctly under realistic load and over realistic duration.
 
