@@ -20,6 +20,10 @@ Three repos in this workspace:
 - PostgreSQL: `psql -U postgres`
 - Redis: `redis-cli`
 
+## Test suite iteratives
+
+Long-form selenium iteratives (~110 min) run on aux stacks (`stable`, `exp`) with online regression monitoring. See [`reference/online_iterative_workflow.md`](reference/online_iterative_workflow.md) for the standard `iterative-launch` + `iterative-monitor` + `/loop 4m` recipe. Investigation of regressions always runs on the **main** stack — aux stacks stay free for the iterative.
+
 ## Infra cross-mount
 
 The Claude Code infra project is bind-mounted writable at `/home/myrix/claude-code/claude-code/workspace` (+ `exchange`). Edit infra from this container when infra needs adjustment; autonomous infra modification is disallowed by convention.
