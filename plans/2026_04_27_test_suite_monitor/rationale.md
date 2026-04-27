@@ -147,6 +147,21 @@ When investigating a regression, two competing concerns:
 
 Calibratable rule, not absolute. If the first rerun gives a clear signal, no need for the second.
 
+### 3.9 Empirical validation: synthetic-first paid for itself on first run
+
+Chunk 7's synthetic regression smoke (added late, after the original chunk-7 was a single ~110 min real iterative — see plan.md history) caught **3 real wiring bugs** in <15 min of total wall time, any one of which would have wasted a full real iterative (~110 min) before becoming obvious. Documented in [`acceptance.md`](acceptance.md) chunk-7 entry.
+
+The bugs:
+1. `iterative-monitor`: `TEST_LINE_RE` only matched class-method format `test_method (test.module.TestClass) ... STATUS`, not module-level `module.test_name ... STATUS`. lingvodoc-tests are predominantly module-level. Result: `regressions: []` despite 2/2 tests erroring.
+2. `iterative-monitor`: `line_iter_from_file_tail` used `f.readline()` directly — on regular files, when the writer hasn't yet flushed a `\n`, `readline()` returns the partial bytes and the next call returns only the *remainder*. Both halves fail the per-test regex; result silently dropped. The bug only manifests in tail-mode against a live writer; stdin-replay (`cat run.log | monitor`) works because Python's pipe stdin is line-buffered.
+3. `iterative-monitor-hook.sh`: emitted JSON without `hookSpecificOutput.hookEventName`. The Claude Code hook schema requires it; rejection surfaced in the user's session terminal as "Hook JSON output validation failed". The hook *would* have surfaced alerts via stdout, but the validator dropped them.
+
+The cross-cutting lesson: **the validation path used during development can hide bugs that only appear in the production path**. Chunks 1–2 validated `iterative-monitor` exclusively in stdin-replay mode (cleaner for development); the partial-line bug only appears in tail-mode. Chunk 3 validated the hook script's *output content* manually but not via Claude Code's actual ingestion. Each bug had a "looks fine on the bench" signature.
+
+This generalizes beyond this project: any time a tool has both a "convenient validation path" (pipe, replay, mock) and a "real production path" (live tail, real consumer), validation should include the real path before declaring acceptance. The synthetic chunk is the cheapest way to enforce that — guaranteed regression, immediate failure mode if any link in the chain is broken.
+
+Recommendation: keep the synthetic-first split as a default pattern for monitoring/observability tooling specifically. Skip it only when the tool's validation path IS its production path (e.g., a CLI that's always invoked by humans, never by streaming consumers).
+
 ## 4. Regression-response state machine
 
 When a regression signal arrives, the response depends on the session's *current state*. Three states:

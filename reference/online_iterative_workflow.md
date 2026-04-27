@@ -60,7 +60,7 @@ Before trusting the pipeline on a full ~110 min run, validate it end-to-end in <
    ```bash
    ~/claude-code/lingvodoc/workspace/bin/iterative-launch exp tests/test_authors.py > run.log 2>&1 &
    ```
-   Wall time: ~5–10 min for paired-reset + alembic + keto+pserve restart, then <1s for the actual tests.
+   Wall time: ~30–60s total (paired-reset + alembic + keto+pserve restart dominate; actual tests <30s when both fail fast). On 2026-04-27 the first smoke run was 57s end-to-end.
 4. Launch the monitor against the real baseline (same as you would for a full run).
 5. Invoke `/loop 4m …` as usual.
 6. Verify both signal paths fire:
@@ -70,6 +70,16 @@ Before trusting the pipeline on a full ~110 min run, validate it end-to-end in <
 8. **Revert the injection** — `lingvodoc-tests/` is gitignored in workspace, so manually edit-back the line; `git checkout` won't help.
 
 If any of those don't fire, the wiring is broken — fix before launching a real iterative.
+
+### What this kind of smoke catches (empirical)
+
+The first synthetic smoke run (2026-04-27) caught **3 distinct wiring bugs** in <15 min total — any one of which would have wasted ~110 min on a real iterative before the failure mode became obvious. See [`plans/2026_04_27_test_suite_monitor/acceptance.md`](../plans/2026_04_27_test_suite_monitor/acceptance.md) (chunk 7) for full detail. Patterns to expect from this style of smoke:
+
+- **Regex / parser format mismatches** between the validation environment (e.g. stdin replay) and the production path (live tail).
+- **Streaming-mode I/O bugs** that don't appear when reading from a complete file: partial lines, buffering races, EOF handling.
+- **External-contract validation failures** that only manifest when the real consumer (Claude Code, a webhook receiver, etc.) ingests the output — schema validators, header requirements, content types.
+
+Generalize: when a tool has both a "convenient validation path" (pipe / replay / mock) and a "real production path" (live tail / real consumer), the smoke test should exercise the *real* path. The synthetic-regression pattern is the cheapest enforcement mechanism — guaranteed failure, immediate diagnosis if any link is broken.
 
 ## Self-termination
 
