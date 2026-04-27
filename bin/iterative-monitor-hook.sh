@@ -134,10 +134,13 @@ cat > "$lastseen_file.tmp" << EOF
 EOF
 mv -f "$lastseen_file.tmp" "$lastseen_file"
 
-# Emit JSON envelope (per Claude Code hook output contract)
-jq -n --arg ctx "$ctx" '{
+# Emit JSON envelope (per Claude Code hook output contract).
+# `hookEventName` inside `hookSpecificOutput` is REQUIRED by the schema —
+# omitting it causes "Hook JSON output validation failed" errors.
+jq -n --arg ctx "$ctx" --arg event "$event_name" '{
     continue: true,
     hookSpecificOutput: {
+        hookEventName: $event,
         additionalContext: $ctx
     }
 }'

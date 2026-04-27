@@ -1,0 +1,11 @@
+[monitor] loaded baseline: 388 tests, 274 passing in baseline
+[monitor] ⚠ REGRESSION  test_authors.test_authors_open  (baseline=ok → current=ERROR)
+[monitor] ⚠ REGRESSION  test_authors.test_authors_participant_01  (baseline=ok → current=ERROR)
+[monitor] test-suite completion: Ran 2 tests in 19.737s
+
+[monitor] FINAL: 2 tests run, 0 ok, 0 fail, 2 error, 0 skip
+[monitor] vs baseline (274 ok): 2 regression(s), 0 recovery(s)
+
+[monitor] REGRESSIONS (baseline ok → current FAIL/ERROR):
+  REGRESS  test_authors.test_authors_open  (baseline=ok → current=ERROR)
+  REGRESS  test_authors.test_authors_participant_01  (baseline=ok → current=ERROR)

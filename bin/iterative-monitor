@@ -78,14 +78,19 @@ import time
 import xml.etree.ElementTree as ET
 
 
-# Match nosetests -v lines like:
-#   test_name (test.module.TestClass) ... ok
-#   test_name (test.module.TestClass) ... FAIL
-#   test_name (test.module.TestClass) ... ERROR
-#   test_name (test.module.TestClass) ... SKIP: reason
-#   test_name (test.module.TestClass) ... skipped 'reason'
-TEST_LINE_RE = re.compile(
+# Match nosetests -v lines. Two formats are produced depending on how tests
+# are organized:
+#   1. Class-method tests:    test_name (test.module.TestClass) ... ok
+#   2. Module-level functions: test_module.test_name ... ok
+# Both end with one of: ok | FAIL | ERROR | SKIP[: reason] | skipped['reason']
+# lingvodoc-tests are predominantly format 2; many other suites use format 1.
+TEST_LINE_RE_PARENS = re.compile(
     r'^(?P<name>\S+)\s+\((?P<module>[\w.]+)\)\s+\.\.\.\s+(?P<status>ok|FAIL|ERROR|SKIP|skipped)'
+)
+# Format 2: dotted full name (at least one dot to avoid matching log lines
+# like "Cleaning ... ok"). Captures the full canonical name in one group.
+TEST_LINE_RE_DOTTED = re.compile(
+    r'^(?P<full>\w+(?:\.\w+)+)\s+\.\.\.\s+(?P<status>ok|FAIL|ERROR|SKIP|skipped)'
 )
 
 # nosetests prints "Ran N tests in M.MMMs" at the end of a run.
@@ -178,17 +183,29 @@ def line_iter_from_stdin():
 
 
 def line_iter_from_file_tail(path, poll_interval=0.5):
-    """Tail-follow a file. Yields each appended line. Sleeps poll_interval
-    sec between EOF + retry to avoid CPU spin."""
+    """Tail-follow a file. Yields each fully-terminated (\\n) line. Sleeps
+    poll_interval sec between EOF + retry to avoid CPU spin.
+
+    DO NOT use file.readline() naively — on regular files it returns whatever
+    bytes are between the current position and the next \\n, which means a
+    line still being written by another process is returned as a partial line
+    (no \\n), and on the next call only the *remainder* of that line is
+    returned. Both halves then fail to match the per-test regex and the test
+    result is silently dropped. Caught by chunk-7 synthetic smoke (test_authors
+    second-test result missed). Fix: maintain our own buffer, only yield once
+    \\n is seen.
+    """
     with open(path) as f:
-        # Start from end? Or beginning? For partial output already written,
-        # start from beginning so we don't miss earlier results.
+        buf = ''
         while True:
-            line = f.readline()
-            if not line:
+            chunk = f.read()
+            if not chunk:
                 time.sleep(poll_interval)
                 continue
-            yield line
+            buf += chunk
+            while '\n' in buf:
+                line, buf = buf.split('\n', 1)
+                yield line + '\n'
 
 
 def main():
@@ -296,13 +313,16 @@ def main():
                 append_alert(args.alerts_file, 'COMPLETE', stripped)
             continue
 
-        m = TEST_LINE_RE.match(stripped)
-        if not m:
-            continue
-        name = m.group('name')
-        module = m.group('module')
-        status = normalize_status(m.group('status'))
-        full = f'{module}.{name}'
+        m = TEST_LINE_RE_PARENS.match(stripped)
+        if m:
+            full = f"{m.group('module')}.{m.group('name')}"
+            status = normalize_status(m.group('status'))
+        else:
+            m = TEST_LINE_RE_DOTTED.match(stripped)
+            if not m:
+                continue
+            full = m.group('full')
+            status = normalize_status(m.group('status'))
 
         # Idempotent — skip if already seen (some test runs re-emit lines).
         if full in seen:

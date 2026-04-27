@@ -1,0 +1,4 @@
+2026-04-27T11:36:38Z REGRESSION test_authors.test_authors_open baseline=ok current=ERROR
+2026-04-27T11:36:54Z REGRESSION test_authors.test_authors_participant_01 baseline=ok current=ERROR
+2026-04-27T11:36:54Z COMPLETE   Ran 2 tests in 19.737s
+2026-04-27T11:37:27Z COMPLETE   0 ok 0 fail 2 error 0 skip — 2 regression(s), 0 recovery(s)
