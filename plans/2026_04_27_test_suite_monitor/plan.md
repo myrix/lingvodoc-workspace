@@ -112,7 +112,9 @@ Add a one-paragraph "main = investigation, aux = monitored" convention to `refer
 
 **Acceptance bar:** `iterative-launch stable tests/test_smoke.py` runs end-to-end clean (paired-reset + alembic + keto+pserve restart + smoke test passes) without disturbing main stack.
 
-## Chunk 7 — Synthetic regression smoke (fast wiring validation)
+## Chunk 7 ✅ — Synthetic regression smoke (fast wiring validation)
+
+**Status:** committed `c28d495` (2026-04-27). Caught 3 real wiring bugs on the synthetic — exactly the value the chunk was designed to deliver. See [`acceptance.md`](acceptance.md) for full detail. Bugs: (1) TEST_LINE_RE missed module-level dotted format; (2) tail-mode `readline()` dropped partial lines; (3) hook output missing `hookEventName`. All fixed; final smoke run shows 2/2 regressions detected, hook surfacing with valid schema, /loop polling + self-cancel both working.
 
 **Goal:** validate the full pipeline (iterative-launch → iterative-monitor → state.json/alerts.log → hooks → /loop) end-to-end with a *deliberately injected* regression in <15 min wall time, before paying ~110 min for chunk 8. The synthetic provides a hair-trigger sanity check: if the wiring is broken, we want to know in minutes, not hours.
 
