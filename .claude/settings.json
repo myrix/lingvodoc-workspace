@@ -13,6 +13,26 @@
   },
   "plansDirectory": "plans",
   "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/claude-code/lingvodoc/workspace/bin/iterative-monitor-hook.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/claude-code/lingvodoc/workspace/bin/iterative-monitor-hook.sh"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -23,6 +43,10 @@
           {
             "type": "command",
             "command": "PROJECT=claude-code $HOME/claude-code/claude-code/workspace/.devcontainer/exchange-backup.sh"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/claude-code/lingvodoc/workspace/bin/iterative-monitor-hook.sh"
           }
         ]
       }

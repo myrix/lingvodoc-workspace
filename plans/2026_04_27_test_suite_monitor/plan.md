@@ -71,9 +71,9 @@ Add CLI flags: `--state-file=<path>` `--alerts-file=<path>`. Default both to a s
 
 **Goal:** UserPromptSubmit + PostToolUse + Stop hooks inject `<system-reminder>` content into Claude's context if `state.json` shows new alerts since the last-seen.
 
-Per-session last-seen tracking: a side file `~/.claude/_local_/iterative-monitor-lastseen/<session_id>.json` recording `{regressions_seen: N, recoveries_seen: M, alerts_log_offset: K}`. Hook compares current state to last-seen, emits a reminder only on change, then updates last-seen.
+Per-session last-seen tracking: a side file `<workspace>/.claude/iterative-monitor-lastseen/<session_id>.json` recording `{regressions_seen: N, recoveries_seen: M, last_complete: bool, updated_at: epoch}`. Hook compares current state to last-seen, emits a reminder only on change, then updates last-seen.
 
-Hook script: `~/.claude/_local_/bin/iterative-monitor-hook.sh`. Locates state.json by convention (well-known location: e.g. `/tmp/iterative-monitor-state.json`, or whatever the active monitor invocation registered — TBD in chunk).
+Hook script: `workspace/bin/iterative-monitor-hook.sh` (project-scoped — registered in `workspace/.claude/settings.json` so it only fires when working in lingvodoc, not as a global Claude Code hook). Locates state.json via `$ITERATIVE_MONITOR_STATE_FILE` env var or default `/tmp/iter-mon-state.json`.
 
 **Acceptance bar:** start a synthetic monitor (writes 3 regressions to state.json over 30 sec); start a Claude session with the hook configured; verify reminder appears on the next UserPromptSubmit / Stop / PostToolUse fire; verify second prompt with no new alerts produces no reminder.
 

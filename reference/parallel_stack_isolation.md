@@ -4,6 +4,19 @@ How to run a second, fully-isolated lingvodoc stack alongside the main one for p
 
 This page is the reference for the setup that supports [plans/2026_04_21_test_stability/](../plans/2026_04_21_test_stability/) but is written generically — anyone needing a second stack (e.g. for backend perf experiments, comparing two branches under load, or running a long-running test sweep without occupying the main pserve) can follow these notes.
 
+## Convention: main = investigation, aux = monitored iteratives
+
+(Established 2026-04-27 by [plans/2026_04_27_test_suite_monitor/](../plans/2026_04_27_test_suite_monitor/).) When running long-form selenium iteratives with online regression monitoring, the **main** stack is reserved for foreground/interactive investigation work — isolated reruns of regressed tests, root-cause debugging, fix-verification. **Aux** stacks (`stable`, `exp`, future) are where the monitored iterative actually runs. This decoupling is what makes the session stay interactive throughout: the iterative is on aux; investigation on main; neither blocks the other.
+
+Multiple aux stacks can be monitored concurrently (one iterative per stack). Each needs its own `iterative-launch` invocation + `iterative-monitor` instance + state.json path. See [`reference/online_iterative_workflow.md`](online_iterative_workflow.md) for the full recipe.
+
+Currently `iterative-launch` supports `exp` only. To add support for `stable` (or another aux stack), the prerequisites are:
+- A `keto_<stack>` Postgres DB (created from `keto_template`), AND
+- A `/etc/keto/keto_<stack>.yml` config (clone `keto_exp.yml`, change DSN + read/write ports), AND
+- Stack-specific worktree, venv, backend port, frontend already exist (see sections below).
+
+Then extend `iterative-launch`'s case statement with the stack's values. Out-of-plan follow-up: keto-enable the stable stack so it can run monitored iteratives (deferred 2026-04-27 — exp-only is sufficient for current needs).
+
 ## What "shared" means here
 
 By default, two lingvodoc backends run on the same host will silently share several pieces of state — some of which is fine to share, some of which leads to invisible cross-stack effects. This doc lists what to isolate and what's safe to share.

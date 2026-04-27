@@ -36,7 +36,7 @@ That's it. Hooks (UserPromptSubmit + PostToolUse + Stop) will *also* surface ale
 
 Two paths, complementary:
 
-1. **Active session** — UserPromptSubmit / PostToolUse / Stop hooks read state.json on every fire, compare against per-session lastseen file, inject `<hook-output>` block with new alerts if any. Latency: zero (alerts surface on the next session event after the regression is detected). Per-session lastseen at `~/.claude/_local_/iterative-monitor-lastseen/<session_id>.json`.
+1. **Active session** — UserPromptSubmit / PostToolUse / Stop hooks read state.json on every fire, compare against per-session lastseen file, inject `<hook-output>` block with new alerts if any. Latency: zero (alerts surface on the next session event after the regression is detected). Per-session lastseen at `<workspace>/.claude/iterative-monitor-lastseen/<session_id>.json`.
 
 2. **Idle session** — `/loop 4m` is a fixed-interval cron-backed loop (registered via `CronCreate`, visible via `CronList`, cancellable via `CronDelete`). Each fire wakes Claude with the loop prompt, which checks state.json and reports. Latency: ≤4 min worst case. The hooks ALSO fire at each loop wake, so the same delta-tracking applies.
 
@@ -74,8 +74,8 @@ Multiple aux-stack iteratives can run in parallel — each needs its own state.j
 |---|---|
 | `workspace/bin/iterative-launch` | Test pipeline launcher — paired-reset + alembic + keto+pserve restart + nosetests `-v` |
 | `workspace/bin/iterative-monitor` | Regression detector — reads test output, writes state.json + alerts.log |
-| `~/.claude/_local_/bin/iterative-monitor-hook.sh` | Surfaces alerts to Claude via JSON envelope (`hookSpecificOutput.additionalContext`) |
-| `~/.claude/_local_/iterative-monitor-lastseen/<sid>.json` | Per-session "what alerts I've already seen" tracker (gitignored) |
+| `workspace/bin/iterative-monitor-hook.sh` | Surfaces alerts to Claude via JSON envelope (`hookSpecificOutput.additionalContext`); registered in `workspace/.claude/settings.json` (project-scoped — fires only when working in lingvodoc) |
+| `workspace/.claude/iterative-monitor-lastseen/<sid>.json` | Per-session "what alerts I've already seen" tracker (gitignored) |
 | `/tmp/iter-mon-state.json` | Default state.json location (override via `$ITERATIVE_MONITOR_STATE_FILE`) |
 | `<run-dir>/run.log` | nosetests stdout/stderr |
 | `<run-dir>/alerts.log` | append-only event log: REGRESSION/RECOVERY/COMPLETE |

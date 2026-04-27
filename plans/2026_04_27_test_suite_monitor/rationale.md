@@ -40,7 +40,7 @@ This was triggered by the user's observation, post-Chunk-12 close-out, that "we 
 
 **Decision: hooks + `/loop 4m`.** Reasoning:
 - Channels gives sub-second latency, but for this use case the marginal value of going from 4m → 1s doesn't justify writing a custom MCP plugin against a research-preview API.
-- Hooks already exist in `~/.claude/_local_/bin/`; adding one more is trivial.
+- Hooks are project-scoped — registered in `workspace/.claude/settings.json`, script at `workspace/bin/iterative-monitor-hook.sh`. They fire only when working in this project, so no noise bleeds into other projects' sessions.
 - `/loop 4m` is one slash command; the user invokes it when starting a monitored iterative.
 - Both modes coexist: hooks handle "user is prompting actively" (zero latency, free); `/loop 4m` handles "everyone's idle waiting for the iterative" (4-min worst case).
 - The state.json contract stays the same; if Channels-grade latency is ever needed, layer it on without disturbing anything else.
@@ -116,7 +116,7 @@ Three hook types, one shared script:
 - **PostToolUse** — fires after each tool call. Catches the "Claude is mid-turn, doing work" case — surfaces alerts at the next tool boundary so they can be acted on within the current turn if appropriate.
 - **Stop** — fires at end of turn. Catches the "Claude finished a turn" case for last-chance surfacing.
 
-**Per-session last-seen tracking** — each session needs to know what alerts it has *already* seen so the hook doesn't re-inject the same regression every fire. Side file `~/.claude/_local_/iterative-monitor-lastseen/<session_id>.json`:
+**Per-session last-seen tracking** — each session needs to know what alerts it has *already* seen so the hook doesn't re-inject the same regression every fire. Side file `<workspace>/.claude/iterative-monitor-lastseen/<session_id>.json`:
 ```json
 {"regressions_seen": 3, "recoveries_seen": 1, "alerts_log_offset": 4287}
 ```

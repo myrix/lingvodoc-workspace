@@ -2,6 +2,10 @@
 # but ignored here as a safety net so manual locals don't leak into commits)
 .claude/settings.local.json
 
+# Claude Code runtime state (per-session, ephemeral)
+.claude/scheduled_tasks.lock
+.claude/iterative-monitor-lastseen/
+
 # Working copies — cloned from exchange, disposable
 lingvodoc/
 lingvodoc-react/
