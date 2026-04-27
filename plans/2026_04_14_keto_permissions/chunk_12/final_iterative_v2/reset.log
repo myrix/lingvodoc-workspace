@@ -4628,4 +4628,3611 @@ FROM alembic_version
 [22:17:51]   pserve ready (HTTP 200 on :6743)
 [22:17:51] Step 8: launch nosetests (target: tests/)...
 [22:17:51]   cd /home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend
-..EEE...EEEFS..E.EEEEEE..EEE.EEEEEEEE........E...............................EE....EE.FEE.
+..EEE...EEEFS..E.EEEEEE..EEE.EEEEEEEE........E...............................EE....EE.FEE..................E..E.E..FFFFF.E....................EEEEE...................................EE...FFFEEE........E..E...............EFSS....E............E................E..FE..
+======================================================================
+!! setup_module FAILED (module=config)
+!! Tests in this file will be errored with setup failure.
+======================================================================
+Traceback (most recent call last):
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 109, in setup_module
+    login(init_login)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 178, in login
+    waitForXpath(please_sign, 15)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x58b2cc0303ea <unknown>
+#1 0x58b2cba2f455 <unknown>
+#2 0x58b2cba82146 <unknown>
+#3 0x58b2cba82381 <unknown>
+#4 0x58b2cbacd884 <unknown>
+#5 0x58b2cbacaa1c <unknown>
+#6 0x58b2cba7578f <unknown>
+#7 0x58b2cba76551 <unknown>
+#8 0x58b2cbff3efb <unknown>
+#9 0x58b2cbff6e9d <unknown>
+#10 0x58b2cbfe0588 <unknown>
+#11 0x58b2cbff7a30 <unknown>
+#12 0x58b2cbfc7000 <unknown>
+#13 0x58b2cc01d4c8 <unknown>
+#14 0x58b2cc01d698 <unknown>
+#15 0x58b2cc02ee2e <unknown>
+#16 0x7dcb5233aaa4 <unknown>
+#17 0x7dcb523c7a64 __clone
+
+======================================================================
+E.E.....E...F............E......EEFEE..EEE.FEFE.EEEEEEEEEF.........FE.....E.....EE..E.....EEEE.E.F.E..ES..EE.........E...EE
+======================================================================
+ERROR: test_cognate_acoustic_analysis.test_cognate_acoustic_analysis
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_acoustic_analysis.py", line 25, in test_cognate_acoustic_analysis
+    waitForXpath("//div[text() = 'Cognate acoustic analysis is launched. Please check out tasks for details.']", 15)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x55c56c9443ea <unknown>
+#1 0x55c56c343455 <unknown>
+#2 0x55c56c396146 <unknown>
+#3 0x55c56c396381 <unknown>
+#4 0x55c56c3e1884 <unknown>
+#5 0x55c56c3dea1c <unknown>
+#6 0x55c56c38978f <unknown>
+#7 0x55c56c38a551 <unknown>
+#8 0x55c56c907efb <unknown>
+#9 0x55c56c90ae9d <unknown>
+#10 0x55c56c8f4588 <unknown>
+#11 0x55c56c90ba30 <unknown>
+#12 0x55c56c8db000 <unknown>
+#13 0x55c56c9314c8 <unknown>
+#14 0x55c56c931698 <unknown>
+#15 0x55c56c942e2e <unknown>
+#16 0x758f25f3baa4 <unknown>
+#17 0x758f25fc8a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_acoustic_analysis.test_acoustic_delete_task
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_acoustic_analysis.py", line 28, in test_acoustic_delete_task
+    click_tasks_button()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 261, in click_tasks_button
+    waitForXpath("//img[@class = 'icon-tasks']").click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <img src="/assets/6cd6dcefc72aaec1ee27.svg" alt="Tasks" class="icon-tasks"> is not clickable at point (1406, 31). Other element would receive the click: <div class="lingvo-cognate-grid__select">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x55c56c9443ea <unknown>
+#1 0x55c56c343455 <unknown>
+#2 0x55c56c39d3fb <unknown>
+#3 0x55c56c39b032 <unknown>
+#4 0x55c56c398579 <unknown>
+#5 0x55c56c397677 <unknown>
+#6 0x55c56c38b682 <unknown>
+#7 0x55c56c38afc7 <unknown>
+#8 0x55c56c3dea1c <unknown>
+#9 0x55c56c38978f <unknown>
+#10 0x55c56c38a551 <unknown>
+#11 0x55c56c907efb <unknown>
+#12 0x55c56c90ae9d <unknown>
+#13 0x55c56c8f4588 <unknown>
+#14 0x55c56c90ba30 <unknown>
+#15 0x55c56c8db000 <unknown>
+#16 0x55c56c9314c8 <unknown>
+#17 0x55c56c931698 <unknown>
+#18 0x55c56c942e2e <unknown>
+#19 0x758f25f3baa4 <unknown>
+#20 0x758f25fc8a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_acoustic_analysis.test_delete_acoustic_task
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_acoustic_analysis.py", line 39, in test_delete_acoustic_task
+    waitForXpath("//div[text() = '" + Cognate_acoustic_analysis + "']/..//button[contains(@class, 'lingvo-task__delete')]", 15).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x55c56c9443ea <unknown>
+#1 0x55c56c343455 <unknown>
+#2 0x55c56c396146 <unknown>
+#3 0x55c56c396381 <unknown>
+#4 0x55c56c3e1884 <unknown>
+#5 0x55c56c3dea1c <unknown>
+#6 0x55c56c38978f <unknown>
+#7 0x55c56c38a551 <unknown>
+#8 0x55c56c907efb <unknown>
+#9 0x55c56c90ae9d <unknown>
+#10 0x55c56c8f4588 <unknown>
+#11 0x55c56c90ba30 <unknown>
+#12 0x55c56c8db000 <unknown>
+#13 0x55c56c9314c8 <unknown>
+#14 0x55c56c931698 <unknown>
+#15 0x55c56c942e2e <unknown>
+#16 0x758f25f3baa4 <unknown>
+#17 0x758f25fc8a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_analysis.test_elements_overlapping_1
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_analysis.py", line 64, in test_elements_overlapping_1
+    waitForXpath("//h3[text() = 'Analysis results']", 120)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5a148d48d3ea <unknown>
+#1 0x5a148ce8c455 <unknown>
+#2 0x5a148cedf146 <unknown>
+#3 0x5a148cedf381 <unknown>
+#4 0x5a148cf2a884 <unknown>
+#5 0x5a148cf27a1c <unknown>
+#6 0x5a148ced278f <unknown>
+#7 0x5a148ced3551 <unknown>
+#8 0x5a148d450efb <unknown>
+#9 0x5a148d453e9d <unknown>
+#10 0x5a148d43d588 <unknown>
+#11 0x5a148d454a30 <unknown>
+#12 0x5a148d424000 <unknown>
+#13 0x5a148d47a4c8 <unknown>
+#14 0x5a148d47a698 <unknown>
+#15 0x5a148d48be2e <unknown>
+#16 0x7d2cb9777aa4 <unknown>
+#17 0x7d2cb9804a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_analysis.test_elements_overlapping_2
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_analysis.py", line 79, in test_elements_overlapping_2
+    waitForXpath("//h3[text() = 'Analysis results']", 1200)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5a148d48d3ea <unknown>
+#1 0x5a148ce8c455 <unknown>
+#2 0x5a148cedf146 <unknown>
+#3 0x5a148cedf381 <unknown>
+#4 0x5a148cf2a884 <unknown>
+#5 0x5a148cf27a1c <unknown>
+#6 0x5a148ced278f <unknown>
+#7 0x5a148ced3551 <unknown>
+#8 0x5a148d450efb <unknown>
+#9 0x5a148d453e9d <unknown>
+#10 0x5a148d43d588 <unknown>
+#11 0x5a148d454a30 <unknown>
+#12 0x5a148d424000 <unknown>
+#13 0x5a148d47a4c8 <unknown>
+#14 0x5a148d47a698 <unknown>
+#15 0x5a148d48be2e <unknown>
+#16 0x7d2cb9777aa4 <unknown>
+#17 0x7d2cb9804a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_analysis_02.test_select_all_dictionaries_option
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_analysis_02.py", line 22, in test_select_all_dictionaries_option
+    wait_for_compute_results(ANALYSIS_TIMEOUT, COMPUTE_TIMEOUT)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 608, in wait_for_compute_results
+    waitForXpath(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5d4f766b23ea <unknown>
+#1 0x5d4f760b1455 <unknown>
+#2 0x5d4f76104146 <unknown>
+#3 0x5d4f76104381 <unknown>
+#4 0x5d4f7614f884 <unknown>
+#5 0x5d4f7614ca1c <unknown>
+#6 0x5d4f760f778f <unknown>
+#7 0x5d4f760f8551 <unknown>
+#8 0x5d4f76675efb <unknown>
+#9 0x5d4f76678e9d <unknown>
+#10 0x5d4f76662588 <unknown>
+#11 0x5d4f76679a30 <unknown>
+#12 0x5d4f76649000 <unknown>
+#13 0x5d4f7669f4c8 <unknown>
+#14 0x5d4f7669f698 <unknown>
+#15 0x5d4f766b0e2e <unknown>
+#16 0x7185b2134aa4 <unknown>
+#17 0x7185b21c1a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_multi_reconstr.test_cognate_multisugg_compute
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_multi_reconstr.py", line 54, in test_cognate_multisugg_compute
+    waitForXpath("//h3[contains(text(), 'Analysis results')]", 600)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5b3e482cd3ea <unknown>
+#1 0x5b3e47ccc455 <unknown>
+#2 0x5b3e47d1f146 <unknown>
+#3 0x5b3e47d1f381 <unknown>
+#4 0x5b3e47d6a884 <unknown>
+#5 0x5b3e47d67a1c <unknown>
+#6 0x5b3e47d1278f <unknown>
+#7 0x5b3e47d13551 <unknown>
+#8 0x5b3e48290efb <unknown>
+#9 0x5b3e48293e9d <unknown>
+#10 0x5b3e4827d588 <unknown>
+#11 0x5b3e48294a30 <unknown>
+#12 0x5b3e48264000 <unknown>
+#13 0x5b3e482ba4c8 <unknown>
+#14 0x5b3e482ba698 <unknown>
+#15 0x5b3e482cbe2e <unknown>
+#16 0x79c2b2184aa4 <unknown>
+#17 0x79c2b2211a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_multi_suggestions.test_lex_cognate_multisugg_udmurt_lang_orphans_on
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_multi_suggestions.py", line 30, in test_lex_cognate_multisugg_udmurt_lang_orphans_on
+    waitForXpath("//h3[contains(text(), 'Analysis results')]", ANALYSIS_TIMEOUT)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x57b9bf0313ea <unknown>
+#1 0x57b9bea30455 <unknown>
+#2 0x57b9bea83146 <unknown>
+#3 0x57b9bea83381 <unknown>
+#4 0x57b9beace884 <unknown>
+#5 0x57b9beacba1c <unknown>
+#6 0x57b9bea7678f <unknown>
+#7 0x57b9bea77551 <unknown>
+#8 0x57b9beff4efb <unknown>
+#9 0x57b9beff7e9d <unknown>
+#10 0x57b9befe1588 <unknown>
+#11 0x57b9beff8a30 <unknown>
+#12 0x57b9befc8000 <unknown>
+#13 0x57b9bf01e4c8 <unknown>
+#14 0x57b9bf01e698 <unknown>
+#15 0x57b9bf02fe2e <unknown>
+#16 0x701f48b14aa4 <unknown>
+#17 0x701f48ba1a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_multi_suggestions.test_lex_cognate_multisugg_udmurt_lang_orphans_off
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_multi_suggestions.py", line 48, in test_lex_cognate_multisugg_udmurt_lang_orphans_off
+    waitForXpath("//h3[contains(text(), 'Analysis results')]", ANALYSIS_TIMEOUT)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x57b9bf0313ea <unknown>
+#1 0x57b9bea30455 <unknown>
+#2 0x57b9bea83146 <unknown>
+#3 0x57b9bea83381 <unknown>
+#4 0x57b9beace884 <unknown>
+#5 0x57b9beacba1c <unknown>
+#6 0x57b9bea7678f <unknown>
+#7 0x57b9bea77551 <unknown>
+#8 0x57b9beff4efb <unknown>
+#9 0x57b9beff7e9d <unknown>
+#10 0x57b9befe1588 <unknown>
+#11 0x57b9beff8a30 <unknown>
+#12 0x57b9befc8000 <unknown>
+#13 0x57b9bf01e4c8 <unknown>
+#14 0x57b9bf01e698 <unknown>
+#15 0x57b9bf02fe2e <unknown>
+#16 0x701f48b14aa4 <unknown>
+#17 0x701f48ba1a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_multi_suggestions.test_lex_cognate_multisugg_acceptall
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_multi_suggestions.py", line 57, in test_lex_cognate_multisugg_acceptall
+    open_initial_page() #327
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 269, in open_initial_page
+    waitForXpath("//span[text() = 'Lingvodoc 3.0']", 10).click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <span class="lingvodoc-logo">...</span> is not clickable at point (452, 30). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x57b9bf0313ea <unknown>
+#1 0x57b9bea30455 <unknown>
+#2 0x57b9bea8a3fb <unknown>
+#3 0x57b9bea88032 <unknown>
+#4 0x57b9bea85579 <unknown>
+#5 0x57b9bea84677 <unknown>
+#6 0x57b9bea78682 <unknown>
+#7 0x57b9bea77fc7 <unknown>
+#8 0x57b9beacba1c <unknown>
+#9 0x57b9bea7678f <unknown>
+#10 0x57b9bea77551 <unknown>
+#11 0x57b9beff4efb <unknown>
+#12 0x57b9beff7e9d <unknown>
+#13 0x57b9befe1588 <unknown>
+#14 0x57b9beff8a30 <unknown>
+#15 0x57b9befc8000 <unknown>
+#16 0x57b9bf01e4c8 <unknown>
+#17 0x57b9bf01e698 <unknown>
+#18 0x57b9bf02fe2e <unknown>
+#19 0x701f48b14aa4 <unknown>
+#20 0x701f48ba1a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_performance_01.test_cognate_performance
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_performance_01.py", line 29, in test_cognate_performance
+    waitForXpath("//div[@class = 'header' and text() = 'Grouping tag']", 10)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5cc9b18283ea <unknown>
+#1 0x5cc9b1227455 <unknown>
+#2 0x5cc9b127a146 <unknown>
+#3 0x5cc9b127a381 <unknown>
+#4 0x5cc9b12c5884 <unknown>
+#5 0x5cc9b12c2a1c <unknown>
+#6 0x5cc9b126d78f <unknown>
+#7 0x5cc9b126e551 <unknown>
+#8 0x5cc9b17ebefb <unknown>
+#9 0x5cc9b17eee9d <unknown>
+#10 0x5cc9b17d8588 <unknown>
+#11 0x5cc9b17efa30 <unknown>
+#12 0x5cc9b17bf000 <unknown>
+#13 0x5cc9b18154c8 <unknown>
+#14 0x5cc9b1815698 <unknown>
+#15 0x5cc9b1826e2e <unknown>
+#16 0x737ea84fdaa4 <unknown>
+#17 0x737ea858aa64 __clone
+
+
+======================================================================
+ERROR: test_cognate_reconstruction.test_cognate_reconst_compute
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_reconstruction.py", line 27, in test_cognate_reconst_compute
+    waitForXpath("//div[contains(@class, 'visible active lingvo-modal2')]//button/span[contains(text(), 'Computing')]", before=2)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5ff7608c23ea <unknown>
+#1 0x5ff7602c1455 <unknown>
+#2 0x5ff760314146 <unknown>
+#3 0x5ff760314381 <unknown>
+#4 0x5ff76035f884 <unknown>
+#5 0x5ff76035ca1c <unknown>
+#6 0x5ff76030778f <unknown>
+#7 0x5ff760308551 <unknown>
+#8 0x5ff760885efb <unknown>
+#9 0x5ff760888e9d <unknown>
+#10 0x5ff760872588 <unknown>
+#11 0x5ff760889a30 <unknown>
+#12 0x5ff760859000 <unknown>
+#13 0x5ff7608af4c8 <unknown>
+#14 0x5ff7608af698 <unknown>
+#15 0x5ff7608c0e2e <unknown>
+#16 0x7fa36d477aa4 <unknown>
+#17 0x7fa36d504a64 __clone
+
+
+======================================================================
+ERROR: test_cognate_suggest_match_off.test_lex_cognate_sugg_unselect_match
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_suggest_match_off.py", line 25, in test_lex_cognate_sugg_unselect_match
+    wait_for_compute_results(5000, 100)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 608, in wait_for_compute_results
+    waitForXpath(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x625904af43ea <unknown>
+#1 0x6259044f3455 <unknown>
+#2 0x625904546146 <unknown>
+#3 0x625904546381 <unknown>
+#4 0x625904591884 <unknown>
+#5 0x62590458ea1c <unknown>
+#6 0x62590453978f <unknown>
+#7 0x62590453a551 <unknown>
+#8 0x625904ab7efb <unknown>
+#9 0x625904abae9d <unknown>
+#10 0x625904aa4588 <unknown>
+#11 0x625904abba30 <unknown>
+#12 0x625904a8b000 <unknown>
+#13 0x625904ae14c8 <unknown>
+#14 0x625904ae1698 <unknown>
+#15 0x625904af2e2e <unknown>
+#16 0x7a1be0fbfaa4 <unknown>
+#17 0x7a1be104ca64 __clone
+
+
+======================================================================
+ERROR: test_cognate_suggestions.test_lex_cognate_sugg_compute_yukonda
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_suggestions.py", line 42, in test_lex_cognate_sugg_compute_yukonda
+    element = waitForXpath("//h3[contains(text(), 'Analysis results')]", 70)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x61872e6083ea <unknown>
+#1 0x61872e007455 <unknown>
+#2 0x61872e05a146 <unknown>
+#3 0x61872e05a381 <unknown>
+#4 0x61872e0a5884 <unknown>
+#5 0x61872e0a2a1c <unknown>
+#6 0x61872e04d78f <unknown>
+#7 0x61872e04e551 <unknown>
+#8 0x61872e5cbefb <unknown>
+#9 0x61872e5cee9d <unknown>
+#10 0x61872e5b8588 <unknown>
+#11 0x61872e5cfa30 <unknown>
+#12 0x61872e59f000 <unknown>
+#13 0x61872e5f54c8 <unknown>
+#14 0x61872e5f5698 <unknown>
+#15 0x61872e606e2e <unknown>
+#16 0x7f0fe1a1faa4 <unknown>
+#17 0x7f0fe1aaca64 __clone
+
+
+======================================================================
+ERROR: test_cognate_suggestions.test_lex_cognate_sugg_connect
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_suggestions.py", line 52, in test_lex_cognate_sugg_connect
+    waitForXpath("//label[contains(text(), '" + source_perspective_word + "')]").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x61872e6083ea <unknown>
+#1 0x61872e007455 <unknown>
+#2 0x61872e05a146 <unknown>
+#3 0x61872e05a381 <unknown>
+#4 0x61872e0a5884 <unknown>
+#5 0x61872e0a2a1c <unknown>
+#6 0x61872e04d78f <unknown>
+#7 0x61872e04e551 <unknown>
+#8 0x61872e5cbefb <unknown>
+#9 0x61872e5cee9d <unknown>
+#10 0x61872e5b8588 <unknown>
+#11 0x61872e5cfa30 <unknown>
+#12 0x61872e59f000 <unknown>
+#13 0x61872e5f54c8 <unknown>
+#14 0x61872e5f5698 <unknown>
+#15 0x61872e606e2e <unknown>
+#16 0x7f0fe1a1faa4 <unknown>
+#17 0x7f0fe1aaca64 __clone
+
+
+======================================================================
+ERROR: test_cognate_suggestions.test_selection_lags
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_suggestions.py", line 67, in test_selection_lags
+    waitForXpath(segment + "//button[text() = 'Connect' and not(contains(@class, 'disabled'))]")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x61872e6083ea <unknown>
+#1 0x61872e007455 <unknown>
+#2 0x61872e05a146 <unknown>
+#3 0x61872e05a381 <unknown>
+#4 0x61872e0a5884 <unknown>
+#5 0x61872e0a2a1c <unknown>
+#6 0x61872e04d78f <unknown>
+#7 0x61872e04e551 <unknown>
+#8 0x61872e5cbefb <unknown>
+#9 0x61872e5cee9d <unknown>
+#10 0x61872e5b8588 <unknown>
+#11 0x61872e5cfa30 <unknown>
+#12 0x61872e59f000 <unknown>
+#13 0x61872e5f54c8 <unknown>
+#14 0x61872e5f5698 <unknown>
+#15 0x61872e606e2e <unknown>
+#16 0x7f0fe1a1faa4 <unknown>
+#17 0x7f0fe1aaca64 __clone
+
+
+======================================================================
+ERROR: test_cognate_suggestions.test_compute_nizyam_pagination
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_suggestions.py", line 91, in test_compute_nizyam_pagination
+    waitForXpath("//h3[contains(text(), 'Analysis results')]", 220)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x61872e6083ea <unknown>
+#1 0x61872e007455 <unknown>
+#2 0x61872e05a146 <unknown>
+#3 0x61872e05a381 <unknown>
+#4 0x61872e0a5884 <unknown>
+#5 0x61872e0a2a1c <unknown>
+#6 0x61872e04d78f <unknown>
+#7 0x61872e04e551 <unknown>
+#8 0x61872e5cbefb <unknown>
+#9 0x61872e5cee9d <unknown>
+#10 0x61872e5b8588 <unknown>
+#11 0x61872e5cfa30 <unknown>
+#12 0x61872e59f000 <unknown>
+#13 0x61872e5f54c8 <unknown>
+#14 0x61872e5f5698 <unknown>
+#15 0x61872e606e2e <unknown>
+#16 0x7f0fe1a1faa4 <unknown>
+#17 0x7f0fe1aaca64 __clone
+
+
+======================================================================
+ERROR: test_cognate_suggestions.test_cognate_sugg_unauth_user
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 132, in f_click
+    element.click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <div role="listbox" aria-expanded="false" class="ui item dropdown top_menu top_menu__item_user top_menu__item_admin" tabindex="0">...</div> is not clickable at point (1281, 30). Other element would receive the click: <div class="lingvo-cognate-grid__select">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x61872e6083ea <unknown>
+#1 0x61872e007455 <unknown>
+#2 0x61872e0613fb <unknown>
+#3 0x61872e05f032 <unknown>
+#4 0x61872e05c579 <unknown>
+#5 0x61872e05b677 <unknown>
+#6 0x61872e04f682 <unknown>
+#7 0x61872e04efc7 <unknown>
+#8 0x61872e0a2a1c <unknown>
+#9 0x61872e04d78f <unknown>
+#10 0x61872e04e551 <unknown>
+#11 0x61872e5cbefb <unknown>
+#12 0x61872e5cee9d <unknown>
+#13 0x61872e5b8588 <unknown>
+#14 0x61872e5cfa30 <unknown>
+#15 0x61872e59f000 <unknown>
+#16 0x61872e5f54c8 <unknown>
+#17 0x61872e5f5698 <unknown>
+#18 0x61872e606e2e <unknown>
+#19 0x7f0fe1a1faa4 <unknown>
+#20 0x7f0fe1aaca64 __clone
+
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_suggestions.py", line 113, in test_cognate_sugg_unauth_user
+    logout()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 200, in logout
+    wait_visible_click("//div[@class = 'right menu']/div")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 136, in f_click
+    element.click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <div role="listbox" aria-expanded="false" class="ui item dropdown top_menu top_menu__item_user top_menu__item_admin" tabindex="0">...</div> is not clickable at point (1281, 30). Other element would receive the click: <div class="lingvo-cognate-grid__select">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x61872e6083ea <unknown>
+#1 0x61872e007455 <unknown>
+#2 0x61872e0613fb <unknown>
+#3 0x61872e05f032 <unknown>
+#4 0x61872e05c579 <unknown>
+#5 0x61872e05b677 <unknown>
+#6 0x61872e04f682 <unknown>
+#7 0x61872e04efc7 <unknown>
+#8 0x61872e0a2a1c <unknown>
+#9 0x61872e04d78f <unknown>
+#10 0x61872e04e551 <unknown>
+#11 0x61872e5cbefb <unknown>
+#12 0x61872e5cee9d <unknown>
+#13 0x61872e5b8588 <unknown>
+#14 0x61872e5cfa30 <unknown>
+#15 0x61872e59f000 <unknown>
+#16 0x61872e5f54c8 <unknown>
+#17 0x61872e5f5698 <unknown>
+#18 0x61872e606e2e <unknown>
+#19 0x7f0fe1a1faa4 <unknown>
+#20 0x7f0fe1aaca64 __clone
+
+
+======================================================================
+ERROR: test_corpus_convertion.test_corpus_convert
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_corpus_convertion.py", line 63, in test_corpus_convert
+    waitForXpath("//label[text()='Ӱгет (стр. 3-9).eaf...']", 5)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5643e122e3ea <unknown>
+#1 0x5643e0c2d455 <unknown>
+#2 0x5643e0c80146 <unknown>
+#3 0x5643e0c80381 <unknown>
+#4 0x5643e0ccb884 <unknown>
+#5 0x5643e0cc8a1c <unknown>
+#6 0x5643e0c7378f <unknown>
+#7 0x5643e0c74551 <unknown>
+#8 0x5643e11f1efb <unknown>
+#9 0x5643e11f4e9d <unknown>
+#10 0x5643e11de588 <unknown>
+#11 0x5643e11f5a30 <unknown>
+#12 0x5643e11c5000 <unknown>
+#13 0x5643e121b4c8 <unknown>
+#14 0x5643e121b698 <unknown>
+#15 0x5643e122ce2e <unknown>
+#16 0x796c03190aa4 <unknown>
+#17 0x796c0321da64 __clone
+
+
+======================================================================
+ERROR: test_corpus_convertion.tests_convert_sound_markup
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_corpus_convertion.py", line 86, in tests_convert_sound_markup
+    waitForXpath("//button[text() = 'Convert' and not(contains(@class, 'disabled'))]", 15).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5643e122e3ea <unknown>
+#1 0x5643e0c2d455 <unknown>
+#2 0x5643e0c80146 <unknown>
+#3 0x5643e0c80381 <unknown>
+#4 0x5643e0ccb884 <unknown>
+#5 0x5643e0cc8a1c <unknown>
+#6 0x5643e0c7378f <unknown>
+#7 0x5643e0c74551 <unknown>
+#8 0x5643e11f1efb <unknown>
+#9 0x5643e11f4e9d <unknown>
+#10 0x5643e11de588 <unknown>
+#11 0x5643e11f5a30 <unknown>
+#12 0x5643e11c5000 <unknown>
+#13 0x5643e121b4c8 <unknown>
+#14 0x5643e121b698 <unknown>
+#15 0x5643e122ce2e <unknown>
+#16 0x796c03190aa4 <unknown>
+#17 0x796c0321da64 __clone
+
+
+======================================================================
+ERROR: test_corpus_convertion.test_verify_task
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_corpus_convertion.py", line 92, in test_verify_task
+    click_tasks_button()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 261, in click_tasks_button
+    waitForXpath("//img[@class = 'icon-tasks']").click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <img src="/assets/6cd6dcefc72aaec1ee27.svg" alt="Tasks" class="icon-tasks"> is not clickable at point (1406, 31). Other element would receive the click: <div class="header">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x5643e122e3ea <unknown>
+#1 0x5643e0c2d455 <unknown>
+#2 0x5643e0c873fb <unknown>
+#3 0x5643e0c85032 <unknown>
+#4 0x5643e0c82579 <unknown>
+#5 0x5643e0c81677 <unknown>
+#6 0x5643e0c75682 <unknown>
+#7 0x5643e0c74fc7 <unknown>
+#8 0x5643e0cc8a1c <unknown>
+#9 0x5643e0c7378f <unknown>
+#10 0x5643e0c74551 <unknown>
+#11 0x5643e11f1efb <unknown>
+#12 0x5643e11f4e9d <unknown>
+#13 0x5643e11de588 <unknown>
+#14 0x5643e11f5a30 <unknown>
+#15 0x5643e11c5000 <unknown>
+#16 0x5643e121b4c8 <unknown>
+#17 0x5643e121b698 <unknown>
+#18 0x5643e122ce2e <unknown>
+#19 0x796c03190aa4 <unknown>
+#20 0x796c0321da64 __clone
+
+
+======================================================================
+ERROR: test_corpus_convertion.test_dictionary_update
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_corpus_convertion.py", line 108, in test_dictionary_update
+    waitForXpath("//i[contains(@class, 'lingvo-icon_table2')]").click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <i class="lingvo-icon lingvo-icon_table2"></i> is not clickable at point (367, 677). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x5643e122e3ea <unknown>
+#1 0x5643e0c2d455 <unknown>
+#2 0x5643e0c873fb <unknown>
+#3 0x5643e0c85032 <unknown>
+#4 0x5643e0c82579 <unknown>
+#5 0x5643e0c81677 <unknown>
+#6 0x5643e0c75682 <unknown>
+#7 0x5643e0c74fc7 <unknown>
+#8 0x5643e0cc8a1c <unknown>
+#9 0x5643e0c7378f <unknown>
+#10 0x5643e0c74551 <unknown>
+#11 0x5643e11f1efb <unknown>
+#12 0x5643e11f4e9d <unknown>
+#13 0x5643e11de588 <unknown>
+#14 0x5643e11f5a30 <unknown>
+#15 0x5643e11c5000 <unknown>
+#16 0x5643e121b4c8 <unknown>
+#17 0x5643e121b698 <unknown>
+#18 0x5643e122ce2e <unknown>
+#19 0x796c03190aa4 <unknown>
+#20 0x796c0321da64 __clone
+
+
+======================================================================
+ERROR: test_corpus_convertion.test_update_task
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_corpus_convertion.py", line 123, in test_update_task
+    click_tasks_button()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 261, in click_tasks_button
+    waitForXpath("//img[@class = 'icon-tasks']").click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <img src="/assets/6cd6dcefc72aaec1ee27.svg" alt="Tasks" class="icon-tasks"> is not clickable at point (1406, 31). Other element would receive the click: <div class="header">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x5643e122e3ea <unknown>
+#1 0x5643e0c2d455 <unknown>
+#2 0x5643e0c873fb <unknown>
+#3 0x5643e0c85032 <unknown>
+#4 0x5643e0c82579 <unknown>
+#5 0x5643e0c81677 <unknown>
+#6 0x5643e0c75682 <unknown>
+#7 0x5643e0c74fc7 <unknown>
+#8 0x5643e0cc8a1c <unknown>
+#9 0x5643e0c7378f <unknown>
+#10 0x5643e0c74551 <unknown>
+#11 0x5643e11f1efb <unknown>
+#12 0x5643e11f4e9d <unknown>
+#13 0x5643e11de588 <unknown>
+#14 0x5643e11f5a30 <unknown>
+#15 0x5643e11c5000 <unknown>
+#16 0x5643e121b4c8 <unknown>
+#17 0x5643e121b698 <unknown>
+#18 0x5643e122ce2e <unknown>
+#19 0x796c03190aa4 <unknown>
+#20 0x796c0321da64 __clone
+
+
+======================================================================
+ERROR: test_corpus_convertion.test_remove_corpus
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_corpus_convertion.py", line 139, in test_remove_corpus
+    delete_dictionary(new_dictionary) #799
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 330, in delete_dictionary
+    open_initial_page()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 269, in open_initial_page
+    waitForXpath("//span[text() = 'Lingvodoc 3.0']", 10).click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <span class="lingvodoc-logo">...</span> is not clickable at point (452, 30). Other element would receive the click: <div class="header">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x5643e122e3ea <unknown>
+#1 0x5643e0c2d455 <unknown>
+#2 0x5643e0c873fb <unknown>
+#3 0x5643e0c85032 <unknown>
+#4 0x5643e0c82579 <unknown>
+#5 0x5643e0c81677 <unknown>
+#6 0x5643e0c75682 <unknown>
+#7 0x5643e0c74fc7 <unknown>
+#8 0x5643e0cc8a1c <unknown>
+#9 0x5643e0c7378f <unknown>
+#10 0x5643e0c74551 <unknown>
+#11 0x5643e11f1efb <unknown>
+#12 0x5643e11f4e9d <unknown>
+#13 0x5643e11de588 <unknown>
+#14 0x5643e11f5a30 <unknown>
+#15 0x5643e11c5000 <unknown>
+#16 0x5643e121b4c8 <unknown>
+#17 0x5643e121b698 <unknown>
+#18 0x5643e122ce2e <unknown>
+#19 0x796c03190aa4 <unknown>
+#20 0x796c0321da64 __clone
+
+
+======================================================================
+ERROR: test_dashboard_create_corpus.test_delete_created_corpus
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dashboard_create_corpus.py", line 150, in test_delete_created_corpus
+    delete_corpus(corpus_name_01)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 361, in delete_corpus
+    open_corpora()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 355, in open_corpora
+    waitForXpath(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x601c28d943ea <unknown>
+#1 0x601c28793455 <unknown>
+#2 0x601c287e6146 <unknown>
+#3 0x601c287e6381 <unknown>
+#4 0x601c28831884 <unknown>
+#5 0x601c2882ea1c <unknown>
+#6 0x601c287d978f <unknown>
+#7 0x601c287da551 <unknown>
+#8 0x601c28d57efb <unknown>
+#9 0x601c28d5ae9d <unknown>
+#10 0x601c28d44588 <unknown>
+#11 0x601c28d5ba30 <unknown>
+#12 0x601c28d2b000 <unknown>
+#13 0x601c28d814c8 <unknown>
+#14 0x601c28d81698 <unknown>
+#15 0x601c28d92e2e <unknown>
+#16 0x7a2a417dfaa4 <unknown>
+#17 0x7a2a4186ca64 __clone
+
+
+======================================================================
+ERROR: test_dictionaries.test_undo_remove_perspective
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dictionaries.py", line 26, in test_undo_remove_perspective
+    try_(undo_remove_perspective)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 225, in try_
+    return test_function(*args)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dictionaries.py", line 67, in undo_remove_perspective
+    elt = wait_visible(xpath + "/../following-sibling::div/a[1]")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x56f11a6fa3ea <unknown>
+#1 0x56f11a0f9455 <unknown>
+#2 0x56f11a14c146 <unknown>
+#3 0x56f11a14c381 <unknown>
+#4 0x56f11a197884 <unknown>
+#5 0x56f11a194a1c <unknown>
+#6 0x56f11a13f78f <unknown>
+#7 0x56f11a140551 <unknown>
+#8 0x56f11a6bdefb <unknown>
+#9 0x56f11a6c0e9d <unknown>
+#10 0x56f11a6aa588 <unknown>
+#11 0x56f11a6c1a30 <unknown>
+#12 0x56f11a691000 <unknown>
+#13 0x56f11a6e74c8 <unknown>
+#14 0x56f11a6e7698 <unknown>
+#15 0x56f11a6f8e2e <unknown>
+#16 0x7ba393708aa4 <unknown>
+#17 0x7ba393795a64 __clone
+
+
+======================================================================
+ERROR: test_dictionaries.test_undo_remove_dictionary
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dictionaries.py", line 130, in test_undo_remove_dictionary
+    url = elt.get_attribute('href')
+AttributeError: 'NoneType' object has no attribute 'get_attribute'
+
+======================================================================
+ERROR: test_dictionaries.test_dicts_ordering
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dictionaries.py", line 257, in test_dicts_ordering
+    waitForXpath(lang)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x56f11a6fa3ea <unknown>
+#1 0x56f11a0f9455 <unknown>
+#2 0x56f11a14c146 <unknown>
+#3 0x56f11a14c381 <unknown>
+#4 0x56f11a197884 <unknown>
+#5 0x56f11a194a1c <unknown>
+#6 0x56f11a13f78f <unknown>
+#7 0x56f11a140551 <unknown>
+#8 0x56f11a6bdefb <unknown>
+#9 0x56f11a6c0e9d <unknown>
+#10 0x56f11a6aa588 <unknown>
+#11 0x56f11a6c1a30 <unknown>
+#12 0x56f11a691000 <unknown>
+#13 0x56f11a6e74c8 <unknown>
+#14 0x56f11a6e7698 <unknown>
+#15 0x56f11a6f8e2e <unknown>
+#16 0x7ba393708aa4 <unknown>
+#17 0x7ba393795a64 __clone
+
+
+======================================================================
+ERROR: test_dictionaries.test_header_on_scrolling
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dictionaries.py", line 284, in test_header_on_scrolling
+    cdriver().get(server_url + '/dictionary/2639/4263/perspective/2639/4267/edit')
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 357, in get
+    self.execute(Command.GET, {"url": url})
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: timeout: Timed out receiving message from renderer: -0.005
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x56f11a6fa3ea <unknown>
+#1 0x56f11a0f9455 <unknown>
+#2 0x56f11a0e0d1b <unknown>
+#3 0x56f11a0e0a04 <unknown>
+#4 0x56f11a0de741 <unknown>
+#5 0x56f11a0df0cf <unknown>
+#6 0x56f11a0ee0e0 <unknown>
+#7 0x56f11a107e47 <unknown>
+#8 0x56f11a10e97b <unknown>
+#9 0x56f11a0df81f <unknown>
+#10 0x56f11a107bdd <unknown>
+#11 0x56f11a1948e5 <unknown>
+#12 0x56f11a13f78f <unknown>
+#13 0x56f11a140551 <unknown>
+#14 0x56f11a6bdefb <unknown>
+#15 0x56f11a6c0e9d <unknown>
+#16 0x56f11a6aa588 <unknown>
+#17 0x56f11a6c1a30 <unknown>
+#18 0x56f11a691000 <unknown>
+#19 0x56f11a6e74c8 <unknown>
+#20 0x56f11a6e7698 <unknown>
+#21 0x56f11a6f8e2e <unknown>
+#22 0x7ba393708aa4 <unknown>
+#23 0x7ba393795a64 __clone
+
+
+======================================================================
+ERROR: test_dictionaries.test_dictionary_perspective_mismatch
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dictionaries.py", line 390, in test_dictionary_perspective_mismatch
+    WebDriverWait(cdriver(), 5).until(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+
+
+======================================================================
+ERROR: test_dictionaries.test_dictionary_context
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dictionaries.py", line 418, in test_dictionary_context
+    cdriver().get(server_url + '/dictionaries_all?all=&language=1574%2C272298')
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 357, in get
+    self.execute(Command.GET, {"url": url})
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: timeout: Timed out receiving message from renderer: -0.002
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x56f11a6fa3ea <unknown>
+#1 0x56f11a0f9455 <unknown>
+#2 0x56f11a0e0d1b <unknown>
+#3 0x56f11a0e0a04 <unknown>
+#4 0x56f11a0de741 <unknown>
+#5 0x56f11a0df0cf <unknown>
+#6 0x56f11a0ee0e0 <unknown>
+#7 0x56f11a107e47 <unknown>
+#8 0x56f11a10e97b <unknown>
+#9 0x56f11a0df81f <unknown>
+#10 0x56f11a107bdd <unknown>
+#11 0x56f11a1948e5 <unknown>
+#12 0x56f11a13f78f <unknown>
+#13 0x56f11a140551 <unknown>
+#14 0x56f11a6bdefb <unknown>
+#15 0x56f11a6c0e9d <unknown>
+#16 0x56f11a6aa588 <unknown>
+#17 0x56f11a6c1a30 <unknown>
+#18 0x56f11a691000 <unknown>
+#19 0x56f11a6e74c8 <unknown>
+#20 0x56f11a6e7698 <unknown>
+#21 0x56f11a6f8e2e <unknown>
+#22 0x7ba393708aa4 <unknown>
+#23 0x7ba393795a64 __clone
+
+
+======================================================================
+ERROR: test_import_starling_dict_01.test_dic_not_empty
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_import_starling_dict_01.py", line 136, in test_dic_not_empty
+    refreshForXpathAppear(xpath_to_view).click()
+AttributeError: 'NoneType' object has no attribute 'click'
+
+======================================================================
+ERROR: test_import_starling_dict_02.test_columns_verification
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_import_starling_dict_02.py", line 127, in test_columns_verification
+    waitForXpath("//div[text() = '" + dictionary_name_en + "']/../../../../div[2]//a[contains(@href, '/edit')]").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x57bc5f4643ea <unknown>
+#1 0x57bc5ee63455 <unknown>
+#2 0x57bc5eeb6146 <unknown>
+#3 0x57bc5eeb6381 <unknown>
+#4 0x57bc5ef01884 <unknown>
+#5 0x57bc5eefea1c <unknown>
+#6 0x57bc5eea978f <unknown>
+#7 0x57bc5eeaa551 <unknown>
+#8 0x57bc5f427efb <unknown>
+#9 0x57bc5f42ae9d <unknown>
+#10 0x57bc5f414588 <unknown>
+#11 0x57bc5f42ba30 <unknown>
+#12 0x57bc5f3fb000 <unknown>
+#13 0x57bc5f4514c8 <unknown>
+#14 0x57bc5f451698 <unknown>
+#15 0x57bc5f462e2e <unknown>
+#16 0x761c4ba31aa4 <unknown>
+#17 0x761c4babea64 __clone
+
+
+======================================================================
+ERROR: test_language.test_to_rus
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_language.py", line 40, in test_to_rus
+    waitForXpath("//li/button[text() = '" + verify_rus_lang + "']", 30).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x569dca5f23ea <unknown>
+#1 0x569dc9ff1455 <unknown>
+#2 0x569dca044146 <unknown>
+#3 0x569dca044381 <unknown>
+#4 0x569dca08f884 <unknown>
+#5 0x569dca08ca1c <unknown>
+#6 0x569dca03778f <unknown>
+#7 0x569dca038551 <unknown>
+#8 0x569dca5b5efb <unknown>
+#9 0x569dca5b8e9d <unknown>
+#10 0x569dca5a2588 <unknown>
+#11 0x569dca5b9a30 <unknown>
+#12 0x569dca589000 <unknown>
+#13 0x569dca5df4c8 <unknown>
+#14 0x569dca5df698 <unknown>
+#15 0x569dca5f0e2e <unknown>
+#16 0x795e16fb3aa4 <unknown>
+#17 0x795e17040a64 __clone
+
+
+======================================================================
+ERROR: test_localization.test_localization_lag
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_localization.py", line 108, in test_localization_lag
+    waitForXpath("//label[text() = 'Языковые базы данных']", 0.1, before=0)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x63f0cdc983ea <unknown>
+#1 0x63f0cd697455 <unknown>
+#2 0x63f0cd6ea146 <unknown>
+#3 0x63f0cd6ea381 <unknown>
+#4 0x63f0cd735884 <unknown>
+#5 0x63f0cd732a1c <unknown>
+#6 0x63f0cd6dd78f <unknown>
+#7 0x63f0cd6de551 <unknown>
+#8 0x63f0cdc5befb <unknown>
+#9 0x63f0cdc5ee9d <unknown>
+#10 0x63f0cdc48588 <unknown>
+#11 0x63f0cdc5fa30 <unknown>
+#12 0x63f0cdc2f000 <unknown>
+#13 0x63f0cdc854c8 <unknown>
+#14 0x63f0cdc85698 <unknown>
+#15 0x63f0cdc96e2e <unknown>
+#16 0x7df07a46baa4 <unknown>
+#17 0x7df07a4f8a64 __clone
+
+
+======================================================================
+ERROR: test_organizations.test_dictionaries_organizations
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_organizations.py", line 25, in test_dictionaries_organizations
+    waitForXpath("//div[contains(@class, 'active tab')]//div[text() = '" + dictionary + "']", 15).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x56e9e28883ea <unknown>
+#1 0x56e9e2287455 <unknown>
+#2 0x56e9e22da146 <unknown>
+#3 0x56e9e22da381 <unknown>
+#4 0x56e9e2325884 <unknown>
+#5 0x56e9e2322a1c <unknown>
+#6 0x56e9e22cd78f <unknown>
+#7 0x56e9e22ce551 <unknown>
+#8 0x56e9e284befb <unknown>
+#9 0x56e9e284ee9d <unknown>
+#10 0x56e9e2838588 <unknown>
+#11 0x56e9e284fa30 <unknown>
+#12 0x56e9e281f000 <unknown>
+#13 0x56e9e28754c8 <unknown>
+#14 0x56e9e2875698 <unknown>
+#15 0x56e9e2886e2e <unknown>
+#16 0x79ee4809eaa4 <unknown>
+#17 0x79ee4812ba64 __clone
+
+
+======================================================================
+ERROR: test_organizations.test_organizations_request_link
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_organizations.py", line 34, in test_organizations_request_link
+    waitForXpath("//table//td[text() = '" + organization_name + "']/../td[2]/button[text() = 'Request link']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x56e9e28883ea <unknown>
+#1 0x56e9e2287455 <unknown>
+#2 0x56e9e22da146 <unknown>
+#3 0x56e9e22da381 <unknown>
+#4 0x56e9e2325884 <unknown>
+#5 0x56e9e2322a1c <unknown>
+#6 0x56e9e22cd78f <unknown>
+#7 0x56e9e22ce551 <unknown>
+#8 0x56e9e284befb <unknown>
+#9 0x56e9e284ee9d <unknown>
+#10 0x56e9e2838588 <unknown>
+#11 0x56e9e284fa30 <unknown>
+#12 0x56e9e281f000 <unknown>
+#13 0x56e9e28754c8 <unknown>
+#14 0x56e9e2875698 <unknown>
+#15 0x56e9e2886e2e <unknown>
+#16 0x79ee4809eaa4 <unknown>
+#17 0x79ee4812ba64 __clone
+
+
+======================================================================
+ERROR: test_organizations.test_organizations_close
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_organizations.py", line 40, in test_organizations_close
+    click_button_in_dialog('Close')
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 298, in click_button_in_dialog
+    wait_visible_click(xpath)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 130, in f_click
+    element = f(*args, **kwargs)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x56e9e28883ea <unknown>
+#1 0x56e9e2287455 <unknown>
+#2 0x56e9e22da146 <unknown>
+#3 0x56e9e22da381 <unknown>
+#4 0x56e9e2325884 <unknown>
+#5 0x56e9e2322a1c <unknown>
+#6 0x56e9e22cd78f <unknown>
+#7 0x56e9e22ce551 <unknown>
+#8 0x56e9e284befb <unknown>
+#9 0x56e9e284ee9d <unknown>
+#10 0x56e9e2838588 <unknown>
+#11 0x56e9e284fa30 <unknown>
+#12 0x56e9e281f000 <unknown>
+#13 0x56e9e28754c8 <unknown>
+#14 0x56e9e2875698 <unknown>
+#15 0x56e9e2886e2e <unknown>
+#16 0x79ee4809eaa4 <unknown>
+#17 0x79ee4812ba64 __clone
+
+
+======================================================================
+ERROR: test_organizations.test_requests_reject_request
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_organizations.py", line 45, in test_requests_reject_request
+    waitForXpath("//div[contains(@class, 'active tab')]//tbody//td[text() = 'System Administrator']")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x56e9e28883ea <unknown>
+#1 0x56e9e2287455 <unknown>
+#2 0x56e9e22da146 <unknown>
+#3 0x56e9e22da381 <unknown>
+#4 0x56e9e2325884 <unknown>
+#5 0x56e9e2322a1c <unknown>
+#6 0x56e9e22cd78f <unknown>
+#7 0x56e9e22ce551 <unknown>
+#8 0x56e9e284befb <unknown>
+#9 0x56e9e284ee9d <unknown>
+#10 0x56e9e2838588 <unknown>
+#11 0x56e9e284fa30 <unknown>
+#12 0x56e9e281f000 <unknown>
+#13 0x56e9e28754c8 <unknown>
+#14 0x56e9e2875698 <unknown>
+#15 0x56e9e2886e2e <unknown>
+#16 0x79ee4809eaa4 <unknown>
+#17 0x79ee4812ba64 __clone
+
+
+======================================================================
+ERROR: test_organizations.test_requests_accept_request
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_organizations.py", line 55, in test_requests_accept_request
+    element = waitForXpath("//div[contains(@class, 'active tab')]//div[text() = '" + dictionary + "']", 15)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x56e9e28883ea <unknown>
+#1 0x56e9e2287455 <unknown>
+#2 0x56e9e22da146 <unknown>
+#3 0x56e9e22da381 <unknown>
+#4 0x56e9e2325884 <unknown>
+#5 0x56e9e2322a1c <unknown>
+#6 0x56e9e22cd78f <unknown>
+#7 0x56e9e22ce551 <unknown>
+#8 0x56e9e284befb <unknown>
+#9 0x56e9e284ee9d <unknown>
+#10 0x56e9e2838588 <unknown>
+#11 0x56e9e284fa30 <unknown>
+#12 0x56e9e281f000 <unknown>
+#13 0x56e9e28754c8 <unknown>
+#14 0x56e9e2875698 <unknown>
+#15 0x56e9e2886e2e <unknown>
+#16 0x79ee4809eaa4 <unknown>
+#17 0x79ee4812ba64 __clone
+
+
+======================================================================
+ERROR: test_parser_reparsing.test_upload_and_apply_parser_komi
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_reparsing.py", line 102, in test_upload_and_apply_parser_komi
+    upload_and_apply_parser(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 725, in upload_and_apply_parser
+    waitForXpath(f"{cell}//button/i[contains(@class, 'lingvo-icon_power')]", before=1).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5eecd94c53ea <unknown>
+#1 0x5eecd8ec4455 <unknown>
+#2 0x5eecd8f17146 <unknown>
+#3 0x5eecd8f17381 <unknown>
+#4 0x5eecd8f62884 <unknown>
+#5 0x5eecd8f5fa1c <unknown>
+#6 0x5eecd8f0a78f <unknown>
+#7 0x5eecd8f0b551 <unknown>
+#8 0x5eecd9488efb <unknown>
+#9 0x5eecd948be9d <unknown>
+#10 0x5eecd9475588 <unknown>
+#11 0x5eecd948ca30 <unknown>
+#12 0x5eecd945c000 <unknown>
+#13 0x5eecd94b24c8 <unknown>
+#14 0x5eecd94b2698 <unknown>
+#15 0x5eecd94c3e2e <unknown>
+#16 0x74e94a644aa4 <unknown>
+#17 0x74e94a6d1a64 __clone
+
+
+======================================================================
+ERROR: test_parser_reparsing.test_update_valency_data
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_reparsing.py", line 118, in test_update_valency_data
+    waitForXpath(persp_block + input_field, 20, before=2).send_keys(input_text, Keys.ENTER)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5eecd94c53ea <unknown>
+#1 0x5eecd8ec4455 <unknown>
+#2 0x5eecd8f17146 <unknown>
+#3 0x5eecd8f17381 <unknown>
+#4 0x5eecd8f62884 <unknown>
+#5 0x5eecd8f5fa1c <unknown>
+#6 0x5eecd8f0a78f <unknown>
+#7 0x5eecd8f0b551 <unknown>
+#8 0x5eecd9488efb <unknown>
+#9 0x5eecd948be9d <unknown>
+#10 0x5eecd9475588 <unknown>
+#11 0x5eecd948ca30 <unknown>
+#12 0x5eecd945c000 <unknown>
+#13 0x5eecd94b24c8 <unknown>
+#14 0x5eecd94b2698 <unknown>
+#15 0x5eecd94c3e2e <unknown>
+#16 0x74e94a644aa4 <unknown>
+#17 0x74e94a6d1a64 __clone
+
+
+======================================================================
+ERROR: test_parser_sah.test_discard_markup
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 132, in f_click
+    element.click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <button class="ui button lingvo-button-basic-black">...</button> is not clickable at point (1813, 853). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x6117737353ea <unknown>
+#1 0x611773134455 <unknown>
+#2 0x61177318e3fb <unknown>
+#3 0x61177318c032 <unknown>
+#4 0x611773189579 <unknown>
+#5 0x611773188677 <unknown>
+#6 0x61177317c682 <unknown>
+#7 0x61177317bfc7 <unknown>
+#8 0x6117731cfa1c <unknown>
+#9 0x61177317a78f <unknown>
+#10 0x61177317b551 <unknown>
+#11 0x6117736f8efb <unknown>
+#12 0x6117736fbe9d <unknown>
+#13 0x6117736e5588 <unknown>
+#14 0x6117736fca30 <unknown>
+#15 0x6117736cc000 <unknown>
+#16 0x6117737224c8 <unknown>
+#17 0x611773722698 <unknown>
+#18 0x611773733e2e <unknown>
+#19 0x745fa2da2aa4 <unknown>
+#20 0x745fa2e2fa64 __clone
+
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 161, in test_discard_markup
+    click_button_in_dialog("Close")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 298, in click_button_in_dialog
+    wait_visible_click(xpath)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 136, in f_click
+    element.click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <button class="ui button lingvo-button-basic-black">...</button> is not clickable at point (1813, 853). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x6117737353ea <unknown>
+#1 0x611773134455 <unknown>
+#2 0x61177318e3fb <unknown>
+#3 0x61177318c032 <unknown>
+#4 0x611773189579 <unknown>
+#5 0x611773188677 <unknown>
+#6 0x61177317c682 <unknown>
+#7 0x61177317bfc7 <unknown>
+#8 0x6117731cfa1c <unknown>
+#9 0x61177317a78f <unknown>
+#10 0x61177317b551 <unknown>
+#11 0x6117736f8efb <unknown>
+#12 0x6117736fbe9d <unknown>
+#13 0x6117736e5588 <unknown>
+#14 0x6117736fca30 <unknown>
+#15 0x6117736cc000 <unknown>
+#16 0x6117737224c8 <unknown>
+#17 0x611773722698 <unknown>
+#18 0x611773733e2e <unknown>
+#19 0x745fa2da2aa4 <unknown>
+#20 0x745fa2e2fa64 __clone
+
+
+======================================================================
+ERROR: test_parser_sah.test_save_markup
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 167, in test_save_markup
+    waitForXpath("//button[text() = '" + parser_name + "']/following-sibling::button//i[contains(@class, 'lingvo-icon_table2')]").click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <i class="lingvo-icon lingvo-icon_table2"></i> is not clickable at point (597, 657). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x6117737353ea <unknown>
+#1 0x611773134455 <unknown>
+#2 0x61177318e3fb <unknown>
+#3 0x61177318c032 <unknown>
+#4 0x611773189579 <unknown>
+#5 0x611773188677 <unknown>
+#6 0x61177317c682 <unknown>
+#7 0x61177317bfc7 <unknown>
+#8 0x6117731cfa1c <unknown>
+#9 0x61177317a78f <unknown>
+#10 0x61177317b551 <unknown>
+#11 0x6117736f8efb <unknown>
+#12 0x6117736fbe9d <unknown>
+#13 0x6117736e5588 <unknown>
+#14 0x6117736fca30 <unknown>
+#15 0x6117736cc000 <unknown>
+#16 0x6117737224c8 <unknown>
+#17 0x611773722698 <unknown>
+#18 0x611773733e2e <unknown>
+#19 0x745fa2da2aa4 <unknown>
+#20 0x745fa2e2fa64 __clone
+
+
+======================================================================
+ERROR: test_parser_sah.test_delete_created_dictionary
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 192, in test_delete_created_dictionary
+    delete_dictionary(dictionary_name)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 330, in delete_dictionary
+    open_initial_page()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 269, in open_initial_page
+    waitForXpath("//span[text() = 'Lingvodoc 3.0']", 10).click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <span class="lingvodoc-logo">...</span> is not clickable at point (452, 30). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x6117737353ea <unknown>
+#1 0x611773134455 <unknown>
+#2 0x61177318e3fb <unknown>
+#3 0x61177318c032 <unknown>
+#4 0x611773189579 <unknown>
+#5 0x611773188677 <unknown>
+#6 0x61177317c682 <unknown>
+#7 0x61177317bfc7 <unknown>
+#8 0x6117731cfa1c <unknown>
+#9 0x61177317a78f <unknown>
+#10 0x61177317b551 <unknown>
+#11 0x6117736f8efb <unknown>
+#12 0x6117736fbe9d <unknown>
+#13 0x6117736e5588 <unknown>
+#14 0x6117736fca30 <unknown>
+#15 0x6117736cc000 <unknown>
+#16 0x6117737224c8 <unknown>
+#17 0x611773722698 <unknown>
+#18 0x611773733e2e <unknown>
+#19 0x745fa2da2aa4 <unknown>
+#20 0x745fa2e2fa64 __clone
+
+
+======================================================================
+ERROR: test_phonemic_analysis.test_phonemic_compute
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_phonemic_analysis.py", line 24, in test_phonemic_compute
+    element = waitForXpath("//h3[contains(text(), 'Analysis results')]", 45)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x6384d56273ea <unknown>
+#1 0x6384d5026455 <unknown>
+#2 0x6384d5079146 <unknown>
+#3 0x6384d5079381 <unknown>
+#4 0x6384d50c4884 <unknown>
+#5 0x6384d50c1a1c <unknown>
+#6 0x6384d506c78f <unknown>
+#7 0x6384d506d551 <unknown>
+#8 0x6384d55eaefb <unknown>
+#9 0x6384d55ede9d <unknown>
+#10 0x6384d55d7588 <unknown>
+#11 0x6384d55eea30 <unknown>
+#12 0x6384d55be000 <unknown>
+#13 0x6384d56144c8 <unknown>
+#14 0x6384d5614698 <unknown>
+#15 0x6384d5625e2e <unknown>
+#16 0x7e2455e72aa4 <unknown>
+#17 0x7e2455effa64 __clone
+
+
+======================================================================
+ERROR: test_phonological_statistic_distance_02.test_result_verification
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_phonological_statistic_distance_02.py", line 36, in test_result_verification
+    waitForXpath("//div[@class = 'lingvo-task__link']/a[contains(text(), 'Phonological statistical distance (2 perspectives).xlsx')]")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5a48027a03ea <unknown>
+#1 0x5a480219f455 <unknown>
+#2 0x5a48021f2146 <unknown>
+#3 0x5a48021f2381 <unknown>
+#4 0x5a480223d884 <unknown>
+#5 0x5a480223aa1c <unknown>
+#6 0x5a48021e578f <unknown>
+#7 0x5a48021e6551 <unknown>
+#8 0x5a4802763efb <unknown>
+#9 0x5a4802766e9d <unknown>
+#10 0x5a4802750588 <unknown>
+#11 0x5a4802767a30 <unknown>
+#12 0x5a4802737000 <unknown>
+#13 0x5a480278d4c8 <unknown>
+#14 0x5a480278d698 <unknown>
+#15 0x5a480279ee2e <unknown>
+#16 0x70bec7b15aa4 <unknown>
+#17 0x70bec7ba2a64 __clone
+
+
+======================================================================
+ERROR: test_publish.test_cell_checkboxes
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_publish.py", line 103, in test_cell_checkboxes
+    ).is_selected()
+AttributeError: 'NoneType' object has no attribute 'is_selected'
+
+======================================================================
+ERROR: test_save_dictionary.test_saving_task_xlsx
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_save_dictionary.py", line 54, in test_saving_task_xlsx
+    waitForXpath("//div[@class='pushable']//div[contains(text(),'Saving dictionary (with unpublished)')]")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x64f5a914b3ea <unknown>
+#1 0x64f5a8b4a455 <unknown>
+#2 0x64f5a8b9d146 <unknown>
+#3 0x64f5a8b9d381 <unknown>
+#4 0x64f5a8be8884 <unknown>
+#5 0x64f5a8be5a1c <unknown>
+#6 0x64f5a8b9078f <unknown>
+#7 0x64f5a8b91551 <unknown>
+#8 0x64f5a910eefb <unknown>
+#9 0x64f5a9111e9d <unknown>
+#10 0x64f5a90fb588 <unknown>
+#11 0x64f5a9112a30 <unknown>
+#12 0x64f5a90e2000 <unknown>
+#13 0x64f5a91384c8 <unknown>
+#14 0x64f5a9138698 <unknown>
+#15 0x64f5a9149e2e <unknown>
+#16 0x77d3f9569aa4 <unknown>
+#17 0x77d3f95f6a64 __clone
+
+
+======================================================================
+ERROR: test_support_version.test_backend_version
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_support_version.py", line 21, in test_backend_version
+    element_text = waitForXpath("//span[text() = 'Backend:']/following-sibling::span").text #753
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+
+
+======================================================================
+ERROR: test_tools_distance_map.test_select_1_dictionary_map_admin
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_distance_map.py", line 60, in test_select_1_dictionary_map_admin
+    expand_node_in_dictionary_tree('Mansi')
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_distance_map.py", line 23, in expand_node_in_dictionary_tree
+    scroll_to(waitForXpath("//div[@class = 'search-language-tree']//div[text() = '" + node_to_expand + "']", 3))
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x59a1d7ca33ea <unknown>
+#1 0x59a1d76a2455 <unknown>
+#2 0x59a1d76f5146 <unknown>
+#3 0x59a1d76f5381 <unknown>
+#4 0x59a1d7740884 <unknown>
+#5 0x59a1d773da1c <unknown>
+#6 0x59a1d76e878f <unknown>
+#7 0x59a1d76e9551 <unknown>
+#8 0x59a1d7c66efb <unknown>
+#9 0x59a1d7c69e9d <unknown>
+#10 0x59a1d7c53588 <unknown>
+#11 0x59a1d7c6aa30 <unknown>
+#12 0x59a1d7c3a000 <unknown>
+#13 0x59a1d7c904c8 <unknown>
+#14 0x59a1d7c90698 <unknown>
+#15 0x59a1d7ca1e2e <unknown>
+#16 0x7173a8640aa4 <unknown>
+#17 0x7173a86cda64 __clone
+
+
+======================================================================
+ERROR: test_tools_maps.test_open_tools_maps
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_maps.py", line 19, in test_open_tools_maps
+    waitForXpath("//div[contains(@class, 'leaflet-marker-icon marker-cluster')]//div//span[text() = '4']", 10)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+
+
+======================================================================
+ERROR: test suite for <module 'test_tools_search' from '/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_search.py'>
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/suite.py", line 210, in run
+    self.setUp()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/suite.py", line 293, in setUp
+    self.setupContext(ancestor)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/suite.py", line 316, in setupContext
+    try_run(context, names)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/util.py", line 471, in try_run
+    return func()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 109, in setup_module
+    login(init_login)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 178, in login
+    waitForXpath(please_sign, 15)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x58b2cc0303ea <unknown>
+#1 0x58b2cba2f455 <unknown>
+#2 0x58b2cba82146 <unknown>
+#3 0x58b2cba82381 <unknown>
+#4 0x58b2cbacd884 <unknown>
+#5 0x58b2cbacaa1c <unknown>
+#6 0x58b2cba7578f <unknown>
+#7 0x58b2cba76551 <unknown>
+#8 0x58b2cbff3efb <unknown>
+#9 0x58b2cbff6e9d <unknown>
+#10 0x58b2cbfe0588 <unknown>
+#11 0x58b2cbff7a30 <unknown>
+#12 0x58b2cbfc7000 <unknown>
+#13 0x58b2cc01d4c8 <unknown>
+#14 0x58b2cc01d698 <unknown>
+#15 0x58b2cc02ee2e <unknown>
+#16 0x7dcb5233aaa4 <unknown>
+#17 0x7dcb523c7a64 __clone
+
+
+======================================================================
+ERROR: test_tools_search_02.test_result_lexical_entry
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_search_02.py", line 44, in test_result_lexical_entry
+    waitForXpath("//span[text() = 'Saami']")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x55606b66e3ea <unknown>
+#1 0x55606b06d455 <unknown>
+#2 0x55606b0c0146 <unknown>
+#3 0x55606b0c0381 <unknown>
+#4 0x55606b10b884 <unknown>
+#5 0x55606b108a1c <unknown>
+#6 0x55606b0b378f <unknown>
+#7 0x55606b0b4551 <unknown>
+#8 0x55606b631efb <unknown>
+#9 0x55606b634e9d <unknown>
+#10 0x55606b61e588 <unknown>
+#11 0x55606b635a30 <unknown>
+#12 0x55606b605000 <unknown>
+#13 0x55606b65b4c8 <unknown>
+#14 0x55606b65b698 <unknown>
+#15 0x55606b66ce2e <unknown>
+#16 0x766c8d71baa4 <unknown>
+#17 0x766c8d7a8a64 __clone
+
+
+======================================================================
+ERROR: test_tools_search_03.test_memory_heapsize
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_search_03.py", line 156, in test_memory_heapsize
+    waitForXpath("//div[contains(@class, 'positive message')]/div[contains(text(),'Found')]", 120)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x599d07af93ea <unknown>
+#1 0x599d074f8455 <unknown>
+#2 0x599d0754b146 <unknown>
+#3 0x599d0754b381 <unknown>
+#4 0x599d07596884 <unknown>
+#5 0x599d07593a1c <unknown>
+#6 0x599d0753e78f <unknown>
+#7 0x599d0753f551 <unknown>
+#8 0x599d07abcefb <unknown>
+#9 0x599d07abfe9d <unknown>
+#10 0x599d07aa9588 <unknown>
+#11 0x599d07ac0a30 <unknown>
+#12 0x599d07a90000 <unknown>
+#13 0x599d07ae64c8 <unknown>
+#14 0x599d07ae6698 <unknown>
+#15 0x599d07af7e2e <unknown>
+#16 0x7f9014cc5aa4 <unknown>
+#17 0x7f9014d52a64 __clone
+
+
+======================================================================
+ERROR: test_tools_translations.test_translation_all
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_translations.py", line 137, in test_translation_all
+    waitForXpath("//h4[contains(text(), '" + narym + "')]", 20)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x56deb04103ea <unknown>
+#1 0x56deafe0f455 <unknown>
+#2 0x56deafe62146 <unknown>
+#3 0x56deafe62381 <unknown>
+#4 0x56deafead884 <unknown>
+#5 0x56deafeaaa1c <unknown>
+#6 0x56deafe5578f <unknown>
+#7 0x56deafe56551 <unknown>
+#8 0x56deb03d3efb <unknown>
+#9 0x56deb03d6e9d <unknown>
+#10 0x56deb03c0588 <unknown>
+#11 0x56deb03d7a30 <unknown>
+#12 0x56deb03a7000 <unknown>
+#13 0x56deb03fd4c8 <unknown>
+#14 0x56deb03fd698 <unknown>
+#15 0x56deb040ee2e <unknown>
+#16 0x7415c46b7aa4 <unknown>
+#17 0x7415c4744a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_01.test_select_perspective
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_01.py", line 27, in test_select_perspective
+    waitForXpath("//label[text()='Selected by default: off']")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x59616c1753ea <unknown>
+#1 0x59616bb74455 <unknown>
+#2 0x59616bbc7146 <unknown>
+#3 0x59616bbc7381 <unknown>
+#4 0x59616bc12884 <unknown>
+#5 0x59616bc0fa1c <unknown>
+#6 0x59616bbba78f <unknown>
+#7 0x59616bbbb551 <unknown>
+#8 0x59616c138efb <unknown>
+#9 0x59616c13be9d <unknown>
+#10 0x59616c125588 <unknown>
+#11 0x59616c13ca30 <unknown>
+#12 0x59616c10c000 <unknown>
+#13 0x59616c1624c8 <unknown>
+#14 0x59616c162698 <unknown>
+#15 0x59616c173e2e <unknown>
+#16 0x7bf6cb1beaa4 <unknown>
+#17 0x7bf6cb24ba64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_01.test_select_sort_by
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_01.py", line 40, in test_select_sort_by
+    get_element(f"{sort}[{n}]").click()
+AttributeError: 'NoneType' object has no attribute 'click'
+
+======================================================================
+ERROR: test_tools_valency_01.test_accept_reject_01
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_01.py", line 57, in test_accept_reject_01
+    waitForXpath("//span[text() = '" + word_01 + "']/../..//button[text()='Accept']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x59616c1753ea <unknown>
+#1 0x59616bb74455 <unknown>
+#2 0x59616bbc7146 <unknown>
+#3 0x59616bbc7381 <unknown>
+#4 0x59616bc12884 <unknown>
+#5 0x59616bc0fa1c <unknown>
+#6 0x59616bbba78f <unknown>
+#7 0x59616bbbb551 <unknown>
+#8 0x59616c138efb <unknown>
+#9 0x59616c13be9d <unknown>
+#10 0x59616c125588 <unknown>
+#11 0x59616c13ca30 <unknown>
+#12 0x59616c10c000 <unknown>
+#13 0x59616c1624c8 <unknown>
+#14 0x59616c162698 <unknown>
+#15 0x59616c173e2e <unknown>
+#16 0x7bf6cb1beaa4 <unknown>
+#17 0x7bf6cb24ba64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_01.test_accept_reject_all
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_01.py", line 67, in test_accept_reject_all
+    waitForXpath("//label[text()='Selected by default: off']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x59616c1753ea <unknown>
+#1 0x59616bb74455 <unknown>
+#2 0x59616bbc7146 <unknown>
+#3 0x59616bbc7381 <unknown>
+#4 0x59616bc12884 <unknown>
+#5 0x59616bc0fa1c <unknown>
+#6 0x59616bbba78f <unknown>
+#7 0x59616bbbb551 <unknown>
+#8 0x59616c138efb <unknown>
+#9 0x59616c13be9d <unknown>
+#10 0x59616c125588 <unknown>
+#11 0x59616c13ca30 <unknown>
+#12 0x59616c10c000 <unknown>
+#13 0x59616c1624c8 <unknown>
+#14 0x59616c162698 <unknown>
+#15 0x59616c173e2e <unknown>
+#16 0x7bf6cb1beaa4 <unknown>
+#17 0x7bf6cb24ba64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_03.test_sort_by_acceptance
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_03.py", line 25, in test_sort_by_acceptance
+    waitForXpath("//label[text()='Sort by acceptance']").click() #688
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5bd653fed3ea <unknown>
+#1 0x5bd6539ec455 <unknown>
+#2 0x5bd653a3f146 <unknown>
+#3 0x5bd653a3f381 <unknown>
+#4 0x5bd653a8a884 <unknown>
+#5 0x5bd653a87a1c <unknown>
+#6 0x5bd653a3278f <unknown>
+#7 0x5bd653a33551 <unknown>
+#8 0x5bd653fb0efb <unknown>
+#9 0x5bd653fb3e9d <unknown>
+#10 0x5bd653f9d588 <unknown>
+#11 0x5bd653fb4a30 <unknown>
+#12 0x5bd653f84000 <unknown>
+#13 0x5bd653fda4c8 <unknown>
+#14 0x5bd653fda698 <unknown>
+#15 0x5bd653febe2e <unknown>
+#16 0x72e040de2aa4 <unknown>
+#17 0x72e040e6fa64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_03.test_sort_by_verbs
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_03.py", line 36, in test_sort_by_verbs
+    waitForXpath("//label[text()='Sort by verbs']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5bd653fed3ea <unknown>
+#1 0x5bd6539ec455 <unknown>
+#2 0x5bd653a3f146 <unknown>
+#3 0x5bd653a3f381 <unknown>
+#4 0x5bd653a8a884 <unknown>
+#5 0x5bd653a87a1c <unknown>
+#6 0x5bd653a3278f <unknown>
+#7 0x5bd653a33551 <unknown>
+#8 0x5bd653fb0efb <unknown>
+#9 0x5bd653fb3e9d <unknown>
+#10 0x5bd653f9d588 <unknown>
+#11 0x5bd653fb4a30 <unknown>
+#12 0x5bd653f84000 <unknown>
+#13 0x5bd653fda4c8 <unknown>
+#14 0x5bd653fda698 <unknown>
+#15 0x5bd653febe2e <unknown>
+#16 0x72e040de2aa4 <unknown>
+#17 0x72e040e6fa64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_03.test_sort_by_cases
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_03.py", line 48, in test_sort_by_cases
+    waitForXpath("//label[text()='Sort by cases']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5bd653fed3ea <unknown>
+#1 0x5bd6539ec455 <unknown>
+#2 0x5bd653a3f146 <unknown>
+#3 0x5bd653a3f381 <unknown>
+#4 0x5bd653a8a884 <unknown>
+#5 0x5bd653a87a1c <unknown>
+#6 0x5bd653a3278f <unknown>
+#7 0x5bd653a33551 <unknown>
+#8 0x5bd653fb0efb <unknown>
+#9 0x5bd653fb3e9d <unknown>
+#10 0x5bd653f9d588 <unknown>
+#11 0x5bd653fb4a30 <unknown>
+#12 0x5bd653f84000 <unknown>
+#13 0x5bd653fda4c8 <unknown>
+#14 0x5bd653fda698 <unknown>
+#15 0x5bd653febe2e <unknown>
+#16 0x72e040de2aa4 <unknown>
+#17 0x72e040e6fa64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_04.test_create_valency_data_03
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_04.py", line 50, in test_create_valency_data_03
+    text_to_verify = waitForXpath("//p[contains(text(),'Instances')]", 20).text
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x602a72bd33ea <unknown>
+#1 0x602a725d2455 <unknown>
+#2 0x602a72625146 <unknown>
+#3 0x602a72625381 <unknown>
+#4 0x602a72670884 <unknown>
+#5 0x602a7266da1c <unknown>
+#6 0x602a7261878f <unknown>
+#7 0x602a72619551 <unknown>
+#8 0x602a72b96efb <unknown>
+#9 0x602a72b99e9d <unknown>
+#10 0x602a72b83588 <unknown>
+#11 0x602a72b9aa30 <unknown>
+#12 0x602a72b6a000 <unknown>
+#13 0x602a72bc04c8 <unknown>
+#14 0x602a72bc0698 <unknown>
+#15 0x602a72bd1e2e <unknown>
+#16 0x74fa03fcaaa4 <unknown>
+#17 0x74fa04057a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_04.test_create_valency_data_05
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_04.py", line 70, in test_create_valency_data_05
+    text_to_verify = waitForXpath("//p[contains(text(),'Instances')]", 20).text
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x602a72bd33ea <unknown>
+#1 0x602a725d2455 <unknown>
+#2 0x602a72625146 <unknown>
+#3 0x602a72625381 <unknown>
+#4 0x602a72670884 <unknown>
+#5 0x602a7266da1c <unknown>
+#6 0x602a7261878f <unknown>
+#7 0x602a72619551 <unknown>
+#8 0x602a72b96efb <unknown>
+#9 0x602a72b99e9d <unknown>
+#10 0x602a72b83588 <unknown>
+#11 0x602a72b9aa30 <unknown>
+#12 0x602a72b6a000 <unknown>
+#13 0x602a72bc04c8 <unknown>
+#14 0x602a72bc0698 <unknown>
+#15 0x602a72bd1e2e <unknown>
+#16 0x74fa03fcaaa4 <unknown>
+#17 0x74fa04057a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_05.test_sort_by_verbs
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_05.py", line 25, in test_sort_by_verbs
+    waitForXpath("//label[text()='Sort by verbs']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5f8288cb63ea <unknown>
+#1 0x5f82886b5455 <unknown>
+#2 0x5f8288708146 <unknown>
+#3 0x5f8288708381 <unknown>
+#4 0x5f8288753884 <unknown>
+#5 0x5f8288750a1c <unknown>
+#6 0x5f82886fb78f <unknown>
+#7 0x5f82886fc551 <unknown>
+#8 0x5f8288c79efb <unknown>
+#9 0x5f8288c7ce9d <unknown>
+#10 0x5f8288c66588 <unknown>
+#11 0x5f8288c7da30 <unknown>
+#12 0x5f8288c4d000 <unknown>
+#13 0x5f8288ca34c8 <unknown>
+#14 0x5f8288ca3698 <unknown>
+#15 0x5f8288cb4e2e <unknown>
+#16 0x7f3adcc87aa4 <unknown>
+#17 0x7f3adcd14a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_05.test_accept
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_05.py", line 38, in test_accept
+    waitForXpath("//div[@class = 'ui header' and text() = '" + word_01 + "']/../div[3]//button[text()='Accept']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5f8288cb63ea <unknown>
+#1 0x5f82886b5455 <unknown>
+#2 0x5f8288708146 <unknown>
+#3 0x5f8288708381 <unknown>
+#4 0x5f8288753884 <unknown>
+#5 0x5f8288750a1c <unknown>
+#6 0x5f82886fb78f <unknown>
+#7 0x5f82886fc551 <unknown>
+#8 0x5f8288c79efb <unknown>
+#9 0x5f8288c7ce9d <unknown>
+#10 0x5f8288c66588 <unknown>
+#11 0x5f8288c7da30 <unknown>
+#12 0x5f8288c4d000 <unknown>
+#13 0x5f8288ca34c8 <unknown>
+#14 0x5f8288ca3698 <unknown>
+#15 0x5f8288cb4e2e <unknown>
+#16 0x7f3adcc87aa4 <unknown>
+#17 0x7f3adcd14a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_05.test_sort_by_cases
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_05.py", line 43, in test_sort_by_cases
+    waitForXpath("//label[text()='Sort by cases']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5f8288cb63ea <unknown>
+#1 0x5f82886b5455 <unknown>
+#2 0x5f8288708146 <unknown>
+#3 0x5f8288708381 <unknown>
+#4 0x5f8288753884 <unknown>
+#5 0x5f8288750a1c <unknown>
+#6 0x5f82886fb78f <unknown>
+#7 0x5f82886fc551 <unknown>
+#8 0x5f8288c79efb <unknown>
+#9 0x5f8288c7ce9d <unknown>
+#10 0x5f8288c66588 <unknown>
+#11 0x5f8288c7da30 <unknown>
+#12 0x5f8288c4d000 <unknown>
+#13 0x5f8288ca34c8 <unknown>
+#14 0x5f8288ca3698 <unknown>
+#15 0x5f8288cb4e2e <unknown>
+#16 0x7f3adcc87aa4 <unknown>
+#17 0x7f3adcd14a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_05.test_sort_by_acceptance
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_05.py", line 52, in test_sort_by_acceptance
+    waitForXpath("//label[text()='Sort by acceptance']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5f8288cb63ea <unknown>
+#1 0x5f82886b5455 <unknown>
+#2 0x5f8288708146 <unknown>
+#3 0x5f8288708381 <unknown>
+#4 0x5f8288753884 <unknown>
+#5 0x5f8288750a1c <unknown>
+#6 0x5f82886fb78f <unknown>
+#7 0x5f82886fc551 <unknown>
+#8 0x5f8288c79efb <unknown>
+#9 0x5f8288c7ce9d <unknown>
+#10 0x5f8288c66588 <unknown>
+#11 0x5f8288c7da30 <unknown>
+#12 0x5f8288c4d000 <unknown>
+#13 0x5f8288ca34c8 <unknown>
+#14 0x5f8288ca3698 <unknown>
+#15 0x5f8288cb4e2e <unknown>
+#16 0x7f3adcc87aa4 <unknown>
+#17 0x7f3adcd14a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_05.test_reject
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_05.py", line 64, in test_reject
+    waitForXpath("//div[@class = 'ui header' and text() = '" + word_01 + "']/../div[4]//button[text()='Reject']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5f8288cb63ea <unknown>
+#1 0x5f82886b5455 <unknown>
+#2 0x5f8288708146 <unknown>
+#3 0x5f8288708381 <unknown>
+#4 0x5f8288753884 <unknown>
+#5 0x5f8288750a1c <unknown>
+#6 0x5f82886fb78f <unknown>
+#7 0x5f82886fc551 <unknown>
+#8 0x5f8288c79efb <unknown>
+#9 0x5f8288c7ce9d <unknown>
+#10 0x5f8288c66588 <unknown>
+#11 0x5f8288c7da30 <unknown>
+#12 0x5f8288c4d000 <unknown>
+#13 0x5f8288ca34c8 <unknown>
+#14 0x5f8288ca3698 <unknown>
+#15 0x5f8288cb4e2e <unknown>
+#16 0x7f3adcc87aa4 <unknown>
+#17 0x7f3adcd14a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_06.test_non_existing_verb_prefix
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_06.py", line 26, in test_non_existing_verb_prefix
+    waitForXpath("//label[text()='Sort by verbs']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x57aae16963ea <unknown>
+#1 0x57aae1095455 <unknown>
+#2 0x57aae10e8146 <unknown>
+#3 0x57aae10e8381 <unknown>
+#4 0x57aae1133884 <unknown>
+#5 0x57aae1130a1c <unknown>
+#6 0x57aae10db78f <unknown>
+#7 0x57aae10dc551 <unknown>
+#8 0x57aae1659efb <unknown>
+#9 0x57aae165ce9d <unknown>
+#10 0x57aae1646588 <unknown>
+#11 0x57aae165da30 <unknown>
+#12 0x57aae162d000 <unknown>
+#13 0x57aae16834c8 <unknown>
+#14 0x57aae1683698 <unknown>
+#15 0x57aae1694e2e <unknown>
+#16 0x7e05ec934aa4 <unknown>
+#17 0x7e05ec9c1a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_06.test_sort_by_verbs_01
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_06.py", line 46, in test_sort_by_verbs_01
+    waitForXpath("//label[text()='Sort by verbs']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x57aae16963ea <unknown>
+#1 0x57aae1095455 <unknown>
+#2 0x57aae10e8146 <unknown>
+#3 0x57aae10e8381 <unknown>
+#4 0x57aae1133884 <unknown>
+#5 0x57aae1130a1c <unknown>
+#6 0x57aae10db78f <unknown>
+#7 0x57aae10dc551 <unknown>
+#8 0x57aae1659efb <unknown>
+#9 0x57aae165ce9d <unknown>
+#10 0x57aae1646588 <unknown>
+#11 0x57aae165da30 <unknown>
+#12 0x57aae162d000 <unknown>
+#13 0x57aae16834c8 <unknown>
+#14 0x57aae1683698 <unknown>
+#15 0x57aae1694e2e <unknown>
+#16 0x7e05ec934aa4 <unknown>
+#17 0x7e05ec9c1a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_06.test_sort_by_verbs_02
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_06.py", line 66, in test_sort_by_verbs_02
+    instances1 = waitForXpath("//p[starts-with(., 'Instances (1-')]").text
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x57aae16963ea <unknown>
+#1 0x57aae1095455 <unknown>
+#2 0x57aae10e8146 <unknown>
+#3 0x57aae10e8381 <unknown>
+#4 0x57aae1133884 <unknown>
+#5 0x57aae1130a1c <unknown>
+#6 0x57aae10db78f <unknown>
+#7 0x57aae10dc551 <unknown>
+#8 0x57aae1659efb <unknown>
+#9 0x57aae165ce9d <unknown>
+#10 0x57aae1646588 <unknown>
+#11 0x57aae165da30 <unknown>
+#12 0x57aae162d000 <unknown>
+#13 0x57aae16834c8 <unknown>
+#14 0x57aae1683698 <unknown>
+#15 0x57aae1694e2e <unknown>
+#16 0x7e05ec934aa4 <unknown>
+#17 0x7e05ec9c1a64 __clone
+
+
+======================================================================
+ERROR: test_tools_valency_06.test_selected_by_default
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_06.py", line 88, in test_selected_by_default
+    waitForXpath("//div[not(contains(@class, 'checked'))]/label[contains(., 'Selected by default:')]", before=1).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x57aae16963ea <unknown>
+#1 0x57aae1095455 <unknown>
+#2 0x57aae10e8146 <unknown>
+#3 0x57aae10e8381 <unknown>
+#4 0x57aae1133884 <unknown>
+#5 0x57aae1130a1c <unknown>
+#6 0x57aae10db78f <unknown>
+#7 0x57aae10dc551 <unknown>
+#8 0x57aae1659efb <unknown>
+#9 0x57aae165ce9d <unknown>
+#10 0x57aae1646588 <unknown>
+#11 0x57aae165da30 <unknown>
+#12 0x57aae162d000 <unknown>
+#13 0x57aae16834c8 <unknown>
+#14 0x57aae1683698 <unknown>
+#15 0x57aae1694e2e <unknown>
+#16 0x7e05ec934aa4 <unknown>
+#17 0x7e05ec9c1a64 __clone
+
+
+======================================================================
+ERROR: test_user_sign.test_sign_in
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_user_sign.py", line 68, in test_sign_in
+    login(user_login_01, user_pw_01)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 176, in login
+    waitForXpath("//div[text() = 'Sign In']", 15).click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x652d36a983ea <unknown>
+#1 0x652d36497455 <unknown>
+#2 0x652d364ea146 <unknown>
+#3 0x652d364ea381 <unknown>
+#4 0x652d36535884 <unknown>
+#5 0x652d36532a1c <unknown>
+#6 0x652d364dd78f <unknown>
+#7 0x652d364de551 <unknown>
+#8 0x652d36a5befb <unknown>
+#9 0x652d36a5ee9d <unknown>
+#10 0x652d36a48588 <unknown>
+#11 0x652d36a5fa30 <unknown>
+#12 0x652d36a2f000 <unknown>
+#13 0x652d36a854c8 <unknown>
+#14 0x652d36a85698 <unknown>
+#15 0x652d36a96e2e <unknown>
+#16 0x7bc35f6f0aa4 <unknown>
+#17 0x7bc35f77da64 __clone
+
+
+======================================================================
+ERROR: test_user_sign.test_right_login
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_user_sign.py", line 170, in test_right_login
+    enter_bio(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_user_sign.py", line 32, in enter_bio
+    waitForXpath("//div[text() = 'Sign Up']", 15).click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.StaleElementReferenceException: Message: stale element reference: stale element not found in the current frame
+  (Session info: chrome=147.0.7727.101); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#stale-element-reference-exception
+Stacktrace:
+#0 0x652d36a983ea <unknown>
+#1 0x652d36497455 <unknown>
+#2 0x652d3649e301 <unknown>
+#3 0x652d364a0b3b <unknown>
+#4 0x652d364a0be3 <unknown>
+#5 0x652d364f11a1 <unknown>
+#6 0x652d364ef032 <unknown>
+#7 0x652d364ec579 <unknown>
+#8 0x652d364eb677 <unknown>
+#9 0x652d364df682 <unknown>
+#10 0x652d364defc7 <unknown>
+#11 0x652d36532a1c <unknown>
+#12 0x652d364dd78f <unknown>
+#13 0x652d364de551 <unknown>
+#14 0x652d36a5befb <unknown>
+#15 0x652d36a5ee9d <unknown>
+#16 0x652d36a48588 <unknown>
+#17 0x652d36a5fa30 <unknown>
+#18 0x652d36a2f000 <unknown>
+#19 0x652d36a854c8 <unknown>
+#20 0x652d36a85698 <unknown>
+#21 0x652d36a96e2e <unknown>
+#22 0x7bc35f6f0aa4 <unknown>
+#23 0x7bc35f77da64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical.test_lexical_body
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical.py", line 45, in test_lexical_body
+    waitForXpath("//tbody/tr[3]/td[2]/ul/li/span[text() = '" + text_to_verify + "']")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x638c73d023ea <unknown>
+#1 0x638c73701455 <unknown>
+#2 0x638c73754146 <unknown>
+#3 0x638c73754381 <unknown>
+#4 0x638c7379f884 <unknown>
+#5 0x638c7379ca1c <unknown>
+#6 0x638c7374778f <unknown>
+#7 0x638c73748551 <unknown>
+#8 0x638c73cc5efb <unknown>
+#9 0x638c73cc8e9d <unknown>
+#10 0x638c73cb2588 <unknown>
+#11 0x638c73cc9a30 <unknown>
+#12 0x638c73c99000 <unknown>
+#13 0x638c73cef4c8 <unknown>
+#14 0x638c73cef698 <unknown>
+#15 0x638c73d00e2e <unknown>
+#16 0x766934ffbaa4 <unknown>
+#17 0x766935088a64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical.test_order_meaning
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical.py", line 64, in test_order_meaning
+    waitForXpath("//tbody/tr[8]/td[3]/ul/li/span[text() = '" + text_to_verify + "']", 10)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x638c73d023ea <unknown>
+#1 0x638c73701455 <unknown>
+#2 0x638c73754146 <unknown>
+#3 0x638c73754381 <unknown>
+#4 0x638c7379f884 <unknown>
+#5 0x638c7379ca1c <unknown>
+#6 0x638c7374778f <unknown>
+#7 0x638c73748551 <unknown>
+#8 0x638c73cc5efb <unknown>
+#9 0x638c73cc8e9d <unknown>
+#10 0x638c73cb2588 <unknown>
+#11 0x638c73cc9a30 <unknown>
+#12 0x638c73c99000 <unknown>
+#13 0x638c73cef4c8 <unknown>
+#14 0x638c73cef698 <unknown>
+#15 0x638c73d00e2e <unknown>
+#16 0x766934ffbaa4 <unknown>
+#17 0x766935088a64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical_02.test_cognates_add_connection_default_search_01
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_02.py", line 24, in test_cognates_add_connection_default_search_01
+    check_text_of_element(xpath="//a[starts-with(text(),'Paradigms')]",
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 373, in check_text_of_element
+    element = waitForXpath(xpath, timeout)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5de60261d3ea <unknown>
+#1 0x5de60201c455 <unknown>
+#2 0x5de60206f146 <unknown>
+#3 0x5de60206f381 <unknown>
+#4 0x5de6020ba884 <unknown>
+#5 0x5de6020b7a1c <unknown>
+#6 0x5de60206278f <unknown>
+#7 0x5de602063551 <unknown>
+#8 0x5de6025e0efb <unknown>
+#9 0x5de6025e3e9d <unknown>
+#10 0x5de6025cd588 <unknown>
+#11 0x5de6025e4a30 <unknown>
+#12 0x5de6025b4000 <unknown>
+#13 0x5de60260a4c8 <unknown>
+#14 0x5de60260a698 <unknown>
+#15 0x5de60261be2e <unknown>
+#16 0x720630108aa4 <unknown>
+#17 0x720630195a64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical_03.test_cognates_button
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_03.py", line 69, in test_cognates_button
+    wait_for_successful_click("//body[*]/div[3]/div[*]/div[*]/button[text() = 'Cancel']", 15)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 395, in wait_for_successful_click
+    WebDriverWait(cdriver(), current_timeout).until(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+
+
+======================================================================
+ERROR: test_view_lexical_03.test_search_and_cognates_button
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_03.py", line 81, in test_search_and_cognates_button
+    open_initial_page()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 269, in open_initial_page
+    waitForXpath("//span[text() = 'Lingvodoc 3.0']", 10).click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <span class="lingvodoc-logo">...</span> is not clickable at point (452, 30). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x55782d4bf3ea <unknown>
+#1 0x55782cebe455 <unknown>
+#2 0x55782cf183fb <unknown>
+#3 0x55782cf16032 <unknown>
+#4 0x55782cf13579 <unknown>
+#5 0x55782cf12677 <unknown>
+#6 0x55782cf06682 <unknown>
+#7 0x55782cf05fc7 <unknown>
+#8 0x55782cf59a1c <unknown>
+#9 0x55782cf0478f <unknown>
+#10 0x55782cf05551 <unknown>
+#11 0x55782d482efb <unknown>
+#12 0x55782d485e9d <unknown>
+#13 0x55782d46f588 <unknown>
+#14 0x55782d486a30 <unknown>
+#15 0x55782d456000 <unknown>
+#16 0x55782d4ac4c8 <unknown>
+#17 0x55782d4ac698 <unknown>
+#18 0x55782d4bde2e <unknown>
+#19 0x7b9d443a5aa4 <unknown>
+#20 0x7b9d44432a64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical_03.test_cognates_add_connection_default_search_02
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_03.py", line 120, in test_cognates_add_connection_default_search_02
+    open_initial_page()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 269, in open_initial_page
+    waitForXpath("//span[text() = 'Lingvodoc 3.0']", 10).click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <span class="lingvodoc-logo">...</span> is not clickable at point (452, 30). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x55782d4bf3ea <unknown>
+#1 0x55782cebe455 <unknown>
+#2 0x55782cf183fb <unknown>
+#3 0x55782cf16032 <unknown>
+#4 0x55782cf13579 <unknown>
+#5 0x55782cf12677 <unknown>
+#6 0x55782cf06682 <unknown>
+#7 0x55782cf05fc7 <unknown>
+#8 0x55782cf59a1c <unknown>
+#9 0x55782cf0478f <unknown>
+#10 0x55782cf05551 <unknown>
+#11 0x55782d482efb <unknown>
+#12 0x55782d485e9d <unknown>
+#13 0x55782d46f588 <unknown>
+#14 0x55782d486a30 <unknown>
+#15 0x55782d456000 <unknown>
+#16 0x55782d4ac4c8 <unknown>
+#17 0x55782d4ac698 <unknown>
+#18 0x55782d4bde2e <unknown>
+#19 0x7b9d443a5aa4 <unknown>
+#20 0x7b9d44432a64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical_03.test_cognates_add_connection_search_performance
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_03.py", line 145, in test_cognates_add_connection_search_performance
+    open_initial_page()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 269, in open_initial_page
+    waitForXpath("//span[text() = 'Lingvodoc 3.0']", 10).click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <span class="lingvodoc-logo">...</span> is not clickable at point (452, 30). Other element would receive the click: <div class="ui page modals dimmer transition visible active" style="display: flex !important;">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x55782d4bf3ea <unknown>
+#1 0x55782cebe455 <unknown>
+#2 0x55782cf183fb <unknown>
+#3 0x55782cf16032 <unknown>
+#4 0x55782cf13579 <unknown>
+#5 0x55782cf12677 <unknown>
+#6 0x55782cf06682 <unknown>
+#7 0x55782cf05fc7 <unknown>
+#8 0x55782cf59a1c <unknown>
+#9 0x55782cf0478f <unknown>
+#10 0x55782cf05551 <unknown>
+#11 0x55782d482efb <unknown>
+#12 0x55782d485e9d <unknown>
+#13 0x55782d46f588 <unknown>
+#14 0x55782d486a30 <unknown>
+#15 0x55782d456000 <unknown>
+#16 0x55782d4ac4c8 <unknown>
+#17 0x55782d4ac698 <unknown>
+#18 0x55782d4bde2e <unknown>
+#19 0x7b9d443a5aa4 <unknown>
+#20 0x7b9d44432a64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical_03.test_perspective_info_loading
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_03.py", line 180, in test_perspective_info_loading
+    waitForXpath("//button[text() = 'Add lexical entry']", 0, before=0)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x55782d4bf3ea <unknown>
+#1 0x55782cebe455 <unknown>
+#2 0x55782cf11146 <unknown>
+#3 0x55782cf11381 <unknown>
+#4 0x55782cf5c884 <unknown>
+#5 0x55782cf59a1c <unknown>
+#6 0x55782cf0478f <unknown>
+#7 0x55782cf05551 <unknown>
+#8 0x55782d482efb <unknown>
+#9 0x55782d485e9d <unknown>
+#10 0x55782d46f588 <unknown>
+#11 0x55782d486a30 <unknown>
+#12 0x55782d456000 <unknown>
+#13 0x55782d4ac4c8 <unknown>
+#14 0x55782d4ac698 <unknown>
+#15 0x55782d4bde2e <unknown>
+#16 0x7b9d443a5aa4 <unknown>
+#17 0x7b9d44432a64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical_new_perspective.test_create_new_perspective
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_new_perspective.py", line 21, in test_create_new_perspective
+    waitForXpath("//button[contains(text(), 'Add lexical entry')]", 15)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5d04d1f3e3ea <unknown>
+#1 0x5d04d193d455 <unknown>
+#2 0x5d04d1990146 <unknown>
+#3 0x5d04d1990381 <unknown>
+#4 0x5d04d19db884 <unknown>
+#5 0x5d04d19d8a1c <unknown>
+#6 0x5d04d198378f <unknown>
+#7 0x5d04d1984551 <unknown>
+#8 0x5d04d1f01efb <unknown>
+#9 0x5d04d1f04e9d <unknown>
+#10 0x5d04d1eee588 <unknown>
+#11 0x5d04d1f05a30 <unknown>
+#12 0x5d04d1ed5000 <unknown>
+#13 0x5d04d1f2b4c8 <unknown>
+#14 0x5d04d1f2b698 <unknown>
+#15 0x5d04d1f3ce2e <unknown>
+#16 0x7405b640eaa4 <unknown>
+#17 0x7405b649ba64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical_properties.test_properties_location
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_properties.py", line 67, in test_properties_location
+    waitForXpath("//div[contains(@class, 'lingvo-breadcrumbs')]//div[text() = '" + dictionary_02 + "']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x6294cdbd53ea <unknown>
+#1 0x6294cd5d4455 <unknown>
+#2 0x6294cd627146 <unknown>
+#3 0x6294cd627381 <unknown>
+#4 0x6294cd672884 <unknown>
+#5 0x6294cd66fa1c <unknown>
+#6 0x6294cd61a78f <unknown>
+#7 0x6294cd61b551 <unknown>
+#8 0x6294cdb98efb <unknown>
+#9 0x6294cdb9be9d <unknown>
+#10 0x6294cdb85588 <unknown>
+#11 0x6294cdb9ca30 <unknown>
+#12 0x6294cdb6c000 <unknown>
+#13 0x6294cdbc24c8 <unknown>
+#14 0x6294cdbc2698 <unknown>
+#15 0x6294cdbd3e2e <unknown>
+#16 0x79a684326aa4 <unknown>
+#17 0x79a6843b3a64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical_roles.test_remove_user
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_roles.py", line 32, in test_remove_user
+    waitForXpath("//div[contains(@class,'visible active')]//div/table//th[2][text() = '" + user + "']", 10)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x623c9b6053ea <unknown>
+#1 0x623c9b004455 <unknown>
+#2 0x623c9b057146 <unknown>
+#3 0x623c9b057381 <unknown>
+#4 0x623c9b0a2884 <unknown>
+#5 0x623c9b09fa1c <unknown>
+#6 0x623c9b04a78f <unknown>
+#7 0x623c9b04b551 <unknown>
+#8 0x623c9b5c8efb <unknown>
+#9 0x623c9b5cbe9d <unknown>
+#10 0x623c9b5b5588 <unknown>
+#11 0x623c9b5cca30 <unknown>
+#12 0x623c9b59c000 <unknown>
+#13 0x623c9b5f24c8 <unknown>
+#14 0x623c9b5f2698 <unknown>
+#15 0x623c9b603e2e <unknown>
+#16 0x715d56e65aa4 <unknown>
+#17 0x715d56ef2a64 __clone
+
+
+======================================================================
+ERROR: test_view_lexical_roles.test_add_user
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_roles.py", line 51, in test_add_user
+    waitForXpath("//div[contains(@class,'visible active')]//button[text() = 'Add' and not(contains(@class, 'disabled'))]").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x623c9b6053ea <unknown>
+#1 0x623c9b004455 <unknown>
+#2 0x623c9b057146 <unknown>
+#3 0x623c9b057381 <unknown>
+#4 0x623c9b0a2884 <unknown>
+#5 0x623c9b09fa1c <unknown>
+#6 0x623c9b04a78f <unknown>
+#7 0x623c9b04b551 <unknown>
+#8 0x623c9b5c8efb <unknown>
+#9 0x623c9b5cbe9d <unknown>
+#10 0x623c9b5b5588 <unknown>
+#11 0x623c9b5cca30 <unknown>
+#12 0x623c9b59c000 <unknown>
+#13 0x623c9b5f24c8 <unknown>
+#14 0x623c9b5f2698 <unknown>
+#15 0x623c9b603e2e <unknown>
+#16 0x715d56e65aa4 <unknown>
+#17 0x715d56ef2a64 __clone
+
+
+======================================================================
+ERROR: test_view_paradigms.test_paradigms_view_order
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_paradigms.py", line 81, in test_paradigms_view_order
+    waitForXpath("//div/span[text() = '" + word + "']/../../../../..//button[starts-with(text(), 'Paradigm and contexts  (')]", 20).click()
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 94, in click
+    self._execute(Command.CLICK_ELEMENT)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webelement.py", line 395, in _execute
+    return self._parent.execute(command, params)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/webdriver.py", line 348, in execute
+    self.error_handler.check_response(response)
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/remote/errorhandler.py", line 229, in check_response
+    raise exception_class(message, screen, stacktrace)
+selenium.common.exceptions.ElementClickInterceptedException: Message: element click intercepted: Element <button class="ui basic icon left labeled button lingvo-labeled-button">...</button> is not clickable at point (1426, 893). Other element would receive the click: <div class="lingvo-pagination-block__goto">...</div>
+  (Session info: chrome=147.0.7727.101)
+Stacktrace:
+#0 0x59c0efc693ea <unknown>
+#1 0x59c0ef668455 <unknown>
+#2 0x59c0ef6c23fb <unknown>
+#3 0x59c0ef6c0032 <unknown>
+#4 0x59c0ef6bd579 <unknown>
+#5 0x59c0ef6bc677 <unknown>
+#6 0x59c0ef6b0682 <unknown>
+#7 0x59c0ef6affc7 <unknown>
+#8 0x59c0ef703a1c <unknown>
+#9 0x59c0ef6ae78f <unknown>
+#10 0x59c0ef6af551 <unknown>
+#11 0x59c0efc2cefb <unknown>
+#12 0x59c0efc2fe9d <unknown>
+#13 0x59c0efc19588 <unknown>
+#14 0x59c0efc30a30 <unknown>
+#15 0x59c0efc00000 <unknown>
+#16 0x59c0efc564c8 <unknown>
+#17 0x59c0efc56698 <unknown>
+#18 0x59c0efc67e2e <unknown>
+#19 0x7599a36d3aa4 <unknown>
+#20 0x7599a3760a64 __clone
+
+
+======================================================================
+ERROR: test_view_published_convertion.test_properties_for_converted_dict
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_published_convertion.py", line 68, in test_properties_for_converted_dict
+    waitForXpath("//div[contains(@class, 'ui dropdown link item')]//div[text() = '" + new_dictionary + "']").click()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5cdf5d0873ea <unknown>
+#1 0x5cdf5ca86455 <unknown>
+#2 0x5cdf5cad9146 <unknown>
+#3 0x5cdf5cad9381 <unknown>
+#4 0x5cdf5cb24884 <unknown>
+#5 0x5cdf5cb21a1c <unknown>
+#6 0x5cdf5cacc78f <unknown>
+#7 0x5cdf5cacd551 <unknown>
+#8 0x5cdf5d04aefb <unknown>
+#9 0x5cdf5d04de9d <unknown>
+#10 0x5cdf5d037588 <unknown>
+#11 0x5cdf5d04ea30 <unknown>
+#12 0x5cdf5d01e000 <unknown>
+#13 0x5cdf5d0744c8 <unknown>
+#14 0x5cdf5d074698 <unknown>
+#15 0x5cdf5d085e2e <unknown>
+#16 0x79a97207aaa4 <unknown>
+#17 0x79a972107a64 __clone
+
+
+======================================================================
+ERROR: test_view_published_convertion.test_remove_dictionary
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_published_convertion.py", line 78, in test_remove_dictionary
+    close_dialog_x() #close the previous dialog
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 287, in close_dialog_x
+    wait_visible_click(xpath)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 130, in f_click
+    element = f(*args, **kwargs)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 179, in waitForXpath
+    wait_until(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 90, in wait_until
+    wait_method(
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/selenium/webdriver/support/wait.py", line 105, in until
+    raise TimeoutException(message, screen, stacktrace)
+selenium.common.exceptions.TimeoutException: Message: 
+Stacktrace:
+#0 0x5cdf5d0873ea <unknown>
+#1 0x5cdf5ca86455 <unknown>
+#2 0x5cdf5cad9146 <unknown>
+#3 0x5cdf5cad9381 <unknown>
+#4 0x5cdf5cb24884 <unknown>
+#5 0x5cdf5cb21a1c <unknown>
+#6 0x5cdf5cacc78f <unknown>
+#7 0x5cdf5cacd551 <unknown>
+#8 0x5cdf5d04aefb <unknown>
+#9 0x5cdf5d04de9d <unknown>
+#10 0x5cdf5d037588 <unknown>
+#11 0x5cdf5d04ea30 <unknown>
+#12 0x5cdf5d01e000 <unknown>
+#13 0x5cdf5d0744c8 <unknown>
+#14 0x5cdf5d074698 <unknown>
+#15 0x5cdf5d085e2e <unknown>
+#16 0x79a97207aaa4 <unknown>
+#17 0x79a972107a64 __clone
+
+
+======================================================================
+FAIL: test_cognate_multi_analysis.test_cognate_multi_analysis_compute
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_cognate_multi_analysis.py", line 28, in test_cognate_multi_analysis_compute
+    assert_equal(len(get_elements("//h3[contains(text(), 'Analysis results')]")), 1, "Analysis results should be found")
+AssertionError: 0 != 1 : Analysis results should be found
+
+======================================================================
+FAIL: test_dictionaries.test_delete_results
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_dictionaries.py", line 360, in test_delete_results
+    assert len(get_elements(data)) == old_num, "Element must stay put after 'Cancel' press"
+AssertionError: Element must stay put after 'Cancel' press
+
+======================================================================
+FAIL: test_localization.test_map_search_loc
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_localization.py", line 36, in test_map_search_loc
+    check_localization(to_exclude=["//div[@class = 'leaflet']"],
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 796, in check_localization
+    assert not(pure_text['gb']), f"[{comment}] These phrases are not translated: {pure_text['gb']}"
+AssertionError: [Map search] These phrases are not translated: {'Affix', 'Этнокультурный комментарий', 'Подгруппа', 'Анг. пер. прим. зн. 2', 'Заимствование', 'Формально-семантическая структура', 'Грамматическая информация', 'Современный язык', 'Этимология', 'Страница', 'Фитоним на латинском', 'Происхождение', 'Кулаковский', 'Явление', 'Место произрастания', 'Топоним', 'Значение в БТСЯЯ', 'География', 'Особенности', 'Русский', 'POS', 'Место', 'Источник данных', 'Гр. инф. зн. 3', 'ДСЯС', 'Тип топонима', 'Семантическое значение', 'Североюкагир.', 'Японский', 'слово', 'Hanyue translation', 'Значение на русском', 'Акцентная парадигма', 'Реакция', 'калмыцкий', 'Координаты', 'Word with affix', 'Авторская запись (графическая вариативность)', 'Значение на англ. яз.', 'Другой диалект', 'Испанский', 'ДСЯЯ', 'Прим. зн. 2', 'Рус. пер. прим. зн. 2', 'Примечания', 'Когнаты', 'Рус. пер. зн. 2', 'Буквальный перевод', 'Формула значения', 'Рус. пер. зн. 3', 'Семейство', 'Анг. пер. зн. 2', 'происхождение', 'Южноюкагир.', 'Анг. пер. зн. 3', 'Описание ситуации', 'тип топонима', 'Dictionary orthography', 'Реконструкция  (протоформа)', 'Калмыцкий, перевод', 'Транскрипция', 'Starling ID', 'Значение в словаре Э.К.Пекарского', 'Фитоним на якутском', 'Ботаническое название на русском', 'Картографическое название', 'Название на якутском', 'Библиография', 'Мотивационный признак', 'Перевод примеров', 'Слово в словаре', 'Словообразование', 'Перевод на калмыцкий язык', 'Прим. зн. 3', 'Пример', 'Рус. пер. прим. зн. 3', 'Праоснова', 'Диалект (район)', 'Анг. пер. прим. зн. 3', 'Калмыцкий, лексема', 'Бурятский, лексема', 'Гр. инф. зн. 2', 'Meaning of affix', 'Состав', 'Название', 'Название на русском', 'Способ образования', 'Сема'}
+
+======================================================================
+FAIL: test_localization.test_create_corpus_loc
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_localization.py", line 42, in test_create_corpus_loc
+    check_localization(click_before=["//a[contains(@class, 'link step')][3]",
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 796, in check_localization
+    assert not(pure_text['gb']), f"[{comment}] These phrases are not translated: {pure_text['gb']}"
+AssertionError: [Add perspectives] These phrases are not translated: {'Пример (Text)', 'Диагностические контексты 11 (Text)', 'диал. Ал. (Text)', 'Перевод на рус. яз с гол. яз. (Text)', 'Место (Text)', 'Диагностический контекст 1 (Text)', 'Word with affix (Text)', 'Стандартный вариант (Text)', 'Русский (Text)', 'Сема (Text)', 'Акцентная парадигма (Text)', 'STPRO (Text)', 'Диагностические контексты 3 (Text)', 'Особенности (Text)', 'диал. Алд. (Text)', 'Орфографическая проблема + перевод с алюторского  (Text)', 'чердынский (Text)', 'Монгорский, лексема (Text)', 'Количество носителей (Text)', 'диал. Верх. (Text)', 'диал. УЯ. (Text)', 'диал. Нюр. (Text)', 'Часть речи (Text)', 'диал. Ханг. (Text)', 'диал. жиг. (Text)', 'бурятский (Text)', 'Место произрастания (Text)', 'Dictionary orthography (Text)', 'архив Шёгрена (Text)', 'Группа (Text)', 'диал. Олекм. (Text)', 'диал. Ср.-Кол. (Text)', 'диал. УЯ (Text)', 'Контексты, парадигма (Link)', 'Диагностические контексты 10 (Text)', 'Координаты (Text)', 'Дунсянский, лексема (Text)', 'Ботаническое название на русском (Text)', 'Акцентуация л-part (Text)', 'Лексическая особенность (Text)', 'Калмыцкий, лексема (Text)', 'Рус. пер. прим. зн. 2 (Text)', 'Английский перевод примера (Text)', 'Tylovaj (Text)', 'Язык-источник (Text)', 'Meaning of affix (Text)', 'Географические координаты из Яндекс.Карты (Link)', 'Баллы (Text)', 'монгорский (Text)', 'Примеры на калмыцком языке (Text)', 'диал. Оленёк. (Text)', 'Бурятский, лексема (Text)', 'диал. лен. (Text)', 'Гр. инф. зн. 2 (Text)', 'халхаский (Text)', 'Однокоренные слова (Link)', 'диал. Аб. (Text)', 'Звук (Sound)', 'Этн. ком. зн. 3 (Text)', 'диал. ленск. (Text)', 'диал. Вилюй. (Text)', 'происхождение (Text)', 'Анг. пер. зн. 3 (Text)', 'The Sara yogurs in Kluadjek-gol  (Text)', 'Реконструкция  (протоформа) (Text)', 'Характер гласного (Text)', 'Русский перевод (Text)', 'Слово в словаре (Text)', 'Халхаский, перевод (Text)', 'Грамматическая информация (Text)', 'Подгруппа (Text)', 'Авторская запись (графическая вариативность) (Text)', 'Диагностические контексты 5 (Text)', 'русский (Text)', 'Тег (Grouping Tag)', 'Этн. ком. зн. 2 (Text)', 'Фото рукописи  (Image)', 'другой диалект (Text)', 'диал. В.-Кол. (Text)', 'Значение на башкирском (Markup)', 'Слово на пелымском диалекте (Text)', 'Однокоренные слова (Text)', 'а. п. (Text)', 'словарная форма (Text)', 'диал. Сунт. (Text)', 'Order (Ordering)', 'Явление (Text)', 'Прим. зн. 2 (Text)', 'Значение в словаре Э.К.Пекарского (Text)', 'Кулаковский (Text)', 'Халхаский, лексема (Text)', 'Акцентуация ш-part (Text)', 'диал. Таттин. (Text)', 'Classical mongol (Text)', 'Генеалогия (Text)', 'Состав (Text)', 'Перевод праформы или источника (Text)', 'Значение в БТСЯЯ (Text)', 'Название на русском (Text)', 'Семантическое значение (Text)', 'Диагностические контексты 9 (Text)', 'Уровень владения (Text)', 'нет (Text)', 'Реакция (Text)', 'Диагностические контексты 8 (Text)', 'Чусовой мансийский (Text)', 'Гр. инф. зн. 3 (Text)', 'Лексема на голландском языке (Text)', 'Старописьменный, монгольский (Text)', 'Березовский мансийский на р. Сосьва (архив Миллера) (Text)', 'Hanyue translation (Text)', 'Диагностические контексты 2 (Text)', 'звук (Sound)', 'CT (Markup)', 'transcript_shor (Text)', 'Название (Text)', 'Диагностические контексты 4 (Text)', 'Русский перевод примера (Text)', 'Этимология (Text)', 'Акцентуация 2Pl Prae (Markup)', 'Калмыцкий, перевод (Text)', '(Орфографическая проблема) перевод с алюторского  (Text)', 'word_correct (Text)', 'Бурятский, перевод (Text)', 'Буквальный перевод (Text)', 'Дагурский, перевод (Text)', 'Южноюкагир. (Text)', 'диал. Аллаих. (Text)', 'Словарная статья (Text)', 'Позиция (Text)', 'Фото диктора (Image)', 'Дунсянский, перевод (Text)', 'Wsch. Kor. (Text)', 'Топоним (Text)', 'word_morph (Markup)', 'Звучание (Sound)', 'Ursygurt (Text)', 'Аспектуальная форма (Text)', 'диал. Ессей. (Text)', 'диал. бул. (Text)', 'Формула значения (Text)', 'диал. Лен. (Text)', 'Библиография (Text)', 'Современный язык (Text)', 'Перевод примеров (Text)', 'Диагностические контексты 7 (Text)', 'Акцентуация 1Sg Prae (Text)', 'Диалект (район) (Text)', 'сосьвинский (п.Хулимсунт) (Text)', 'Значение на башкирском (Text)', 'диал. Эв.-Быт. (Text)', 'Примечания (Text)', 'Географические координаты (Link)', 'березовский (Text)', 'Название на якутском (Text)', 'Рус. пер. прим. зн. 3 (Text)', 'Мотивационный признак (Text)', 'The Saro-Yogurs in Machuaugtzŭ (Text)', 'POS (Text)', 'ДСЯЯ (Text)', 'Транскрипция (Text)', 'параллели (Text)', 'Акцентуация 2Pl Prae (Text)', 'Grammar features (Text)', 'диал. Бул. (Text)', 'Лексема на немецком языке (Text)', 'Способ образования (Text)', 'Баоаньский, лексема (Text)', 'Анг. пер. прим. зн. 3 (Text)', 'Возраст (Text)', 'диал. В.-Вил. (Text)', 'подкласс (Image)', 'Диагностические контексты 6 (Text)', 'диал. Чур. (Text)', 'диал. Мом. (Text)', 'Контексты, парадигма (Text)', 'Фитоним на якутском (Text)', 'юкондинский (Text)', 'Варианты орфографической записи (Text)', 'Starling ID (Text)', 'Картографическое название (Text)', 'Словообразование (Text)', 'диал. Ойм. (Text)', 'ДСЯС (Text)', 'Акцентуация н-part (Text)', 'Английский перевод (Text)', 'тип топонима (Text)', 'Этнокультурный комментарий (Text)', 'калмыцкий (Text)', 'диал. Мег.-Кан. (Text)', 'Тип топонима (Text)', 'класс глагола (Text)', 'Праформа или источник (Text)', 'диал. олекм. (Text)', 'Фитоним на алтайском (Text)', 'дагурский (Text)', 'Анг. пер. прим. зн. 2 (Text)', 'Место произрастания (Grouping Tag)', 'Праоснова (Text)', 'Североюкагир. (Text)', 'Название на латинском (Text)', 'The Shera-Yogurs in K’anglungssŭ (Text)', 'Географический термин (Text)', 'Эрзянский  (Text)', 'Когнаты (Text)', 'Прим. зн. 3 (Text)', 'сургут. XXI в. (Text)', 'Дагурский, лексема (Text)', 'дунсянский (Text)', 'Контексты и парадигма (Text)', ' (Text)', 'Японский (Text)', 'Английский (Text)', 'Описание ситуации (Text)', 'Фитоним на латинском (Text)', 'название географического термина на якутском языке (Text)', 'диал. Анабар. (Text)', 'Источник данных (Text)', 'The Shera Yogurs in Kluadjek-gol  (Text)', 'Рус. пер. зн. 2 (Text)', 'соликамский (Text)', 'Монгольский, лексема (Text)', 'верхотурский (Text)', 'диал. УА. (Text)', 'Заимствование (Text)', 'Рус. пер. зн. 3 (Text)', 'Формально-семантическая структура (Text)', 'Страница (Text)', 'баоаньский (Text)', 'Order (Text)', 'слово (Text)', 'Перевод на калмыцкий язык (Text)', 'Другой диалект (Text)', 'часть речи (Text)', 'кунгурский (Text)', 'среднеобский (Text)', 'Монгорский, перевод (Text)', 'Происхождение (Text)', 'transcript_int (Text)', 'диал. Жиг. (Text)', 'Шёгрен-Паллас (Text)', 'диал. Кобяй. (Text)', 'География (Text)', 'Перевод с голландского языка (Text)', 'Affix (Text)', 'Семейство (Text)', 'Сысольский (Text)', 'сосьвинский (ляпинский говор) (Text)', 'Swest (Text)', 'Значение на русском (Text)', 'Баоаньский, перевод (Text)', 'Значение на англ. яз. (Text)', 'Испанский (Text)', 'Анг. пер. зн. 2 (Text)', 'диал. Горн. (Text)'}
+
+======================================================================
+FAIL: test_localization.test_view_dict_loc
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_localization.py", line 50, in test_view_dict_loc
+    check_localization(comment="/dictionaries_all")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 796, in check_localization
+    assert not(pure_text['gb']), f"[{comment}] These phrases are not translated: {pure_text['gb']}"
+AssertionError: [/dictionaries_all] These phrases are not translated: {'Каталанский [1]', 'П', 'Валлийский [1]', 'Прамонгольский [2]', 'К', 'В'}
+
+======================================================================
+FAIL: test_localization.test_cognate_loc
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_localization.py", line 72, in test_cognate_loc
+    check_localization(
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 796, in check_localization
+    assert not(pure_text['gb']), f"[{comment}] These phrases are not translated: {pure_text['gb']}"
+AssertionError: [Cognate acoustic analysis] These phrases are not translated: {'Березовский мансийский на р. Сосьва (архив Миллера)', 'Слово на пелымском диалекте', 'Название на латинском', 'Чусовой мансийский', 'Название на русском'}
+
+======================================================================
+FAIL: test_localization.test_merge_suggestions_loc
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_localization.py", line 85, in test_merge_suggestions_loc
+    check_localization(to_exclude=["//span[@class = 'lingvo-entry-content']"],
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/config.py", line 796, in check_localization
+    assert not(pure_text['gb']), f"[{comment}] These phrases are not translated: {pure_text['gb']}"
+AssertionError: [Merge suggestions] These phrases are not translated: {'Neuro cognate suggestions', 'a.*', 'A≠a', 'Neuro cognate multi-language suggestions'}
+
+======================================================================
+FAIL: test_parser_sah.test_text_markup_word_01
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 121, in test_text_markup_word_01
+    assert_in('N,nom,cop,aor,p3,sg', waitForXpath("//span[text() = 'gr: ']/..").text)
+AssertionError: 'N,nom,cop,aor,p3,sg' not found in 'gr: N,nom'
+
+======================================================================
+FAIL: test_parser_sah.test_user_defined_variant_dialog
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 135, in test_user_defined_variant_dialog
+    assert_equal(gr_variant_01, value)
+AssertionError: 'N,nom,cop,aor,p3,sg' != 'N,nom'
+- N,nom,cop,aor,p3,sg
++ N,nom
+
+
+======================================================================
+FAIL: test_parser_sah.test_variant_edition
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_parser_sah.py", line 140, in test_variant_edition
+    assert_equal(gr_variant_01, value)
+AssertionError: 'N,nom,cop,aor,p3,sg' != 'N,nom'
+- N,nom,cop,aor,p3,sg
++ N,nom
+
+
+======================================================================
+FAIL: test_publish.test_unauthorized_open_dictionary
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_publish.py", line 115, in test_unauthorized_open_dictionary
+    assert_xpath_absents(total, "The content must not be shown for unauthorized users")
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 292, in assert_xpath_absents
+    assert not found, assert_msg
+AssertionError
+
+======================================================================
+FAIL: test_tools_distance_map.test_select_dictionary
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_distance_map.py", line 134, in test_select_dictionary
+    assert len(dicts) == len(select_en) == len(select_ru), "Not every dictionary has 'Select' button"
+AssertionError: Not every dictionary has 'Select' button
+
+======================================================================
+FAIL: test_tools_search_03.test_ignore_diacritics
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_search_03.py", line 293, in test_ignore_diacritics
+    assert bool(re.search('[1-9]', fnd_text)) is is_found,\
+AssertionError: [OR mode] Found some entries but would not or vice versa
+
+======================================================================
+FAIL: test_tools_valency_01.test_hover_over
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_01.py", line 48, in test_hover_over
+    assert_equal(len(get_elements("//span[text() = '" + word_01 + "']")), 1, "there should be 1 item")
+AssertionError: 0 != 1 : there should be 1 item
+
+======================================================================
+FAIL: test_tools_valency_04.test_create_valency_data_02
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_04.py", line 37, in test_create_valency_data_02
+    assert_equal(text_to_verify, 'Instances (1-25/100):')
+AssertionError: 'Instances (1-25/31):' != 'Instances (1-25/100):'
+- Instances (1-25/31):
+?                 -
++ Instances (1-25/100):
+?                  ++
+
+
+======================================================================
+FAIL: test_tools_valency_04.test_create_valency_data_04
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_04.py", line 61, in test_create_valency_data_04
+    assert_equal(text_to_verify, 'Instances (1-25/100):')
+AssertionError: 'Instances (1-25/31):' != 'Instances (1-25/100):'
+- Instances (1-25/31):
+?                 -
++ Instances (1-25/100):
+?                  ++
+
+
+======================================================================
+FAIL: test_tools_valency_06.test_pagination
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_tools_valency_06.py", line 108, in test_pagination
+    assert len(get_elements(pgn)) == 2, "Two pagination panels are expected"
+AssertionError: Two pagination panels are expected
+
+======================================================================
+FAIL: test_user_sign.test_forbid_create_organization
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_user_sign.py", line 61, in test_forbid_create_organization
+    assert_xpath_absents("//button[text() = 'Add organization']",
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/./config/globconf.py", line 292, in assert_xpath_absents
+    assert not found, assert_msg
+AssertionError
+
+======================================================================
+FAIL: test_view_lexical_merge_suggestions.test_merge_on_several_pages
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/myrix/.local/lingvodoc-tests-venv/lib/python3.10/site-packages/nose/case.py", line 198, in runTest
+    self.test(*self.arg)
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_merge_suggestions.py", line 70, in test_merge_on_several_pages
+    merge_first_unmerged_group()
+  File "/home/myrix/claude-code/lingvodoc/workspace/lingvodoc-tests/frontend/tests/test_view_lexical_merge_suggestions.py", line 32, in merge_first_unmerged_group
+    assert False, "Cannot find group to merge"
+AssertionError: Cannot find group to merge
+
+----------------------------------------------------------------------
+Ran 387 tests in 6560.405s
+
+FAILED (SKIP=4, errors=91, failures=19)

@@ -1145,7 +1145,7 @@ Audit findings: 166 body-imports across 33 of 43 Keto-touched files; 90% (150) K
 Mechanical-pass approach (per user's recommendation, in favor of per-site review which would be days of work): applied uniform comment to every site lacking justification:
 > # inline import: quick and simple to prevent potential circular dependency; can be investigated more closely and perhaps refactored in the future.
 
-122 distinct comment insertions covering all 166 body-imports (some sites batch-counted as multi-name imports on the same line). Verified via `~/.claude/bin/check-body-imports`: 0 unjustified body-imports remaining across the change-set.
+122 distinct comment insertions covering all 166 body-imports (some sites batch-counted as multi-name imports on the same line). Verified via `~/.claude/_local_/bin/check-body-imports`: 0 unjustified body-imports remaining across the change-set.
 
 No runtime behavior change (comments are no-ops). Optional out-of-plan follow-up: per-site review to refine comments + restructure dep graph to eliminate circular-break necessity (multi-day effort).
 
@@ -1159,5 +1159,5 @@ No runtime behavior change (comments are no-ops). Optional out-of-plan follow-up
 | [`chunk_12/methodology_import_removal.md`](chunk_12/methodology_import_removal.md) | Decision narrative covering 3 reframings: post-commit safety net → pre-commit pyflakes for import-removal-only → pyflakes-on-every-edit as primary |
 | [`chunk_12/audit_module_level_imports.md`](chunk_12/audit_module_level_imports.md) | Body-imports audit + git-blame attribution + categorization + decision to mechanically apply uniform comment |
 | [`chunk_12/out_of_plan_followups.md`](chunk_12/out_of_plan_followups.md) | Items discovered during Chunk 12 that are not Chunk 12's responsibility but should be tracked |
-| `~/.claude/bin/post-import-cleanup-check` | Git-history body-grep tool (layer 3 retroactive audit) — general tool, lives in `~/.claude/bin/` |
-| `~/.claude/bin/check-body-imports` | Body-import justification-comment checker — general tool, lives in `~/.claude/bin/` |
+| `~/.claude/_local_/bin/post-import-cleanup-check` | Git-history body-grep tool (layer 3 retroactive audit) — general tool, lives in `~/.claude/_local_/bin/` |
+| `~/.claude/_local_/bin/check-body-imports` | Body-import justification-comment checker — general tool, lives in `~/.claude/_local_/bin/` |
