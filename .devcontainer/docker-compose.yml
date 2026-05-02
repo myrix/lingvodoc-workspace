@@ -59,6 +59,18 @@ services:
       - ${HOME}/claude-code/claude-code/workspace:/home/myrix/claude-code/claude-code/workspace
       - ${HOME}/claude-code/claude-code/exchange:/home/myrix/claude-code/claude-code/exchange
       - ${HOME}/.claude:/home/myrix/.claude
+      # Archive-view bind mounts (Docker layers them on top of the main
+      # ~/.claude mount above; see workspace/plans/2026_05_02_home_claude_archival/
+      # for the design).
+      - ${HOME}/.claude/projects:/home/myrix/.claude/_archive_/projects
+      - ${HOME}/.claude/tasks:/home/myrix/.claude/_archive_/tasks
+      - ${HOME}/.claude/file-history:/home/myrix/.claude/_archive_/file-history
+      - ${HOME}/.claude/backups:/home/myrix/.claude/_archive_/backups
+      - ${HOME}/.claude/history.jsonl:/home/myrix/.claude/_archive_/history.jsonl
+      # Off-site mirror repos (host-path-consistent). Single rw mount each;
+      # hook-driven git pull writes here on every Stop.
+      - ${HOME}/claude-code/_home_claude_:/home/myrix/claude-code/_home_claude_
+      - ${HOME}/claude-code/_home_claude_archive_:/home/myrix/claude-code/_home_claude_archive_
       - ${HOME}/.claude.json:/home/myrix/.claude.json
       - ${HOME}/Screenshots:/home/myrix/Screenshots:ro
       # X11 socket mount (RO). Host needs 'xhost +local:' once per boot
