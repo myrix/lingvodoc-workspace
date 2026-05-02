@@ -51,6 +51,13 @@ services:
     tmpfs:
       - /run:size=256M,mode=755
     volumes:
+      # Cross-project read-only base mount. All of ~/claude-code/ is visible
+      # at the same path inside the container; the rw mounts below for this
+      # project's workspace/exchange (and the infra cross-mount, plus the
+      # _home_claude_* mirrors) layer on top via kernel mount stacking
+      # (deeper paths shadow shallower ones). See workspace/plans/
+      # 2026_05_02_cross_project_ro_mount/ for design + rationale.
+      - ${HOME}/claude-code:/home/myrix/claude-code:ro
       - ${HOME}/claude-code/lingvodoc/workspace:/home/myrix/claude-code/lingvodoc/workspace
       - ${HOME}/claude-code/lingvodoc/exchange:/home/myrix/claude-code/lingvodoc/exchange
       - ${HOME}/claude-code/lingvodoc/data:/home/myrix/claude-code/lingvodoc/data:ro
