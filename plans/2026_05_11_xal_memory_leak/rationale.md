@@ -19,10 +19,40 @@ Local "+" commit `f9f8d2a4 local postgres ini` re-points the ini files
 at the local Unix-socket Postgres; no functional code changes vs
 upstream.
 
+## Where the leak runs (corrected during chunk C)
+
+Initial reading of the code suggested the leak ran on the xal backend
+(walking the xal DB). **Corrected after closer reading:**
+
+`ListChanges` reads `local = settings['proxy']['local']` (gql_sync_xal.py:388).
+On the xal backend `local='xal'`; on central `local='isp'`. If
+`local != remote` (the `remote` parameter the GraphQL request carries),
+the function returns the result of `cross_request()` (gql_sync_xal.py:651-652)
+which **HTTP-forwards** the call to the remote server (using
+`isp_server` or equivalent setting). The forwarded request hits
+`ListChanges` on the remote side, where `local == remote`, so the
+recursion executes locally on that backend.
+
+For the colleague's reproduction (click on `b.localhost:4200`):
+xal backend receives the call, sees `local='xal' != remote='isp'`,
+forwards to central. **Central** runs the `process_db_objects`
+recursion against its own (populated) DB. The leak occurs in
+**central's** Python process.
+
+Confirmed by the colleague's own message (28/04 18:50):
+> "это приведёт к падению центрального сервера лингводока"
+> ("this will lead to the central lingvodoc server crashing")
+
+The xal DB only contributes the `sync_point` for the perspective via
+`get_sync_point()` (gql_sync_xal.py:425-437). If xal lacks the
+perspective's sync metadata, sync_point ≈ epoch 0 → max recursion on
+central. So xal "needs to lack the perspective's sync metadata", a
+much weaker requirement than "fully empty xal DB".
+
 ## What the leaking function does
 
 `ListChanges(info, perspective_id, sync_between, action, sync_point,
-foreign_side, debug_flag)` (gql_sync_xal.py:434-705) walks an
+foreign_side, debug_flag)` (gql_sync_xal.py:370-705) walks an
 arbitrary FK graph rooted at a perspective ID. For each node:
 
 1. Builds a CTE on the model + composite ID
@@ -76,11 +106,19 @@ User gave the decisions; recording the why so future-me / co-investigators
 understand the trade-offs:
 
 - **Use `lingvodoc_exp` for the xal backend.** Matches the colleague's
-  "clean DB" reproduction (xal side is fully reset between runs).
+  "clean DB" reproduction notion (xal side is reset between runs).
   Costs us the exp-stack iterative for the duration; no iterative
   currently runs (last closed: monitor chunk 8 ✅, gitlog confirms).
   Aligns with `feedback_edit_and_test_same_stack.md` ("exp for
   destructive/isolated").
+  - **Pivot mid chunk C:** initially seeded `lingvodoc_exp` from
+    `lingvodoc_empty_template`. Discovered (a) `desk_signin` proxy
+    auth fails on FK from `user.default_locale_id` against an empty
+    `locale` table, and (b) the xal DB doesn't actually need to be
+    empty for the leak — the leak runs on central, xal only
+    contributes `sync_point` selection. Switched `lingvodoc_exp` to
+    clone of `lingvodoc_template` (seeded). Empty template kept as a
+    primitive; see `reference/empty_template_creation.md` "Status".
 
 - **Two Redis dbs on one instance** (port 6379, db=0 + db=1). Config
   via the `db=` field in `[cache:redis:args]`. Avoids a second

@@ -7,18 +7,49 @@ This doc covers the empty template (`lingvodoc_empty_template` —
 same schema, zero rows) for use cases that need a clean schema-only
 DB per stack reset.
 
-## When to use the empty template
+## Status: kept as a primitive, no active use case (as of 2026-05-11)
 
-- Investigating proxy / sync flows where one side must start with no
-  user-created data (e.g. `gql_sync_xal.py` ListChanges populates the
-  receiving side; needs a guaranteed-clean receiver to make the sync
-  output deterministic).
-- Per-iteration reset for memory / behavior baselines that mustn't be
-  contaminated by the previous run's writes.
-- Any test or experiment whose semantics require "fresh install with
-  schema only".
+The empty template was added during the xal-proxy memory-leak
+investigation (`plans/2026_05_11_xal_memory_leak/`) on the assumption
+that the receiving side of a proxy/sync flow needs a guaranteed-clean
+DB. **That assumption proved wrong** for that specific investigation:
 
-If you need data in the cloned DB, use `lingvodoc_template` instead.
+- The proxy `desk_signin` flow (`lingvodoc/views/v2/user_and_login.py`
+  `desk_signin`) replicates the central-side user record into the
+  local proxy DB on login. The INSERT carries `default_locale_id`
+  (typically 2 = English), which has a FK to `locale.id`. A fully-empty
+  template has zero locale rows → FK violation → rollback → the user
+  sees the misleading "no internet connection" 500 from the
+  general-Exception catch in `desk_signin`.
+- More broadly, the leaking recursion in `gql_sync_xal.py:ListChanges`
+  runs on whichever backend executes the local path (not the
+  cross-request side). For the colleague's `b.localhost:4200` →
+  central reproduction, that's the central backend. The xal DB's
+  cleanliness only affects `sync_point` selection — not whether the
+  leak triggers. So the requirement is much weaker: "xal lacks the
+  specific perspective's sync metadata", not "xal is fully empty".
+  See `plans/2026_05_11_xal_memory_leak/rationale.md` for the full
+  derivation.
+
+So the empty-template primitive isn't actively consumed today. It's
+kept around because:
+
+- The init-recipe addition is cheap (~30 lines) and sentinel-gated;
+  costs nothing on subsequent attaches.
+- A future use case may genuinely need it. Two anticipated variants:
+  - **Fully empty** (current implementation): everything in `public.*`
+    truncated, only the `alembic_version` row preserved.
+  - **Reduced empty**: everything wiped *except* minimal system
+    bootstrap rows (likely `locale`, `basegroup`, possibly
+    `translationgist`/`translationatom` for system tags). Would need
+    a custom truncate-with-skip-list. Extend the truncate loop in
+    `.devcontainer/init-lingvodoc.sh` (or in the manual procedure
+    below) to filter out the desired skip list.
+
+When in doubt: prefer `lingvodoc_template` (seeded), and selectively
+delete the specific data you want absent (e.g. one perspective, one
+dictionary). Most "I need clean state" use cases are actually "I need
+*this specific thing* absent" use cases.
 
 ## Automatic creation (default)
 

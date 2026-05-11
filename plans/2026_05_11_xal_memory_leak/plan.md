@@ -20,9 +20,20 @@ empty-template + measurement procedures.
 | Backend port | 6543 | 7543 |
 | Frontend port | 3200 | 4200 |
 | Frontend env | `PROD=http://localhost:6543` | `PROD=http://localhost:7543 LINGVODOC_BUILD_TYPE=proxy` |
-| Postgres DB | `lingvodoc` (re-init from `lingvodoc_template`) | `lingvodoc_exp` (re-init from new `lingvodoc_empty_template`) |
+| Postgres DB | `lingvodoc` (re-init from `lingvodoc_template`) | `lingvodoc_exp` (re-init from `lingvodoc_template`) |
 | Redis | port 6379 db 0 | port 6379 db 1 |
 | Storage path | `/tmp/` (prefix :6543) | `/tmp/` (prefix :7543) |
+
+**xal DB pivot (2026-05-11, mid chunk C):** initially planned to use a
+fully-empty `lingvodoc_empty_template` for the xal side, on the
+assumption the receiving side of the sync needs a clean DB. Discovered
+this breaks the `desk_signin` proxy auth flow (FK on
+`user.default_locale_id` → empty `locale` table), AND it isn't actually
+needed — the leak runs on **central** (xal forwards via `cross_request`,
+central recurses), and the xal DB only contributes the `sync_point`
+for the perspective. xal switched to `lingvodoc_template` clone too;
+empty template kept as a primitive for future use. See
+`reference/empty_template_creation.md` "Status" section.
 
 Note: `lingvodoc_exp` is the iterative test suite's stack DB. This
 investigation displaces it on the exp stack while it runs (no
@@ -46,13 +57,14 @@ concurrent iterative).
 ### B. Setup — DBs initialized + passwords reset
 
 - B.1 Re-init `lingvodoc` from `lingvodoc_template`; `alembic upgrade head`.
-- B.2 Re-init `lingvodoc_exp` from `lingvodoc_empty_template`;
-  `alembic upgrade head` against it.
-- B.3 Apply test-password reset (per
-  `reference/dev_mode_host.md` "Test users — password reset") to
-  `lingvodoc`. Generated password recorded in
-  `plans/.../local_creds.md` (gitignored — never committed). The xal DB
-  has no users.
+- B.2 Re-init `lingvodoc_exp` from `lingvodoc_template` (seeded, NOT
+  empty — see stack-layout pivot note above); `alembic upgrade head`.
+- B.3 Test-password is already baked in by the init recipe (shared
+  fixture password `G59TVXu2unvbtg` from
+  `lingvodoc-tests/frontend/config/config.py:31`, applied to users 1, 5,
+  141 by `.devcontainer/init-lingvodoc.sh`). No additional reset needed
+  for this investigation. (Per-deployment unique password is the subject
+  of the separate `plans/2026_05_11_dev_password_per_deployment/` plan.)
 
 ### C. Setup — services up
 
@@ -61,15 +73,37 @@ concurrent iterative).
 - C.3 Smoke: hit `http://b.localhost:4200/dictionaries_all`, log in via
   central frontend, confirm a dictionary list loads end-to-end.
 
-### D. Reproduce baseline leak
+### D. Reproduce baseline leak (hybrid approach)
 
-- D.1 Wrap the xal pserve with RSS sampling — read
-  `/proc/$pid/status` VmRSS before/after each `ListChanges` request,
-  append to `plans/.../baseline/rss.csv`.
-- D.2 Click 5 dictionaries in sequence on
-  `b.localhost:4200/dictionaries_all`; record RSS delta per click;
-  compare to colleague's tracemalloc shape. Establish leak signature
-  (linear / plateau / accelerating).
+The leak runs on the **central** backend (xal forwards via
+`cross_request`; central executes `process_db_objects` recursion). For
+measurement we have two repro paths:
+
+- **Direct call** (primary): POST GraphQL `list_changes` mutation
+  directly to central's `/graphql` with `sync_point=0` and a chosen
+  `perspective_id`, authenticated as `modis` via session cookie from
+  `/signin`. Bypasses xal entirely; precise control over inputs.
+- **End-to-end** (sanity check): browser-driven click on
+  `b.localhost:4200/dictionaries_all`. Confirms the leak signature
+  matches in the actual user-visible flow.
+
+Steps:
+
+- D.1 Wrap the **central** pserve with RSS sampling — read
+  `/proc/$pid/status` VmRSS before/after each `ListChanges` invocation
+  (Pyramid tween or in-function instrumentation), append to
+  `plans/.../baseline/rss.csv`.
+- D.2 Pick a target perspective on central with non-trivial data
+  volume. Capture its `(client_id, object_id)` and a sense of its FK
+  graph size.
+- D.3 Direct-call the GraphQL mutation 5× sequentially with
+  `sync_point=0` (forces full-data recursion each time); record RSS
+  delta per call. Establish leak signature (linear / plateau /
+  accelerating).
+- D.4 Optional sanity check: trigger the same flow via xal frontend
+  (browser-equivalent HTTP). Confirm the central backend's RSS growth
+  matches the direct-call observation. (Skippable if the direct-call
+  result is unambiguous.)
 
 ### E. Diagnostic — locate the actual holder
 

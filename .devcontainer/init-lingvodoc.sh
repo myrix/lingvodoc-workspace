@@ -102,9 +102,20 @@ if [ ! -f "$SENTINEL" ]; then
                 # Same schema state as lingvodoc_template (so per-clone "alembic
                 # upgrade head" applies the same set of post-dump migrations),
                 # but with all public.* tables truncated. For use cases that
-                # need a guaranteed-empty schema-only DB per stack reset
-                # (e.g. proxy/sync flows where the receiving side must start
-                # with no user data). See reference/empty_template_creation.md.
+                # need a guaranteed-empty schema-only DB per stack reset.
+                # See reference/empty_template_creation.md.
+                #
+                # NOTE: as currently set up, the empty template has NO use case
+                # in active use. The xal-proxy memory-leak investigation
+                # (plans/2026_05_11_xal_memory_leak/) initially used it, then
+                # discovered that fully-empty isn't viable (FK violations on
+                # proxy-replicated user inserts: empty `locale` table breaks
+                # `user.default_locale_id` FK). Kept as a primitive in case a
+                # future use case wants either a fully-empty template or a
+                # "reduced empty" variant (everything wiped except minimal
+                # system bootstrap rows: locale, basegroup, etc.). The reduced
+                # variant would need a custom truncate-with-skip-list — extend
+                # the truncate loop below to filter out system tables.
                 if sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='lingvodoc_empty_template'" | grep -q 1; then
                     echo "lingvodoc_empty_template already exists; recreating to match fresh seed..."
                     sudo -u postgres psql -c "UPDATE pg_database SET datistemplate=false, datallowconn=true WHERE datname='lingvodoc_empty_template';"
