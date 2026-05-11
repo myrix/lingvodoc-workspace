@@ -288,3 +288,95 @@ already disabled. New ranking:
   eliminates the problem; reserve as fallback.
 - F.2 (drop+recreate engine) — likely won't help since
   `event.registry` is module-level (not engine-attached).
+
+## Chunk F — Mitigation (intermediate result 2026-05-11)
+
+### F-attempt-1 — per-CTE `del + gc.collect()` cleanup (rejected)
+
+Tried explicit `del relatives_cte; del changed_objects; gc.collect()`
+in `get_db_objects`' finally block. Outcome: catastrophically slow —
+each `gc.collect()` walks ~4.6M tracked objects and there are ~7K
+CTE-per-recursion-call → essentially never finishes on the small
+perspective. Killed after 20 minutes; abandoned this approach.
+
+### F-attempt-2 — replace per-call `.cte()` with direct queries (✅ shipped as intermediate)
+
+Refactored `get_db_objects` (gql_sync_xal.py:681-700) from:
+
+```python
+relatives_cte = DBSession.query(model).filter(*dbFilter).cte()
+changed_objects = DBSession.query(relatives_cte).filter(<sync_point>).all()
+relatives = DBSession.query(relatives_cte).all()
+```
+
+to:
+
+```python
+# Two direct queries on the model; same filter pair; no CTE construct.
+changed_objects = DBSession.query(model).filter(*dbFilter).filter(<sync_point>).all()
+relatives = DBSession.query(model).filter(*dbFilter).all()
+```
+
+Net diff: ~13 lines, no semantic change to the recursion result.
+
+#### Measurement on small perspective `(11459, 117397)` (3K entities)
+
+| Metric | Before | After | Reduction |
+|---|---:|---:|---:|
+| Per-call RSS delta | 942 MB | 355 MB | 62% |
+| Elapsed | 30 s | 22 s | 27% |
+| gc.get_objects() total | 4.64M | 2.34M | 50% |
+| CTE instances | 7,365 | 0 | gone |
+| DDLEventsDispatch | 209,317 | 615 | 340× |
+| Column | 157,109 | 319 | 492× |
+| _truncated_label | 78,418 | 149 | 526× |
+| event.registry size | 52,362 | 450 | 116× |
+
+#### Verification on larger perspective `(5476, 2)` (12K LE / 69K entities)
+
+| Metric | Before | After | Reduction |
+|---|---:|---:|---:|
+| Per-call RSS delta | 18.5 GB | 7.04 GB | 62% |
+| Elapsed | 8-9 min | 7.5 min (450 s) | similar |
+| Entity count returned | 68,968 | 68,968 | identical (sanity ✓) |
+| DDLEventsDispatch | (massive) | 615 | constant |
+| Column | (massive) | 319 | constant |
+| _truncated_label | (massive) | 149 | constant |
+| event.registry size | (massive) | 450 | constant |
+
+The CTE-event-registry leak categories now hold **constant counts
+regardless of workload size**. Predicted reduction (62% × 18.5 GB
+= ~7 GB residual) matched exactly.
+
+#### Residual leak (still ~7 GB on `(5476, 2)`)
+
+Comes from per-call SQL compilation:
+
+| Type | Small persp | Large persp | Scales with |
+|---|---:|---:|---|
+| `_CompileLabel` | 156,840 | 3,003,040 | recursion calls |
+| `BindParameter` | 29,766 | 599,902 | recursion calls |
+| `_anonymous_label` | 29,760 | 599,896 | recursion calls |
+
+Each `.filter()` on each FK node compiles a fresh SELECT with its
+own BindParameter set + aliased columns. ~40 labels per query × 2
+queries × N recursion nodes. Same retention pattern (expunge_all +
+gc.collect freed 9 MB out of 7 GB ≈ 0.13%).
+
+This is a different mechanism than the CTE event-registry leak —
+likely retained through per-statement compile artifacts that aren't
+cleaned because something holds them after the query completes.
+
+### Intermediate result
+
+Shipping the no-CTE refactor as `lingvodoc.git xal_proxy` commit
+`e1709039` while we evaluate whether to also attack the residual.
+Options for next chunk:
+
+- **F.3-followup**: query-reuse pattern — build the parameterized
+  SELECT once outside the recursion, bind params per call. Targets
+  `_CompileLabel` + `BindParameter` directly.
+- **F.4**: non-recursive batched queries — collect all IDs per table
+  with one bulk SELECT. Largest restructure; also addresses residual.
+- **Ship as-is + document**: 62% reduction is a real improvement;
+  residual can be a follow-up for upstream.
