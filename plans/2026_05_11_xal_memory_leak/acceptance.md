@@ -103,3 +103,81 @@ Pivot: switched `lingvodoc_exp` to clone of `lingvodoc_template`
 plan + rationale updated to reflect the corrected understanding and
 the hybrid-C measurement approach (direct GraphQL call to central as
 primary; xal-frontend E2E as optional sanity check).
+
+## Chunk D — Reproduce baseline leak (✅ 2026-05-11)
+
+### D.1 ✅ RSS instrumentation in `ListChanges`
+
+Added 3-sample-per-call instrumentation directly in
+`lingvodoc/schema/gql_sync_xal.py`:
+
+- `pre`             — start of try, before any work
+- `post-recursion`  — captured just before `finally` fires
+- `post-cleanup`    — in `finally`, after `expunge_all()` + `gc.collect()`
+
+Each sample appends one row to `/tmp/xal_leak_rss.csv`:
+`timestamp,stage,persp_cid,persp_oid,sync_point,rss_kb,pid`. Helper
+functions `_xal_leak_vmrss_kb` / `_xal_leak_log_rss` placed right
+above `ListChanges`. Marked "strip before merging upstream".
+
+### D.2 ✅ Target perspective scouted
+
+First pick `(8085, 2)` — 18K LE, 77K entities — turned out to be
+`marked_for_deletion=true`, so `action='create'` filtered it out at
+the root and recursion never started (zero entities returned, ~200 KB
+RSS growth, suspiciously fast). Re-scouted with deletion-status
+filter; chose `(5476, 2)` — 12K LE, 69K entities, both perspective +
+parent dictionary live. Translation gist name "CSV (Excel) data".
+
+### D.3 ✅ Direct-call repro — leak confirmed at very large scale
+
+GraphQL spec quirk: `resolve_list_changes` does `**args`, but
+`ListChanges` doesn't accept `sync_point` as a kwarg (the function
+reads it manually from `request.json_body['variables']`). So passing
+`$syncPoint` in the query template hits `TypeError: ListChanges() got
+an unexpected keyword argument 'sync_point'`. Workaround: omit
+`$syncPoint` from query, let `get_sync_point()` return `min_date`
+(`2025-01-01` epoch). All 69K entities for our target are post-2025-01-01,
+so the filter still includes everything.
+
+**Per-call results (perspective `(5476, 2)`, sync_point=min_date,
+action='create'):**
+
+| Call | pre (kB) | post-recursion (kB) | post-cleanup (kB) | per-call delta after cleanup |
+|---:|---:|---:|---:|---:|
+| 1 | 624,156 | 19,144,092 | 19,143,088 | **+18.5 GB** |
+| 2 | 21,356,876 | 39,888,672 | 39,887,648 | **+18.6 GB** |
+| (test stopped after 2 to avoid OOM) | | | | |
+
+Observations:
+
+- **Each call retains ~18.5-18.6 GB.** Massive — much larger than
+  colleague's reported tracemalloc top-allocators total (~700 MB),
+  which only counts traced allocations, not total RSS. Total RSS
+  growth is the true metric.
+- **`expunge_all()` + `gc.collect()` free essentially nothing** —
+  delta between post-recursion and post-cleanup is ~1 MB out of
+  ~18.5 GB = 0.005% reclaimed. Confirms colleague's
+  "expunge_all не помогло".
+- **Linear growth.** Call 2 also added ~18.5 GB on top of call 1's
+  retained state (call 2 pre = 21.36 GB, slightly more than call 1's
+  post-cleanup 19.14 GB due to between-call gc/whatever; call 2
+  post-cleanup = 39.89 GB).
+- **Per-call duration**: ~8-9 minutes for a 69K-entity recursion. Will
+  matter for iteration speed in chunk E (diagnostic) and chunk F
+  (mitigation).
+
+### D.4 — skipped
+
+E2E sanity check via xal frontend not run (the direct-call signal is
+unambiguous; an additional ~20 GB allocation isn't worth it).
+
+### Operational notes
+
+- After 2 calls, central pserve held ~40 GB RSS. Killed pserve to free
+  memory; system back to ~93 GB used out of 188 GB total.
+- Each subsequent investigation cycle on this perspective will cost
+  ~20 GB + 8-10 min per call → restart pserve between scenarios when
+  RSS gets uncomfortable.
+- Smaller perspectives could be chosen for faster iteration; will
+  decide per chunk-E experiment.
