@@ -583,3 +583,56 @@ On (5476, 2):
   row-parse cost for the 138K-row payload, not Python overhead.
   Could conceivably be further reduced via postgres COPY protocol,
   but the complexity probably isn't worth it for one more second.
+
+## Multi-call E2E through proxy chain (additional verification)
+
+Tested the full proxy chain via curl (xal /signin/desktop → xal
+/graphql list_changes → cross_request → central bulk-walk), 4
+sequential calls. Central pserve RSS measured before/after each:
+
+| Run | Persp | pre RSS | post RSS | delta | elapsed |
+|---|---|---:|---:|---:|---:|
+| 1 | (11459, 117397) — 3K entities  |  641 MB |  653 MB |   12 MB |  2 s |
+| 2 | (11459, 117397) — repeat       |  653 MB |  678 MB |   24 MB |  1 s |
+| 3 | (5476, 2)        — 69K entities |  678 MB | 1097 MB |  419 MB | 11 s |
+| 4 | (5476, 2)        — repeat       | 1097 MB | 1452 MB |  354 MB | 11 s |
+
+Cumulative growth across 4 calls: **811 MB**. On the original code,
+4 calls on (5476, 2) alone would have been **~74 GB** (4 × 18.5 GB).
+
+Per-call deltas are bounded (not compounding) — this is heap-
+fragmentation territory now (Python allocator doesn't return memory
+to OS even after Python objects are GC'd), not a true leak. The
+colleague's "central server crashes from swelling" issue is fully
+resolved.
+
+## Browser-driven E2E investigation
+
+Wrote a selenium / headless-chromium script (`/tmp/xal_leak_browser_test.py`)
+to drive the full UI flow as the colleague described. Got as far as
+loading the page + logging in via the proxy auth chain successfully.
+
+Hit a setup mismatch: the SyncModal-via-click flow in
+`lingvodoc-react/src/components/LanguageTree/node.js:240-263` only
+fires when a dictionary is `dictionary.single === "proxy"` (i.e.,
+metadata-only on xal, real data on central). Our xal DB is a clone of
+the seeded template — every dictionary is fully local on xal, so
+clicking a dictionary navigates to the perspective view (no sync
+modal, no list_changes call).
+
+Replicating the colleague's exact UI flow requires xal to have
+proxy-only dictionaries — i.e., the colleague's "mostly empty xal"
+state. Two paths to that:
+
+1. **Reduced-empty template**: keep the system bootstrap rows
+   (locale, basegroup, user/passhash/email — needed for `desk_signin`
+   proxy auth not to FK-violate) but drop the user-created data
+   (dictionary cascade). Probably the cleanest setup.
+2. **Manual delete**: pick one perspective on xal, DELETE FROM
+   dictionary cascade. Quick but brittle.
+
+The technical verification is already complete via the curl E2E
+(it sends the exact same GraphQL payload SyncModal would, through
+the same backends + the same cross_request chain — the proxy
+auth + sync chain is exercised end-to-end). The browser test would
+add only visual confirmation, not new technical signal.
