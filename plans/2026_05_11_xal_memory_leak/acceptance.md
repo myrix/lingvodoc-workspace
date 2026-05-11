@@ -523,14 +523,63 @@ On the small perspective `(11459, 117397)`:
 | Elapsed | 30 s | **1 s** |
 | Speedup | — | **30×** |
 
+### F-attempt-7 — full-column temp + RowProxy for Entity/PE/PR (commit 75aced2d)
+
+Two paired optimizations attacking the two slowest remaining stages:
+
+1. **Full-column temp table for Entity** — the recursive CTE now
+   stores ALL entity columns in the temp table (was: just IDs +
+   self_/link_). The downstream Entity-fetch is a single-table scan
+   of the temp table, no JOIN to the `entity` table needed.
+
+2. **Read via RowProxy** — Entity, PublishingEntity, ParserResult are
+   now fetched via raw `text()` SELECT (RowProxy result), skipping
+   ORM hydration. Local `_row_to_dict` helper handles RowProxy and
+   ORM uniformly + applies the `EpochType` TypeDecorator-equivalent
+   conversion for `created_at`/`updated_at` on the RowProxy path
+   (TypeDecorator only fires through the ORM column-type pipeline,
+   not raw text()).
+
+| Stage | ORM | RowProxy |
+|---|---:|---:|
+| ent_recursive_cte | 0.58 s | 0.69 s |
+| ent_orm_fetch | 4.23 s | **3.71 s** (-0.5 s) |
+| pe | 3.65 s | **3.42 s** (-0.2 s) |
+| pr | 0.03 s | 0.03 s |
+
+| Metric | ORM | RowProxy |
+|---|---:|---:|
+| Per-call RSS | 425 MB | **307 MB** (-28%) |
+| Elapsed | 12 s | **11 s** |
+
+Memory drop is the bigger win — 138K ORM instances no longer
+allocated. The remaining 7s of those two stages is dominated by the
+network/row-parse cost for the ~138K-row payload, not Python-side
+ORM overhead.
+
+Output verified bit-for-bit identical to baseline on (5476, 2), all
+tables.
+
+### Final cumulative impact (updated)
+
+On (5476, 2):
+
+| | Original | Final (bulk + temp + RowProxy) |
+|---|---:|---:|
+| Per-call RSS | 18.5 GB | **307 MB** |
+| Reduction | — | **60× (98.3% less)** |
+| Elapsed | ~450 s | **11 s** |
+| Speedup | — | **~40×** |
+
 ### Updated open items for upstream
 
 - Strip env gate + diagnostic helpers + timing (as noted above).
 - Decide naming: `_xal_leak_bulk_walk` → `_walk_perspective_bulk`
-  or similar non-leak-named.
+  or similar non-leak-named. `_row_to_dict` and `_xal_leak_get_query`
+  similarly.
 - Lift the `import` statements to module top (currently inside the
   function for incremental testing).
-- Consider whether the 8s ORM hydration cost on 69K Entity +
-  PublishingEntity rows is worth a follow-up Core-rows refactor
-  (would require changes to `as_dict()` to handle RowProxy uniformly,
-  or a dedicated row-to-dict function for the bulk path).
+- The remaining 7s of ent_orm_fetch + pe is dominated by network /
+  row-parse cost for the 138K-row payload, not Python overhead.
+  Could conceivably be further reduced via postgres COPY protocol,
+  but the complexity probably isn't worth it for one more second.
