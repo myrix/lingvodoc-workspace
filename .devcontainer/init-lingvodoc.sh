@@ -97,6 +97,42 @@ if [ ! -f "$SENTINEL" ]; then
             if sudo -u postgres psql -c "CREATE DATABASE lingvodoc_template TEMPLATE lingvodoc;"; then
                 sudo -u postgres psql -c "UPDATE pg_database SET datistemplate=true, datallowconn=false WHERE datname='lingvodoc_template';"
                 echo "lingvodoc_template created."
+
+                # --- Empty template snapshot (paired with lingvodoc_template) ---
+                # Same schema state as lingvodoc_template (so per-clone "alembic
+                # upgrade head" applies the same set of post-dump migrations),
+                # but with all public.* tables truncated. For use cases that
+                # need a guaranteed-empty schema-only DB per stack reset
+                # (e.g. proxy/sync flows where the receiving side must start
+                # with no user data). See reference/empty_template_creation.md.
+                if sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='lingvodoc_empty_template'" | grep -q 1; then
+                    echo "lingvodoc_empty_template already exists; recreating to match fresh seed..."
+                    sudo -u postgres psql -c "UPDATE pg_database SET datistemplate=false, datallowconn=true WHERE datname='lingvodoc_empty_template';"
+                    sudo -u postgres psql -c "DROP DATABASE lingvodoc_empty_template;"
+                fi
+                echo "Creating lingvodoc_empty_template from lingvodoc_template..."
+                if sudo -u postgres psql -c "CREATE DATABASE lingvodoc_empty_template TEMPLATE lingvodoc_template;"; then
+                    # Capture alembic_version BEFORE truncate (truncate wipes
+                    # it, since alembic_version lives in public schema).
+                    EMPTY_ALEMBIC_VERSION=$(sudo -u postgres psql -d lingvodoc_empty_template -tAc "SELECT version_num FROM alembic_version;")
+                    sudo -u postgres psql -d lingvodoc_empty_template <<'TRUNCATE_SQL'
+DO $$
+DECLARE r RECORD;
+BEGIN
+  FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public'
+  LOOP
+    EXECUTE format('TRUNCATE TABLE public.%I RESTART IDENTITY CASCADE', r.tablename);
+  END LOOP;
+END $$;
+TRUNCATE_SQL
+                    # Restore the alembic_version row, claiming the same
+                    # schema state as the source template.
+                    sudo -u postgres psql -d lingvodoc_empty_template -c "INSERT INTO alembic_version (version_num) VALUES ('${EMPTY_ALEMBIC_VERSION}');"
+                    sudo -u postgres psql -c "UPDATE pg_database SET datistemplate=true, datallowconn=false WHERE datname='lingvodoc_empty_template';"
+                    echo "lingvodoc_empty_template created (alembic ${EMPTY_ALEMBIC_VERSION})."
+                else
+                    echo "WARNING: lingvodoc_empty_template creation failed; empty-template clones won't work until fixed." >&2
+                fi
             else
                 echo "WARNING: lingvodoc_template creation failed; stack isolation won't work until fixed." >&2
             fi

@@ -20,20 +20,34 @@ DB per stack reset.
 
 If you need data in the cloned DB, use `lingvodoc_template` instead.
 
-## One-time setup
+## Automatic creation (default)
 
-Done by hand once; the empty template then persists like
-`lingvodoc_template` and survives container restarts.
+`lingvodoc_empty_template` is created automatically by
+`.devcontainer/init-lingvodoc.sh` immediately after `lingvodoc_template`,
+on the same one-shot seed-sentinel trigger. The two templates are
+always paired and consistent (identical schema state, same
+`alembic_version` row). No manual setup needed in fresh containers.
+
+If both templates need to be regenerated (dump file in `data/` was
+updated, or schema drift suspected): drop the seed sentinel and re-run
+the init recipe — both templates are re-created together.
+
+## Manual setup (recovery / non-container environments)
+
+For environments without the init recipe, or for recovering an
+empty-template-only loss without re-seeding the whole stack, run
+the steps below by hand. They mirror what the init recipe does.
 
 ```bash
 # 1. Clone the seeded template into a writable working copy:
 sudo -u postgres psql -c "
   CREATE DATABASE lingvodoc_empty_template TEMPLATE lingvodoc_template;"
 
-# 2. Capture the current alembic version (we'll restore it after the
-#    truncate, since alembic_version lives in the public schema and
-#    will be wiped):
-ALEMBIC_VERSION=$(sudo -u postgres psql -d lingvodoc -tAc \
+# 2. Capture the alembic version from the working copy (the same row
+#    that's about to be truncated — capture BEFORE the truncate so we
+#    know what schema state we're preserving). This is the source
+#    template's schema-version, not necessarily the live lingvodoc's:
+ALEMBIC_VERSION=$(sudo -u postgres psql -d lingvodoc_empty_template -tAc \
     "SELECT version_num FROM alembic_version;")
 echo "alembic version to preserve: ${ALEMBIC_VERSION}"
 
@@ -52,9 +66,13 @@ BEGIN
 END $$;
 SQL
 
-# 4. Restore the alembic_version row so any future
-#    "alembic upgrade head" against a clone is a no-op (rather than
-#    re-applying every migration on schema that already exists):
+# 4. Restore the alembic_version row, claiming the same schema state
+#    the source template was at. This makes future per-clone
+#    "alembic upgrade head" correctly apply only the migrations that
+#    have happened since the template was seeded — not skip them
+#    (which would happen if we falsely claimed schema-at-head) and
+#    not re-apply all migrations (which would happen if alembic_version
+#    were empty):
 sudo -u postgres psql -d lingvodoc_empty_template -c \
     "INSERT INTO alembic_version (version_num) VALUES ('${ALEMBIC_VERSION}');"
 
@@ -72,6 +90,16 @@ the application normally relies on (`language`, `locale`, `field`,
 `group`, `basegroup` rows, etc.). Use cases that need any of those
 must populate them themselves (e.g. the proxy-sync flow being
 investigated populates them by mirroring from the centralized side).
+
+Note on the alembic_version subtlety: `lingvodoc_template` and live
+`lingvodoc` may not share the same alembic-version. The seeded template
+is at whatever version the dump captured (typically older — the dump
+file lives in `data/` and gets refreshed only occasionally); the live
+DB is at whatever the most recently-deployed branch's head is. Capture
+the version from the **template's schema state** (i.e., the freshly-
+cloned working copy from step 1), NOT from the live `lingvodoc` —
+otherwise you'll claim a schema state the empty template doesn't
+actually have.
 
 Why TRUNCATE + clone instead of empty-DB-+-alembic-from-scratch:
 preserves schema identical to the seeded template (which is at
@@ -128,7 +156,3 @@ Refresh is one-shot and quick; not worth automating.
   for an empty-template-based iterative stack, extend the script's
   case statement with a stack name (e.g. `empty`) that templates from
   `lingvodoc_empty_template`.
-- Not yet auto-created by `.devcontainer/init-lingvodoc.sh`. Created
-  by hand on first need; a recipe could be added at
-  `.devcontainer/99b-lingvodoc-empty-template.sh` (gated on the same
-  seed sentinel) if multiple plans start needing it.

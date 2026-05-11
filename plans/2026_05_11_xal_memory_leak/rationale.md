@@ -122,10 +122,11 @@ BEGIN
   END LOOP;
 END $$;
 
--- 3. Restore the alembic_version marker so future "alembic upgrade
---    head" against a clone is a no-op rather than a re-apply storm
---    on schema that already exists:
-INSERT INTO alembic_version (version_num) VALUES ('k4t0dr0plegacy');
+-- 3. Restore the alembic_version marker. Claim the same schema state
+--    the source template was at (capture before the truncate); this
+--    way, per-clone "alembic upgrade head" correctly applies only the
+--    migrations that happened since the dump was captured.
+INSERT INTO alembic_version (version_num) VALUES ('b0148e63e586');
 
 -- 4. Mark as template (read-only; can't be connected to except as TEMPLATE):
 \c postgres
@@ -134,9 +135,13 @@ UPDATE pg_database
  WHERE datname='lingvodoc_empty_template';
 ```
 
-(The version literal `k4t0dr0plegacy` is alembic-head as of this work.
-The actual one-time setup captures it dynamically from `lingvodoc`'s
-own `alembic_version`; see `reference/empty_template_creation.md`.)
+(The version literal `b0148e63e586` is the seeded `lingvodoc_template`'s
+alembic-version — older than xal_proxy backend's source head
+(`6fe531016cb5`) and unrelated to live `lingvodoc`'s previous
+`k4t0dr0plegacy` (which came from a different branch's keto-cutover
+migrations not present on xal_proxy). The actual one-time setup
+captures the version dynamically from the cloned-template working copy
+itself; see `reference/empty_template_creation.md`.)
 
 Re-init of `lingvodoc_exp` then becomes the same shape as the existing
 `iterative-launch` reset workflow, just pointing at the empty template:
