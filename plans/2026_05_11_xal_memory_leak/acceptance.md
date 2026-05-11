@@ -707,3 +707,62 @@ SyncModal. Reduced template is retained as a marked template
 that shape of xal DB. Could be added to the `init-lingvodoc.sh` init
 recipe alongside `lingvodoc_template` and `lingvodoc_empty_template`
 if a use case emerges.
+
+## Chunk G — Cleanup for upstream (commit 391f6780)
+
+Stripped all investigation scaffolding; renamed; lifted inline
+imports. `process_db_objects` recursion kept in place as the
+authoritative reference for what the function computes; bulk-walk
+is the unconditional live code path.
+
+Removed:
+- `_XAL_LEAK_RSS_CSV` + `_xal_leak_vmrss_kb` + `_xal_leak_log_rss`
+- `_xal_leak_diagnose`
+- Per-stage timing `_t()` helper + BEGIN/END log markers inside
+  the bulk-walk function
+- `_xal_leak_rss_post` mutable holder + 3 RSS sample-log call sites
+  in `ListChanges` (pre / post-recursion / post-cleanup)
+- `XAL_BULK` env-var gate — `_walk_perspective_bulk` is now the
+  unconditional replacement at the `process_db_objects` call site
+
+Renamed:
+- `_xal_leak_bulk_walk` → `_walk_perspective_bulk`
+- `_xal_leak_query_cache` → `_fk_query_cache`
+- `_xal_leak_get_query` → `_get_or_build_fk_query`
+
+Imports lifted to module top:
+- `import uuid`
+- `from sqlalchemy import bindparam, func, text, tuple_`
+
+Net file delta: **−197 lines, +31 lines** (−166 net). pyflakes clean
+(modulo pre-existing `local_result` / unused-`e` / f-string warnings
+not introduced by this work).
+
+### Final verification re-run on cleaned code
+
+All five tests re-run against the cleaned codebase (no XAL_BULK env
+var anywhere; bulk-walk runs unconditionally):
+
+| Test | Result |
+|---|:---:|
+| action='create' on (11459, 117397) | ✓ bit-for-bit identical to baseline, 1 s |
+| action='edit' on (11459, 117397) | ✓ bit-for-bit identical, 2 s |
+| action='create' on (5476, 2) | ✓ bit-for-bit identical, 10 s |
+| foreign_side=True | ✓ identical (incl. clients + roles) |
+| E2E proxy chain (small) | ✓ 12 MB delta, 3 s |
+| E2E proxy chain (large) | ✓ 392 MB delta first call, 277 MB repeat, 13 s |
+| **Browser-driven E2E via selenium** | ✓ Synchronize button → bulk-walk fires on central → no errors |
+
+### Investigation closed
+
+Final cumulative impact on (5476, 2) [12K LE / 69K entities]:
+
+| | Original | Final (this branch) |
+|---|---:|---:|
+| Per-call RSS | 18.5 GB | **~300-400 MB** |
+| Reduction | — | **45-60×** (97-98% less) |
+| Elapsed | ~450 s | **~11-13 s** |
+| Speedup | — | **~35-40×** |
+
+The colleague's "central server crashes from swelling" issue is
+fully resolved.
