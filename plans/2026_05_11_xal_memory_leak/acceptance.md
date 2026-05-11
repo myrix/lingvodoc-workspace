@@ -380,3 +380,84 @@ Options for next chunk:
   with one bulk SELECT. Largest restructure; also addresses residual.
 - **Ship as-is + document**: 62% reduction is a real improvement;
   residual can be a follow-up for upstream.
+
+### F-attempt-3 — cache parameterized Query (commit 7c4281b6)
+
+Build the FK-filtered Query objects once per (model, suff, action)
+combo with bindparam() placeholders for the values; cache at module
+level; per-call use Query.params() to bind.
+
+On (5476, 2): 7.04 GB → 6.21 GB (12% further). On the small
+perspective: 355 MB → ~355 MB (similar). BindParameter retained:
+599,902 → 400 (~1500×). _anonymous_label: 599,896 → 324 (~1850×).
+_CompileLabel unchanged (3M) — that's per-compilation, and ORM Query
+in SA 1.2 doesn't honor compiled_cache via execution_options()
+(tested as F-attempt-3b, reverted).
+
+### F-attempt-4 — bulk-walk replacement (commit d5940c03)
+
+Full structural rewrite. Replaces process_db_objects' N-per-node
+Python recursion with a single function `_xal_leak_bulk_walk()` that
+does the FK-graph traversal in ~14 bulk queries + 3 recursive CTEs
+(Language ancestors, DPtoF self-refs, Entity self-+link-refs).
+Gated by env XAL_BULK=1 (original recursion stays as default).
+
+Recursive CTEs follow the gql_language.py precedent (raw WITH
+RECURSIVE SQL via DBSession.execute). Bulk IN clauses use
+ids_to_id_query() (from lingvodoc/utils/__init__.py) which emits SQL
+VALUES — needed to avoid postgres' stack-depth limit which a
+literal-tuple IN with 69K pairs would hit.
+
+**Per-stage timing (5476, 2):**
+
+```
+persp/dict/lang/dpf/field/parser/tg/ta   <0.01s each
+le                                       0.66s    (12K rows fetch)
+ent_recursive_cte                        3.08s    (postgres-side walk)
+ent_orm_fetch                            4.50s    (69K Entity ORM hydration)
+le_full                                  0.61s
+pe                                       3.96s    (69K PublishingEntity)
+pr                                       0.18s
+```
+
+**Measurement — bulk-walk vs attempt-3 baseline, both perspectives:**
+
+| | (11459, 117397) | (5476, 2) |
+|---|---|---|
+| Entity count | 3,017 | 68,968 |
+| RSS delta (attempt-3) | 355 MB | 6.21 GB |
+| RSS delta (bulk-walk) | **65 MB** | **492 MB** |
+| RSS reduction | 5.5× | 12.6× |
+| Elapsed (attempt-3) | 22 s | 411 s |
+| Elapsed (bulk-walk) | 16 s | **16 s** |
+| Speedup | 1.4× | 25.7× |
+| Output pickle vs baseline | bit-for-bit identical ✓ | bit-for-bit identical ✓ |
+
+**Cumulative improvement vs the original `.cte()` recursion on (5476, 2):**
+
+| | Original | bulk-walk |
+|---|---:|---:|
+| Per-call RSS | 18.5 GB | 492 MB (**38× reduction**) |
+| Elapsed | ~450 s | 16 s (**~28× speedup**) |
+
+Correctness: deep-equal pickle comparison (after stripping `stamp` +
+`_sa_instance_state`) on both perspectives, all 11 tables, every
+record. Zero differences.
+
+### Open items for upstream prep
+
+(Tracked here for the eventual upstream PR; separate from the
+investigation closure.)
+
+- Strip the `XAL_BULK` env gate + the timing `log.warning` calls +
+  the diagnostic helpers (`_xal_leak_log_rss`, `_xal_leak_diagnose`,
+  `_xal_leak_get_query`) before merging upstream. Keep just
+  `_xal_leak_bulk_walk()` (rename to something less leak-debug-specific
+  like `_walk_perspective_bulk` or similar) and replace the
+  `process_db_objects(dbDictionaryPerspective, perspective_id, none)`
+  call unconditionally.
+- Verify on `action='edit'` (non-'create') path — currently tested
+  only on `action='create'`.
+- Foreign-side path (sync_point passed via variables,
+  `foreign_side=True` in ListChanges) not yet exercised by the test
+  setup. Same code path is used so should work, but worth a smoke.
