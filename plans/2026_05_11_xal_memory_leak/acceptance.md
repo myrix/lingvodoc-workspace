@@ -181,3 +181,110 @@ unambiguous; an additional ~20 GB allocation isn't worth it).
   RSS gets uncomfortable.
 - Smaller perspectives could be chosen for faster iteration; will
   decide per chunk-E experiment.
+
+## Chunk E — Diagnostic: locate the actual holder (✅ 2026-05-11)
+
+### E.1 ✅ Iteration model: one call per fresh pserve
+
+Decided with user: each iteration starts a clean pserve, applies the
+code change being tested, runs **one** GraphQL call, captures the
+delta, kills pserve. Avoids OOM, avoids carry-over confusion across
+runs, single-call delta = the metric.
+
+### E.2 ✅ Smaller perspective scouted for fast iteration
+
+Picked `(11459, 117397)` — 1.3K LE, 3K entities. Per-call cost: ~30s
+runtime, ~942 MB delta. Vs. the (5476, 2) baseline (8 min, 18.5 GB)
+this is ~16× faster and uses ~20× less memory per iteration.
+
+### E.3 ✅ Diagnostic instrumentation in `finally`
+
+Added `_xal_leak_diagnose()` to `gql_sync_xal.py` (called after the
+`post-cleanup` RSS sample). Dumps to `pyramid.log` via `log.warning`:
+
+- `gc.get_objects()` total tracked count
+- Per-type counts for the watched SQLA classes
+- `engine._compiled_cache` size + type
+- `event.registry._key_to_collection` size
+- Per-type sample referrer walk (count + type histogram + first-5 detail
+  for the high-leak types)
+
+### E.4 ✅ Diagnostic findings
+
+One call on `(11459, 117397)`: pre 622 MB → post-cleanup 1.58 GB
+(942 MB retained, expunge_all+gc.collect freed nothing).
+
+`gc.get_objects()` returned **4,639,582 tracked objects** after the call.
+
+Type counts of watched SQLA classes:
+
+| Type | Instances |
+|---|---:|
+| DDLEventsDispatch | **209,317** |
+| Column | 157,109 |
+| _CompileLabel | 156,840 |
+| _anonymous_label | 115,520 |
+| _truncated_label | 78,418 |
+| BindParameter | 29,766 |
+| CTE | 7,365 |
+
+These are all dispatched-events / SQL-construct internals — none of
+them are user-mapped ORM rows. `expunge_all()` operates on the Session
+identity map; doesn't touch any of these. Confirms the wrong-place
+hypothesis from the original rationale.
+
+SQLA-internal cache state:
+
+- **`engine._compiled_cache: None`** — query plan cache disabled in
+  this engine config. So mitigation F.1 (cap `query_cache_size`)
+  won't help; the leak isn't in plan cache.
+- **`event.registry._key_to_collection: 52,362 entries`** — the
+  SQLAlchemy event registry is the holder. Every CTE / Selectable
+  built during the recursion registered DDL events and never
+  unregistered them.
+
+Sample referrer walks:
+
+- **DDLEventsDispatch sample**: 209,320 referrers, of which 209,316
+  are other DDLEventsDispatch instances. Class-level dispatch chain —
+  every DDLEventsDispatch holds refs to every other one through some
+  shared structure (probably a parent-dispatch chain for inheritance).
+- **Column sample**: 61 referrers (dict 29, tuple 13, list 6, set 6,
+  OrderedDict 3, OrderedSet 2, Comparator 1, `_ColumnMapping` 1) —
+  each Column held by many SQLA-internal containers per column.
+- **CTE sample**: 29 referrers (dict 13, list 12, OrderedDict 2,
+  tuple 1, set 1).
+- _anonymous_label / _CompileLabel / _truncated_label / BindParameter:
+  3-20 referrers each (small, transitively held).
+
+### Refined leak hypothesis
+
+The leak lives in **SQLAlchemy's event dispatch + registry**, tied to
+per-CTE construct creation:
+
+1. Each `.cte()` call in `process_db_objects` (gql_sync_xal.py:558-562)
+   creates a fresh anonymous Selectable + columns + DDL-event hookups.
+2. These hookups land in `event.registry._key_to_collection` keyed by
+   the CTE/Selectable identity.
+3. The DDLEventsDispatch instances form a cross-referencing graph
+   (each registers itself with the parent class's dispatch chain).
+4. When the recursion returns, Python references go out of scope — but
+   the event registry's strong refs prevent GC.
+5. `expunge_all()` is irrelevant (Session identity map, not event
+   registry); `gc.collect()` can't break the strong refs in the
+   registry.
+
+### Mitigation re-prioritization
+
+Original plan's F.1 (engine query_cache_size=0) is moot — cache is
+already disabled. New ranking:
+
+- **F.3 (replace per-call `.cte()` with reusable Core constructs)** —
+  highest signal: eliminates the per-CTE event registration entirely.
+- **Targeted fix: explicit event unregister per CTE** — call
+  `sqlalchemy.event.remove()` (or registry-clear API) on each CTE
+  before discarding. Surgical, smallest patch.
+- F.4 (non-recursive batched queries) — biggest restructure, also
+  eliminates the problem; reserve as fallback.
+- F.2 (drop+recreate engine) — likely won't help since
+  `event.registry` is module-level (not engine-attached).
