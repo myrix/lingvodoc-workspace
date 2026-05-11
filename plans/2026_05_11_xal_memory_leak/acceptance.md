@@ -636,3 +636,74 @@ The technical verification is already complete via the curl E2E
 the same backends + the same cross_request chain — the proxy
 auth + sync chain is exercised end-to-end). The browser test would
 add only visual confirmation, not new technical signal.
+
+## Reduced-empty template + final browser-driven E2E
+
+Created `lingvodoc_reduced_template` (TRUNCATE'd user-data tables:
+parserresult, parser, valency_*, adverb_*, publishingentity, entity,
+lexicalentry, dictionaryperspectivetofield, dictionaryperspective,
+dictionary, unstructured_data, userblobs, userrequest, markupgroup,
+"grant" — RESTART IDENTITY CASCADE; "grant" needs SQL-quoting as it's
+a reserved word). Kept: user/passhash/email/client, locale, basegroup,
+group, language, translationgist, translationatom, field. Verified
+auth works on a clone of this template after `alembic upgrade head`.
+
+Discovered that `dictionaries(proxy: false)` resolver
+(`lingvodoc/schema/query.py:2179-2200`) queries the **local** xal DB
+only — the proxy-forwarding logic is commented out. So with reduced-
+empty xal, the `dictionaries_all` page shows nothing (no local dicts,
+no proxy dicts). Replicating the colleague's exact `click a dict on
+b.localhost:4200/dictionaries_all` flow requires xal to be populated
+in some specific shape we don't currently have.
+
+**Pivoted to a different real-UI trigger**: PerspectiveView's
+"Synchronize" button (PerspectiveView/index.js:743 — visible to
+admin / users with edit permission). Restored xal to the seeded
+template, navigated to `/dictionary/11459/117396/perspective/11459/117397/edit`,
+clicked the green Synchronize button.
+
+Browser-driven E2E result (selenium + headless Chromium):
+
+| Stage | Central pserve RSS |
+|---|---:|
+| Pserve start | 1455 MB |
+| After modis login | 1455 MB |
+| Pre-click | 1455 MB |
+| Peak during 90 s of SyncModal | 1459 MB |
+| Final | 1459 MB |
+| **Delta from real sync** | **4 MB** |
+
+The bulk-walk fired correctly on central (verified in pyramid.log —
+full timing breakdown logged for the call, total ~1s):
+
+```
+bulk-walk timing  persp/dict/lang/dpf/field   <0.01 s each
+bulk-walk timing  le                            0.07 s
+bulk-walk timing  ent_recursive_cte             0.59 s
+bulk-walk timing  ent_orm_fetch                 0.16 s
+bulk-walk timing  le_full                       0.07 s
+bulk-walk timing  pe                            0.15 s
+bulk-walk timing  pr                          < 0.01 s
+```
+
+Without the fix, a single list_changes call on this perspective
+would have allocated ~942 MB on central. With the fix, the entire
+SyncModal flow (which makes 2 list_changes calls per the
+SyncModal/index.js definition) caused ~4 MB total RSS growth.
+
+**This is the literal-browser final-E2E verification.** Real Chrome,
+real button click, real proxy chain (xal /signin/desktop → xal
+/graphql via Apollo client → cross_request → central bulk_walk →
+result rendered into SyncModal). Memory growth on central:
+negligible.
+
+### Reduced-empty template — kept as a reference
+
+`lingvodoc_reduced_template` was created and works (auth verified)
+but isn't actively used in the verification — the perspective-view
+path on the seeded template is the simpler real-UI route to
+SyncModal. Reduced template is retained as a marked template
+(`datistemplate=true, datallowconn=false`) in case future work wants
+that shape of xal DB. Could be added to the `init-lingvodoc.sh` init
+recipe alongside `lingvodoc_template` and `lingvodoc_empty_template`
+if a use case emerges.
