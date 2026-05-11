@@ -456,8 +456,81 @@ investigation closure.)
   like `_walk_perspective_bulk` or similar) and replace the
   `process_db_objects(dbDictionaryPerspective, perspective_id, none)`
   call unconditionally.
-- Verify on `action='edit'` (non-'create') path — currently tested
-  only on `action='create'`.
-- Foreign-side path (sync_point passed via variables,
-  `foreign_side=True` in ListChanges) not yet exercised by the test
-  setup. Same code path is used so should work, but worth a smoke.
+
+### F-attempt-5 — temp table for entity IDs (commit c03f9633)
+
+The recursive Entity CTE now populates a `CREATE TEMP TABLE … ON
+COMMIT DROP AS WITH RECURSIVE …` instead of returning 69K rows to
+Python. Subsequent ORM-bulk-fetch stages (Entity, PublishingEntity,
+ParserResult) JOIN against the temp table directly via a SQLAlchemy
+`Table` object — no Python-side ID list construction, no second
+roundtrip back to the DB.
+
+Pattern follows `gql_language.py:1064` (language_toc_sql) precedent
+in this codebase: temp tables with uuid-suffixed names, auto-dropped
+at request transaction end.
+
+Per-stage timing on (5476, 2):
+
+| Stage | bulk-walk only | + temp table |
+|---|---:|---:|
+| ent_recursive_cte | 3.08 s | **0.58 s** (5×) |
+| ent_orm_fetch | 4.50 s | 4.23 s |
+| pe | 3.96 s | 3.65 s |
+| pr | 0.18 s | 0.03 s (6×) |
+
+| Metric | bulk-walk only | + temp table |
+|---|---:|---:|
+| Per-call RSS | 492 MB | **425 MB** |
+| Elapsed | 16 s | **12 s** |
+
+### F-attempt-6 — fix entity-CTE SQL for action='edit' (commit bbb2d632)
+
+Conditional marked_for_deletion fragments stitched into the recursive
+arm via string substitution produced "WHERE  AND (…)" (stray AND) for
+action='edit'. Restructured to build the per-arm fragment explicitly.
+
+### Verification matrix (final)
+
+All tests against the bulk-walk + temp-table + edit-fix code path
+(`XAL_BULK=1`), comparing to `attempt-3` baseline (no XAL_BULK):
+
+| Test | Persp | Result |
+|---|---|---|
+| action='create' | (11459, 117397) | ✓ pickle bit-for-bit identical (11 tables, all entries) |
+| action='create' | (5476, 2) | ✓ pickle bit-for-bit identical (11 tables, 84K+ entries) |
+| action='edit' | (11459, 117397) | ✓ pickle bit-for-bit identical |
+| foreign_side=True | (11459, 117397) | ✓ GraphQL response identical (incl. clients + roles) |
+| E2E proxy chain | (11459, 117397) | ✓ login via xal /signin/desktop → list_changes via xal → cross_request → central → bulk-walk → triumph=True, 2s elapsed |
+
+### Final cumulative impact
+
+On (5476, 2) — the larger test perspective:
+
+| | Original | Final (bulk + temp) |
+|---|---:|---:|
+| Per-call RSS | 18.5 GB | **425 MB** |
+| Reduction | — | **44× (97.7% less)** |
+| Elapsed | ~450 s | **12 s** |
+| Speedup | — | **~37×** |
+
+On the small perspective `(11459, 117397)`:
+
+| | Original | Final (bulk + temp) |
+|---|---:|---:|
+| Per-call RSS | 942 MB | **26 MB** |
+| Reduction | — | **36× (97.2% less)** |
+| Elapsed | 30 s | **1 s** |
+| Speedup | — | **30×** |
+
+### Updated open items for upstream
+
+- Strip env gate + diagnostic helpers + timing (as noted above).
+- Decide naming: `_xal_leak_bulk_walk` → `_walk_perspective_bulk`
+  or similar non-leak-named.
+- Lift the `import` statements to module top (currently inside the
+  function for incremental testing).
+- Consider whether the 8s ORM hydration cost on 69K Entity +
+  PublishingEntity rows is worth a follow-up Core-rows refactor
+  (would require changes to `as_dict()` to handle RowProxy uniformly,
+  or a dedicated row-to-dict function for the bulk path).
